@@ -1,0 +1,9 @@
+# Development services. Start with: docker compose up
+name: sample
+
+services:
+  # Catches every email sent in development (example).
+  mail:
+    image: catalog:mailpit
+    ports:
+      - "8025:8025"

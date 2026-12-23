@@ -1,0 +1,14 @@
+[package]
+name = "structural-merge-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+# Throwaway experiment, kept apart from the product workspace.
+[workspace]
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+toml_edit = "0.25"
+yaml-edit = "0.3"

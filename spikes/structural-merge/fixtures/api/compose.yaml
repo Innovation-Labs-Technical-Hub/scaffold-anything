@@ -1,0 +1,13 @@
+services:
+  # The API service.
+  api:
+    build: services/api
+    depends_on:
+      - db
+  db:
+    image: catalog:postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+volumes:
+  db-data: {}

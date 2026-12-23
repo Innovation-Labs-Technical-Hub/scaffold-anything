@@ -1,0 +1,20 @@
+{
+  "name": "sample",
+  "private": true,
+  "workspaces": [
+    "libs/core/*",
+    "libs/utils/*",
+    "apps/web",
+    "services/api"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "dev:web": "turbo run dev --filter=web",
+    "dev:api": "turbo run dev --filter=api"
+  },
+  "devDependencies": {
+    "turbo": "catalog:turbo",
+    "vite": "catalog:vite"
+  }
+}
