@@ -31,3 +31,4 @@ the owner and from spikes.
 | [0022. Parts of the owner's source template are contributed under MIT](0022-owner-contributes-under-mit.md) | Accepted (owner) |
 | [0023. Published as `scaffold-anything`, run as `scaffold`](0023-package-name.md) | Accepted (tech lead) |
 | [0024. Libraries always sit under their ecosystem](0024-ecosystem-level-in-libs.md) | Accepted (owner) |
+| [0025. A set of answers without a stored lock file](0025-lock-file-of-an-untested-set.md) | Accepted (tech lead) |

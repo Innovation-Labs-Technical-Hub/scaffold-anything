@@ -26,6 +26,15 @@ pub enum FlowError {
         /// The values that are offered.
         allowed: Vec<String>,
     },
+    /// The option is of no use without another one.
+    Needs {
+        /// The key.
+        key: String,
+        /// The value given.
+        value: String,
+        /// The value it needs next to it.
+        needed: String,
+    },
     /// A list where one value belongs, or the other way round.
     WrongShape {
         /// The key.
@@ -75,6 +84,12 @@ impl fmt::Display for FlowError {
                 "`{key}`: `{value}` is not offered with the other answers; choose from: {}",
                 allowed.join(", ")
             ),
+            Self::Needs { key, value, needed } => {
+                write!(
+                    f,
+                    "`{key}`: `{value}` needs `{needed}`; add it, or leave `{value}` out"
+                )
+            }
             Self::WrongShape { key, list: true } => write!(f, "`{key}` must be a list"),
             Self::WrongShape { key, list: false } => write!(f, "`{key}` must be one text"),
             Self::Name {

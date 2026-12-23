@@ -10,6 +10,7 @@ catalog/
   options.toml     every option: its question, rank and modules
   versions.toml    every pinned version with its license: tools, libraries, images, actions
   matrix.toml      the tested combinations, each a set of answers
+  locks/           one lock file per tested combination and ecosystem
   messages/en.toml the texts of questions, options and modules
 ```
 
@@ -40,8 +41,14 @@ missing one is an error. The ranking reasons come from the approved
 [stack catalog](../stack-catalog.md); a reason that cites popularity cites a
 dated figure.
 
-A question may be listed before it has an option. It is then never asked: the
-`platforms` question exists today and has none.
+A question may be listed before it has an option. It is then never asked.
+
+Two rules keep answers out that would not work:
+
+- `needs = ["backend"]` on an option of a question that takes several
+  answers: it is refused without the other option of the same question.
+- `fixed = true` on a question for names: it is answered with its default and
+  not shown, until a combination with other names is tested.
 
 ## Versions
 
@@ -81,19 +88,33 @@ affects. How the list is chosen is in [ci-matrix.md](../ci-matrix.md).
 ## Lock files
 
 Composing several modules of one ecosystem into one workspace changes the
-dependency graph, so a lock file cannot be merged from module lock files. The
-tool may not run a package manager at generation time
-([security.md](../../.principles/security.md)). So CI produces the lock file
-of each tested combination per ecosystem (`bun.lock`, `go.sum`, `Cargo.lock`,
-`uv.lock`, `gradle.lockfile`), and the catalog stores it, keyed by the hash
-of the combination's module set. Generation copies the matching lock file. A
-combination without a stored lock file is, by definition, untested and not
-offered.
+dependency graph, so a lock file cannot be merged from module lock files, and
+the tool may not run a package manager at generation time
+([security.md](../../.principles/security.md)). There are two ways:
 
-Built today: a module that carries a manifest carries its lock file, and the
-check fails when the two disagree. That is enough while one module owns each
-workspace. The stored files per combination arrive with the first module that
-adds a second member to a workspace.
+- A module that owns a whole workspace (`tools/`) carries its lock file.
+- An ecosystem module whose workspace gets members from other modules names
+  its lock file in the manifest (`[lock]`). The catalog stores one for each
+  tested combination, in `catalog/locks/<combination>/`.
+
+```toml
+# modules/ecosystem/ts/module.toml
+[lock]
+file = "bun.lock"
+without = "contrib/README-without-lock.md"   # README part of a project that has none
+```
+
+Generation looks for a stored file that **fits**: one whose list of
+workspaces, with their names and dependencies, is exactly what the
+`package.json` files of the project say. It is written with the project's
+names. No stored file fits a set of answers that is offered and not tested as
+a whole; such a project is written without one, and says so
+([decision 0025](../decisions/0025-lock-file-of-an-untested-set.md)).
+
+`cargo xtask locks update` writes the sample project of each combination
+whose lock file does not fit, runs the package manager there and stores what
+it wrote. `cargo xtask sample <combination> <directory>` writes a sample
+project to work in.
 
 ## The update command
 
@@ -118,4 +139,5 @@ and the fixtures and fails when:
   none, or no combination is exactly the defaults;
 - a version floats, differs from the catalog, is not listed, or its license is
   not allowed;
-- a manifest and its lock file disagree.
+- a manifest and its lock file disagree, or a tested combination has no
+  stored lock file that fits.

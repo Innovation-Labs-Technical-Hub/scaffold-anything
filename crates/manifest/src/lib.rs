@@ -7,6 +7,6 @@ mod problem;
 mod validate;
 
 pub use library::{Library, SourceFile};
-pub use manifest::{Contribution, Kind, Manifest};
+pub use manifest::{Contribution, Kind, Lock, Manifest};
 pub use module::{Content, Module, SharedFile};
 pub use problem::Problem;

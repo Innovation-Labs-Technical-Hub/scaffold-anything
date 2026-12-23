@@ -4,6 +4,10 @@ kind = "ecosystem"
 summary = "module.ts"
 ecosystem = "ts"
 
+[lock]
+file = "bun.lock"
+without = "contrib/README-without-lock.md"
+
 [[contribute]]
 file = "package.json"
 format = "json"

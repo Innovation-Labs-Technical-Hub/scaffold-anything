@@ -115,6 +115,7 @@ fn answers(step: &Step<'_>) -> Vec<Choice> {
                         .collect(),
                 )
             })
+            .filter(|set| check(step, set).is_ok())
             .collect(),
     }
 }

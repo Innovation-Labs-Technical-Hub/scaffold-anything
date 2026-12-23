@@ -1,0 +1,12 @@
+{
+  "lockfileVersion": 2,
+  "workspaces": {
+    "": {
+      "name": "scaffold-sample",
+      "devDependencies": {
+        "alpha-framework": "2.0.1",
+        "gamma-framework": "3.1.0",
+      },
+    },
+  },
+}

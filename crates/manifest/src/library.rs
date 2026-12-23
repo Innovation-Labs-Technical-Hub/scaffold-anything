@@ -8,6 +8,7 @@ use crate::{Content, Manifest, Module, Problem, SharedFile};
 const MANIFEST: &str = "module.toml";
 const NOTICE: &str = "THIRD_PARTY.md";
 const NOTICES_FILE: &str = "THIRD_PARTY_NOTICES.md";
+const README: &str = "README.md";
 const PRINCIPLES_DIR: &str = ".principles";
 const SKILLS_DIR: &str = ".agents/skills";
 
@@ -97,6 +98,7 @@ fn read_module(directory: &str, files: &[(&str, &SourceFile)]) -> Result<Module,
         files: BTreeMap::new(),
         project_files: BTreeMap::new(),
         shared: Vec::new(),
+        without_lock: None,
         manifest,
     };
     let mut fragments = BTreeMap::new();
@@ -141,12 +143,8 @@ fn read_module(directory: &str, files: &[(&str, &SourceFile)]) -> Result<Module,
         }
     }
     if let Some(text) = fragments.remove(NOTICE) {
-        module.shared.push(SharedFile {
-            file: NOTICES_FILE.to_owned(),
-            format: "markdown-sections".to_owned(),
-            text,
-            source: NOTICE.to_owned(),
-        });
+        let notices = sections(NOTICES_FILE, text, NOTICE.to_owned());
+        module.shared.push(notices);
     }
     for part in &module.manifest.contribute {
         match fragments.remove(&part.fragment) {
@@ -162,6 +160,18 @@ fn read_module(directory: &str, files: &[(&str, &SourceFile)]) -> Result<Module,
             )),
         }
     }
+    if let Some(lock) = &module.manifest.lock {
+        match fragments.remove(&lock.without) {
+            Some(text) => {
+                let source = lock.without.clone();
+                module.without_lock = Some(sections(README, text, source));
+            }
+            None => problems.push(Problem::new(
+                place(MANIFEST),
+                format!("`{}` does not exist", lock.without),
+            )),
+        }
+    }
     problems.extend(
         fragments
             .keys()
@@ -172,6 +182,16 @@ fn read_module(directory: &str, files: &[(&str, &SourceFile)]) -> Result<Module,
         Ok(module)
     } else {
         Err(problems)
+    }
+}
+
+/// A part of a Markdown file that is merged by its sections.
+fn sections(file: &str, text: String, source: String) -> SharedFile {
+    SharedFile {
+        file: file.to_owned(),
+        format: "markdown-sections".to_owned(),
+        text,
+        source,
     }
 }
 

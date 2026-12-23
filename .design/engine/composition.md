@@ -20,8 +20,9 @@ its placement values, or refuses with every reason at once.
 5. **Render and merge.** Files are placed with the user's identity, and every
    contribution to a shared file is merged in memory. Two modules that write
    one file, or set one value differently, are an error that names both.
-6. **Add what only the whole project knows:** the decision record of the
-   answers, the copies of the agent files, `.scaffold/answers.toml`.
+6. **Add what only the whole project knows:** the lock file that fits, or the
+   README part that says how to make one; the decision record of the answers;
+   the copies of the agent files; `.scaffold/answers.toml`.
 
 The result is a tree in memory. Composing takes milliseconds, so `cargo xtask
 matrix` does it for every combination the questions allow.

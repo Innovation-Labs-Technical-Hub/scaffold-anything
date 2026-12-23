@@ -87,9 +87,11 @@ fn tests(source: &str) -> Vec<Scenario> {
         let Some(named) = line.strip_prefix("/// Scenario: ") else {
             continue;
         };
-        let next = lines[index + 1..]
-            .iter()
-            .find(|line| !(line.starts_with("///") || line.starts_with("#[cfg(")));
+        let next = lines[index + 1..].iter().find(|line| {
+            // An ignored test is run by the task that prepares what it needs.
+            let before = ["///", "#[cfg(", "#[ignore = "];
+            !before.iter().any(|start| line.starts_with(start))
+        });
         if let (Some((spec, title)), Some(&"#[test]")) = (named.split_once(": "), next) {
             found.push((spec.to_owned(), title.trim().to_owned()));
         }

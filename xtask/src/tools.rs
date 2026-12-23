@@ -1,7 +1,12 @@
 //! Steps that call external tools: `cargo`, `cargo-deny` and `OpenSpec`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+
+/// The build directory of Cargo, which Git ignores.
+pub fn build_directory(root: &Path) -> PathBuf {
+    std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| root.join("target"), |d| root.join(d))
+}
 
 pub fn fmt(root: &Path) -> Result<(), String> {
     run(root, cargo(&["fmt", "--all", "--check"]))
@@ -24,6 +29,15 @@ pub fn clippy(root: &Path) -> Result<(), String> {
 
 pub fn test(root: &Path) -> Result<(), String> {
     run(root, cargo(&["test", "--workspace", "--locked"]))
+}
+
+/// Runs the tests of this crate that need something prepared, which the
+/// variable names, one after another.
+pub fn ignored_tests(root: &Path, name: &str, prepared: (&str, &Path)) -> Result<(), String> {
+    let mut command = cargo(&["test", "--locked", "-p", "xtask", "--test", name]);
+    command.args(["--", "--ignored", "--test-threads=1"]);
+    command.env(prepared.0, prepared.1);
+    run(root, command)
 }
 
 pub fn deny(root: &Path) -> Result<(), String> {
@@ -57,7 +71,7 @@ fn cargo(args: &[&str]) -> Command {
     command
 }
 
-fn run(root: &Path, mut command: Command) -> Result<(), String> {
+pub fn run(root: &Path, mut command: Command) -> Result<(), String> {
     let shown = format!("{command:?}");
     let status = command
         .current_dir(root)

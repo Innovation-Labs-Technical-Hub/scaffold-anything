@@ -83,6 +83,11 @@ them are offered at a given version depends on the matrix.
 - **One option left.** The question is skipped when it takes exactly one
   answer, and the choice is shown in the review. A question that takes several
   answers, or none, is still asked: "none" is an answer too.
+- **What an option needs.** An option of a list can need another one of the
+  same list (`web` needs `backend`). Answering without it is refused with both
+  names, and the terminal asks again.
+- **Fixed names.** The names of the services are answered with `api` and not
+  asked, until a project with several services is tested.
 - **No dead ends.** Because lists are filtered by the answers above, every
   path through the tree ends in a tested set of options.
 - **Questions belong to the catalog.** The order, the conditions and the

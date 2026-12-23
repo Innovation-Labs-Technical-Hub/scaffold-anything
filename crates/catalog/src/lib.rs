@@ -8,9 +8,11 @@ mod pins;
 mod question;
 mod readers;
 mod versions;
+mod workspace_lock;
 
 pub use catalog::{Catalog, Combination};
 pub use messages::Messages;
 pub use pins::check_versions;
 pub use question::{CatalogOption, Condition, Question, QuestionKind, Stage};
 pub use versions::{Pin, Versions, is_exact};
+pub use workspace_lock::{StoredLock, workspace_differences};

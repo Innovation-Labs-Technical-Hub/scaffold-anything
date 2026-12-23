@@ -9,6 +9,13 @@ use crate::{Versions, lock_files, readers};
 #[must_use]
 pub fn check_versions(versions: &Versions, library: &Library) -> Vec<Problem> {
     let mut problems = Vec::new();
+    let locked = |module: &Module| {
+        let ecosystem = &module.manifest.module.ecosystem;
+        ecosystem.is_some()
+            && library
+                .iter()
+                .any(|m| m.manifest.lock.is_some() && m.manifest.module.ecosystem == *ecosystem)
+    };
     for module in library.iter() {
         for (path, text) in texts(module) {
             let place = format!("modules/{}/{path}", module.id().replace('.', "/"));
@@ -21,7 +28,7 @@ pub fn check_versions(versions: &Versions, library: &Library) -> Vec<Problem> {
                 })),
             }
         }
-        problems.extend(check_lock_files(module));
+        problems.extend(check_lock_files(module, locked(module)));
     }
     problems
 }
@@ -44,7 +51,9 @@ fn compare(versions: &Versions, module: &str, id: &str, version: &str) -> Option
     }
 }
 
-fn check_lock_files(module: &Module) -> Vec<Problem> {
+/// `is_member` says that the module adds to a workspace whose lock files the
+/// catalog stores.
+fn check_lock_files(module: &Module, is_member: bool) -> Vec<Problem> {
     let mut problems = Vec::new();
     for (path, content) in &module.files {
         let Some(directory) = path.strip_suffix("package.json") else {
@@ -59,6 +68,9 @@ fn check_lock_files(module: &Module) -> Vec<Problem> {
             module.id().replace('.', "/")
         );
         let Some(lock) = lock else {
+            if is_member {
+                continue;
+            }
             problems.push(Problem::new(
                 place,
                 format!("`{}` has a package.json without its lock file", module.id()),

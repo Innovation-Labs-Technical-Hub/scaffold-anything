@@ -46,6 +46,8 @@ pub struct Manifest {
     /// Its parts of files that several modules write.
     #[serde(default)]
     pub contribute: Vec<Contribution>,
+    /// The lock file of an ecosystem's workspace.
+    pub lock: Option<Lock>,
     /// Commands that prove the module, run by CI on every combination.
     #[serde(default)]
     pub checks: Vec<Check>,
@@ -116,6 +118,18 @@ pub struct Contribution {
     pub format: String,
     /// The part, relative to the module.
     pub fragment: String,
+}
+
+/// The lock file of a workspace that several modules add members to. No module
+/// can carry it, so the catalog stores one for each tested combination.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lock {
+    /// The lock file, relative to the project.
+    pub file: String,
+    /// The part of the root README of a project that has to start without it,
+    /// relative to the module.
+    pub without: String,
 }
 
 /// A command that proves a module.

@@ -1,20 +1,25 @@
-use scaffold_answers::{Answers, Generator, Slug};
+use scaffold_answers::{Answers, Generator, Project, Slug};
 use scaffold_catalog::Catalog;
-use scaffold_manifest::{Content, Library, Problem, SourceFile};
-use scaffold_questions::{Answered, Coverage, QuestionTree};
-use scaffold_render::{Identity, Leftover};
-use scaffold_tree::{File, Tree, TreePath};
+use scaffold_manifest::{Library, Problem, SourceFile};
+use scaffold_questions::{
+    Answered, Choices, Coverage, FlowError, QuestionTree, combination_choices,
+};
+use scaffold_tree::Tree;
 use sha2::{Digest, Sha256};
 
-use crate::layout::fill_root;
+use crate::composer::{composer, insert, only_service, text_file};
 use crate::placement::{self, Placed};
-use crate::sharing::{Part, Shared};
-use crate::{ComposeError, documents};
+use crate::sharing::Shared;
+use crate::{ComposeError, documents, locks};
 
 /// Where the answers are stored in a project.
 const ANSWERS_FILE: &str = ".scaffold/answers.toml";
 /// The owner of files no module wrote.
 const ENGINE: &str = "scaffold";
+const README: &str = "README.md";
+/// The project and the service the module sources are written for.
+const SAMPLE: &str = "scaffold-sample";
+const SAMPLE_SERVICE: &str = "sample-service";
 
 /// The catalog and the modules of one version of the tool, checked and ready.
 #[derive(Debug)]
@@ -90,6 +95,18 @@ impl Engine {
         QuestionTree::new(&self.catalog, &self.coverage)
     }
 
+    /// The tested combinations with their answers.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the answers of one cannot be read, which loading refuses.
+    pub fn combinations(&self) -> Result<Vec<(String, Choices)>, String> {
+        let combinations = self.catalog.combinations.iter();
+        combinations
+            .map(|one| Ok((one.id.clone(), combination_choices(&one.answers)?)))
+            .collect()
+    }
+
     /// The modules the answers select, in the order they are composed.
     ///
     /// # Errors
@@ -127,25 +144,86 @@ impl Engine {
             .collect())
     }
 
+    /// The lock files a generated project has to start without, because the
+    /// answers are no tested combination of their own. `has` says whether the
+    /// project has a file.
+    pub fn missing_lock_files(&self, has: impl Fn(&str) -> bool) -> Vec<String> {
+        locks::missing(&self.library, has)
+    }
+
+    /// Every tested combination without a lock file that fits it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a combination cannot be composed.
+    pub fn lock_problems(&self) -> Result<Vec<Problem>, String> {
+        let mut problems = Vec::new();
+        for (id, choices) in self.combinations()? {
+            let sample = self.sample(&choices).map_err(|e| format!("{id}: {e}"))?;
+            if !self.missing_lock_files(|name| sample.has(name)).is_empty() {
+                problems.push(locks::why_missing(&self.catalog, &id, &sample));
+            }
+        }
+        Ok(problems)
+    }
+
     /// Builds the whole project in memory.
     ///
     /// # Errors
     ///
     /// Fails when the answers do not fit, or the modules do not fit together.
     pub fn generate(&self, answers: &Answers) -> Result<Tree, ComposeError> {
+        self.build(answers, false)
+    }
+
+    /// Builds the project the module sources are written as: the sample
+    /// identity stays, also for a single service. What is developed in it can go
+    /// back into the modules as it is.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the answers do not fit, or the modules do not fit together.
+    pub fn sample(&self, choices: &Choices) -> Result<Tree, ComposeError> {
+        let slug = Slug::new(SAMPLE).map_err(|problem| FlowError::Name {
+            key: "project.slug".to_owned(),
+            value: SAMPLE.to_owned(),
+            problem,
+        })?;
+        let answers = Answers {
+            project: Project {
+                name: "Scaffold Sample".to_owned(),
+                slug,
+                copyright_holder: "Scaffold Sample Authors".to_owned(),
+                year: 2001,
+            },
+            choices: choices.clone(),
+        };
+        self.build(&answers, true)
+    }
+
+    fn build(&self, answers: &Answers, is_sample: bool) -> Result<Tree, ComposeError> {
         let answered = self.questions().resolve(&answers.choices)?;
-        let placed = self.select(&answered)?;
+        let mut placed = self.select(&answered)?;
+        if is_sample && only_service(&placed).is_some() {
+            for placed in &mut placed {
+                placed.service = placed.service.map(|_| SAMPLE_SERVICE);
+            }
+        }
+        let only_service = only_service(&placed);
         let mut tree = Tree::default();
         let mut shared = Shared::default();
         for placed in &placed {
-            Composer {
-                module: placed.module.id(),
-                identity: identity(answers, placed),
-            }
-            .place(placed, &mut tree, &mut shared)?;
+            composer(answers, placed, only_service).place(placed, &mut tree, &mut shared)?;
         }
         for (path, owner, text) in shared.merge()? {
             insert(&mut tree, &path, text_file(text, &owner))?;
+        }
+        for placed in &placed {
+            let composer = composer(answers, placed, only_service);
+            if composer.add_lock_file(&self.catalog, placed.module, &mut tree, &mut shared)? {
+                let text = shared.merge_one(README)?;
+                tree.replace(README, text.into_bytes());
+            }
         }
         let record = documents::decision_record(
             &answers.project,
@@ -160,110 +238,6 @@ impl Engine {
         let stored = answers.to_toml(&self.generator);
         insert(&mut tree, ANSWERS_FILE, text_file(stored, ENGINE))?;
         Ok(tree)
-    }
-}
-
-/// Places the files of one module with one identity.
-struct Composer<'a> {
-    module: &'a str,
-    identity: Identity,
-}
-
-impl Composer<'_> {
-    fn place(
-        &self,
-        placed: &Placed<'_>,
-        tree: &mut Tree,
-        shared: &mut Shared,
-    ) -> Result<(), ComposeError> {
-        let manifest = &placed.module.manifest;
-        let root = fill_root(
-            &manifest.placement.root,
-            manifest.module.ecosystem.as_deref(),
-            placed.service,
-        );
-        for (path, content) in &placed.module.files {
-            let path = self.path(path)?;
-            let full = if root.is_empty() {
-                path
-            } else {
-                format!("{root}/{path}")
-            };
-            insert(tree, &full, self.file(&full, content)?)?;
-        }
-        for (path, content) in &placed.module.project_files {
-            let path = self.path(path)?;
-            insert(tree, &path, self.file(&path, content)?)?;
-        }
-        for part in &placed.module.shared {
-            let file = self.path(&part.file)?;
-            let text = self.text(&file, &part.text)?;
-            shared.add(
-                file,
-                Part {
-                    module: self.module.to_owned(),
-                    format: part.format.clone(),
-                    text,
-                },
-            );
-        }
-        Ok(())
-    }
-
-    fn file(&self, path: &str, content: &Content) -> Result<File, ComposeError> {
-        let bytes = match content.text() {
-            Some(text) => self.text(path, text)?.into_bytes(),
-            None => content.bytes.clone(),
-        };
-        Ok(File {
-            bytes,
-            executable: content.executable,
-            owner: self.module.to_owned(),
-        })
-    }
-
-    fn text(&self, path: &str, text: &str) -> Result<String, ComposeError> {
-        self.identity
-            .text(path, text)
-            .map_err(|found| self.leftover(path, &found))
-    }
-
-    fn path(&self, path: &str) -> Result<String, ComposeError> {
-        self.identity
-            .path(path)
-            .map_err(|found| self.leftover(path, &found))
-    }
-
-    fn leftover(&self, path: &str, found: &[Leftover]) -> ComposeError {
-        ComposeError::Leftover {
-            module: self.module.to_owned(),
-            places: found
-                .iter()
-                .map(|leftover| format!("{path}:{}: `{}`", leftover.line, leftover.trace))
-                .collect(),
-        }
-    }
-}
-
-fn identity(answers: &Answers, placed: &Placed<'_>) -> Identity {
-    // Service names were checked when the answers were resolved.
-    let service = placed.service.and_then(|name| Slug::new(name).ok());
-    Identity::new(&answers.project, service.as_ref())
-}
-
-fn insert(tree: &mut Tree, path: &str, file: File) -> Result<(), ComposeError> {
-    let path = TreePath::new(path).map_err(|error| ComposeError::Path {
-        module: file.owner.clone(),
-        error,
-    })?;
-    Ok(tree.insert(path, file)?)
-}
-
-fn text_file(text: String, owner: &str) -> File {
-    File {
-        bytes: text.into_bytes(),
-        executable: false,
-        owner: owner.to_owned(),
     }
 }
 

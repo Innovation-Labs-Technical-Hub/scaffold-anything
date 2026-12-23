@@ -139,6 +139,26 @@ fn group(plan: &Plan, change: Change, label: &str) {
     }
 }
 
+/// Says, before anything is written, which lock files the project will miss.
+pub(crate) fn lock_files_left_out(engine: &Engine, plan: &Plan) {
+    for file in missing_lock_files(engine, plan) {
+        line(&fill("review.no_lock_file", &[("file", &file)]));
+        line("");
+    }
+}
+
+/// Says, after the writing, what to do about the lock files it misses.
+pub(crate) fn lock_files_to_make(engine: &Engine, plan: &Plan) {
+    for file in missing_lock_files(engine, plan) {
+        line(&fill("done.no_lock_file", &[("file", &file)]));
+        line("");
+    }
+}
+
+fn missing_lock_files(engine: &Engine, plan: &Plan) -> Vec<String> {
+    engine.missing_lock_files(|name| plan.entries().iter().any(|e| e.path.as_str() == name))
+}
+
 /// Says that an earlier run was undone, and what was not touched by that.
 pub(crate) fn restored(path: &str, kept: &[PathBuf]) {
     note(&fill("done.restored", &[("path", path)]));

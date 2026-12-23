@@ -2,12 +2,17 @@
 
 use std::path::Path;
 
-use scaffold_answers::{Answers, Given, Project, Slug};
+use scaffold_answers::{Answers, Project, Slug};
 use scaffold_compose::Engine;
 use scaffold_questions::Choices;
 use scaffold_tree::Tree;
 
 use crate::documents;
+
+/// The name of the templates a user gets.
+pub const REAL: &str = "templates";
+/// The name of those made for tests.
+pub const FIXTURES: &str = "fixtures";
 
 /// A place with `catalog/` and `modules/`.
 pub struct Templates {
@@ -18,7 +23,7 @@ pub struct Templates {
 
 /// Loads both, which checks every rule of the modules and the catalog.
 pub fn load(root: &Path) -> Result<Vec<Templates>, String> {
-    [("templates", ""), ("fixtures", "fixtures")]
+    [(REAL, ""), (FIXTURES, "fixtures")]
         .into_iter()
         .map(|(name, directory)| {
             let sources = scaffold_sources::read(&root.join(directory))
@@ -49,17 +54,10 @@ pub fn answers(choices: Choices) -> Result<Answers, String> {
 
 /// The tested combinations with their choices.
 pub fn combinations(templates: &Templates) -> Result<Vec<(String, Answers)>, String> {
-    let catalog = templates.engine.catalog();
-    let read = |table: &toml::Table| {
-        let mut table = table.clone();
-        table.insert("schema".to_owned(), scaffold_answers::SCHEMA.into());
-        let given = Given::parse(&table.to_string()).map_err(|error| error.to_string())?;
-        answers(given.choices)
-    };
-    catalog
-        .combinations
-        .iter()
-        .map(|combination| Ok((combination.id.clone(), read(&combination.answers)?)))
+    let combinations = templates.engine.combinations()?;
+    combinations
+        .into_iter()
+        .map(|(id, choices)| Ok((id, answers(choices)?)))
         .collect()
 }
 
@@ -73,6 +71,17 @@ pub fn catalog(root: &Path) -> Result<(), String> {
             catalog.versions.pins.len(),
             catalog.combinations.len()
         );
+        let problems = templates.engine.lock_problems()?;
+        if !problems.is_empty() {
+            let problems: Vec<String> = problems
+                .iter()
+                .map(|problem| format!("{}: {problem}", templates.name))
+                .collect();
+            return Err(format!(
+                "{}\nRun `cargo xtask locks update` to make the lock files anew.",
+                problems.join("\n")
+            ));
+        }
     }
     Ok(())
 }

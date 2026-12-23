@@ -3,7 +3,7 @@
 use scaffold_tree::TreePath;
 
 use crate::library::parses;
-use crate::{Content, Library, Module, Problem};
+use crate::{Content, Kind, Library, Module, Problem};
 
 /// Files whose own syntax uses double braces.
 const BRACES_ALLOWED: &[&str] = &["vue", "html", "svelte", "tmpl", "gotmpl", "hbs"];
@@ -70,7 +70,13 @@ pub(crate) fn module(directory: &str, module: &Module) -> Vec<Problem> {
             content.text().unwrap_or_default(),
         ));
     }
-    for shared in &module.shared {
+    if module.manifest.lock.is_some() && module.manifest.module.kind != Kind::Ecosystem {
+        problems.push(Problem::new(
+            &manifest,
+            "only a module of kind `ecosystem` has a `[lock]`",
+        ));
+    }
+    for shared in module.shared.iter().chain(&module.without_lock) {
         let place = format!("{directory}/{}", shared.source);
         if let Err(reason) = parses(&shared.format, &shared.text) {
             problems.push(Problem::new(

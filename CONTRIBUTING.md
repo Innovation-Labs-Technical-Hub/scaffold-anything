@@ -10,6 +10,7 @@ coding agents alike. The full rules are in [`.principles/`](.principles/README.m
 | Rust | from `rust-toolchain.toml` | `rustup` installs it on first use |
 | cargo-deny | 0.22.3 | `cargo install --locked cargo-deny@0.22.3`, or the release archive from its GitHub releases page, verified against the published SHA-256 |
 | Node.js | 24 | for the OpenSpec CLI and the checks of generated projects |
+| Bun | from `modules/ecosystem/ts/contrib/mise.toml` | for generated projects with TypeScript; its release archive, verified against the published SHA-256 |
 | OpenSpec CLI | from `package-lock.json` | `npm ci --ignore-scripts` at the root |
 
 The spikes under `spikes/` need their own toolchains (Go, Java, Python with
@@ -36,6 +37,11 @@ can run alone, for example `cargo xtask clippy`.
 | `matrix` | a combination the questions allow does not compose |
 | `golden` | generated output changed; accept it with `cargo xtask golden update` |
 | `combinations` | a generated project fails its own checks; needs the npm registry |
+
+After a change of a `package.json` in `modules/`, run `cargo xtask locks
+update`. To work on the TypeScript sources with an editor and their own
+tools, write a sample project with `cargo xtask sample defaults <directory>`
+and install it.
 
 Some tests run only on Linux: those in a pseudo-terminal, and those that fill a
 small file system of their own.

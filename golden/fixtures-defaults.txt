@@ -98,6 +98,17 @@
     Nothing to install. Run with `node src/main.ts`, test with `node --test`, build with `docker build .`.
 ==> apps/web/src/main.ts (stack.web.gamma)
     export const title = "order-desk";
+==> bun.lock (ecosystem.ts)
+    {
+      "lockfileVersion": 2,
+      "workspaces": {
+        "": {
+          "name": "order-desk",
+          "devDependencies": {
+            "alpha-framework": "2.0.1",
+            "gamma-framework": "3.1.0",
+          },
+    ... 12 lines
 ==> compose.yaml (base)
     name: order-desk
 

@@ -50,6 +50,10 @@ pub struct Question {
     /// The default of a question of kind `several` or `names`.
     #[serde(default)]
     pub default: Vec<String>,
+    /// For a question of kind `names`: only the default is tested, so it is
+    /// the answer and nobody is asked.
+    #[serde(default)]
+    pub fixed: bool,
 }
 
 impl Question {
@@ -100,6 +104,9 @@ pub struct CatalogOption {
     /// The modules it brings in.
     #[serde(default)]
     pub modules: Vec<String>,
+    /// Values of the same question this one is of no use without.
+    #[serde(default)]
+    pub needs: Vec<String>,
 }
 
 impl fmt::Display for CatalogOption {

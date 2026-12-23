@@ -11,7 +11,7 @@ use scaffold_tree::Tree;
 use crate::templates;
 
 const DIRECTORY: &str = "golden";
-const LOCK_FILE: &str = "package-lock.json";
+const LOCK_FILES: &[&str] = &["package-lock.json", "bun.lock"];
 const LOCK_FILE_LINES: usize = 9;
 
 pub fn check(root: &Path) -> Result<(), String> {
@@ -74,8 +74,8 @@ fn stored_names(root: &Path) -> Result<Vec<String>, String> {
 fn outputs(root: &Path) -> Result<BTreeMap<String, String>, String> {
     let mut outputs = BTreeMap::new();
     for templates in templates::load(root)? {
-        let directory = if templates.name == "fixtures" {
-            "fixtures"
+        let directory = if templates.name == templates::FIXTURES {
+            templates::FIXTURES
         } else {
             ""
         };
@@ -111,7 +111,7 @@ fn shown(tree: &Tree, sources: &BTreeMap<Vec<u8>, String>) -> String {
         }
         let content = String::from_utf8_lossy(&file.bytes);
         // Only the name at the top of a lock file comes from the answers.
-        let is_lock_file = path.file_name() == LOCK_FILE;
+        let is_lock_file = LOCK_FILES.contains(&path.file_name());
         let shown = if is_lock_file {
             LOCK_FILE_LINES
         } else {

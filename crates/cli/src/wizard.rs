@@ -12,8 +12,8 @@ use scaffold_prompt::{Choose, Hints, Item, Prompt, Reply, Terminal, Typed};
 use scaffold_questions::Step;
 
 use crate::outcome::Failure;
-use crate::project;
 use crate::texts::{fill, text};
+use crate::{project, report};
 
 const NAME: &str = "project.name";
 const DIRECTORY: &str = "directory";
@@ -233,7 +233,17 @@ impl<'a, 't, 's> Wizard<'a, 't, 's> {
         let has_back = !self.asked.is_empty();
         let mut typed = match page {
             Page::Catalog(step) if step.question.kind != QuestionKind::Names => {
-                return self.ask_options(step, earlier.as_ref(), has_back);
+                let reply = self.ask_options(step, earlier.as_ref(), has_back)?;
+                let Reply::Answer(choice) = &reply else {
+                    return Ok(reply);
+                };
+                let Err(reason) = self.engine.questions().check(step, choice) else {
+                    return Ok(reply);
+                };
+                // Asked again, with what was marked.
+                report::note(&problem(&reason));
+                self.earlier.insert(key.to_owned(), choice.clone());
+                return self.ask(key, page);
             }
             Page::Catalog(step) => return self.ask_names(step, &suggestion, has_back),
             Page::Name => {

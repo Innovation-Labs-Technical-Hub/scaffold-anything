@@ -11,7 +11,7 @@ when that language's phase starts.
 
 | Ecosystem | Layer boundary | Module boundary | Notes |
 | --- | --- | --- | --- |
-| TypeScript | dependency-cruiser rules: `domain` may not import `infrastructure`, `http`, framework or ORM packages | each module is a workspace package whose `exports` expose only its public entry; dependency-cruiser forbids deep imports and relative paths across packages | Syntax rules the default template enforces with ESLint (no `process`, `eval`, `globalThis` in modules) need a Biome GritQL plugin or a small ESLint config: see [default-typescript-template.md](default-typescript-template.md) |
+| TypeScript | dependency-cruiser rules: `domain` imports only itself and the kernel; `application` knows no adapter | each module is a workspace package whose `exports` expose only its public entry; dependency-cruiser forbids deep imports and relative paths across packages | Syntax that goes around imports (`process`, `fetch`, `eval`, `globalThis`, dynamic imports) is refused by Biome: its own rules, and one GritQL plugin for what they do not cover. No ESLint is needed. Biome's rules can be silenced by a comment, so a script of the project refuses such comments in modules |
 | Go | `depguard` (in golangci-lint) denies infrastructure and framework imports in `domain` packages | Go `internal/` directories: the compiler refuses imports from outside the module's tree | Both run in `golangci-lint run` |
 | Rust | each layer is a crate; a domain crate has no infrastructure dependency (*proposal*: `cargo-deny` `bans` with `wrappers` so only infrastructure crates may depend on `sqlx`, `axum`) | each module is a crate; only its `pub` API is visible | The owner's table: "each module is a crate" |
 | Java | ArchUnit layer rules | Spring Modulith `verify()` (module API in the base package, internals in sub-packages) | Both run as JUnit tests |
@@ -25,7 +25,8 @@ a module without one is not accepted. The CI matrix runs it on every
 combination, and the generated project runs it in its own CI and in
 `mise run check`.
 
-Each of these checks has a negative test in this repository (planned with the
-first template of each language): a fixture that crosses the boundary on
-purpose and must fail, so a misconfigured rule that passes everything is
-caught.
+Each of these checks has a negative test in this repository: a file that
+crosses the boundary on purpose and must fail, so a misconfigured rule that
+passes everything is caught. For TypeScript they are in
+`xtask/tests/generated.rs`, which breaks a generated project once per rule;
+`cargo xtask combinations` runs them.

@@ -4,7 +4,9 @@ use scaffold_manifest::{Library, Problem, SourceFile};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
-use crate::{CatalogOption, Messages, Question, QuestionKind, Versions};
+use crate::{
+    CatalogOption, Messages, Question, QuestionKind, StoredLock, Versions, workspace_lock,
+};
 
 /// A set of answers that CI generates, builds and tests.
 #[derive(Debug, Clone, Deserialize)]
@@ -30,6 +32,8 @@ pub struct Catalog {
     pub combinations: Vec<Combination>,
     /// Labels, help texts and reasons in English.
     pub messages: Messages,
+    /// The lock files of the tested combinations.
+    pub locks: Vec<StoredLock>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -58,6 +62,7 @@ const OPTIONS: &str = "options.toml";
 const VERSIONS: &str = "versions.toml";
 const MATRIX: &str = "matrix.toml";
 const MESSAGES: &str = "messages/en.toml";
+const LOCKS: &str = "locks/";
 
 impl Catalog {
     /// Reads the catalog from its files, given relative to `catalog/`.
@@ -69,7 +74,7 @@ impl Catalog {
         let mut problems = Vec::new();
         let known = [QUESTIONS, OPTIONS, VERSIONS, MATRIX, MESSAGES];
         for file in files {
-            if !known.contains(&file.path.as_str()) {
+            if !file.path.starts_with(LOCKS) && !known.contains(&file.path.as_str()) {
                 problems.push(Problem::new(place(&file.path), "is no file of the catalog"));
             }
         }
@@ -86,6 +91,7 @@ impl Catalog {
                 problems.push(Problem::new(place(MESSAGES), reason));
                 Messages::default()
             });
+        let locks = locks(files, &combinations, &mut problems);
         if problems.is_empty() {
             Ok(Self {
                 questions,
@@ -93,6 +99,7 @@ impl Catalog {
                 versions,
                 combinations,
                 messages,
+                locks,
             })
         } else {
             Err(problems)
@@ -124,6 +131,16 @@ impl Catalog {
                 problems.push(Problem::new(
                     format!("modules/{}/module.toml", module.id().replace('.', "/")),
                     format!("the text `{id}` is not in {}", place(MESSAGES)),
+                ));
+            }
+        }
+        for module in library.iter() {
+            if let Some(lock) = &module.manifest.lock
+                && !workspace_lock::is_known(&lock.file)
+            {
+                problems.push(Problem::new(
+                    format!("modules/{}/module.toml", module.id().replace('.', "/")),
+                    format!("the check cannot read a lock file like `{}`", lock.file),
                 ));
             }
         }
@@ -172,6 +189,9 @@ impl Catalog {
                     "`{id}` has a default; the option ranked first is the default"
                 ));
             }
+            if question.fixed && question.kind != QuestionKind::Names {
+                problem(format!("`{id}` is fixed, which only names can be"));
+            }
             if earlier.insert(id, question).is_some() {
                 problem(format!("`{id}` is asked twice"));
             }
@@ -190,6 +210,19 @@ impl Catalog {
                     problem(format!("`{option}` answers a question that asks for names"));
                 }
                 Some(_) => {}
+            }
+            for needed in &option.needs {
+                let several = self.question(&option.question);
+                let several = several.is_some_and(|q| q.kind == QuestionKind::Several);
+                if !several
+                    || !self
+                        .options_of(&option.question)
+                        .any(|o| o.value == *needed)
+                {
+                    problem(format!(
+                        "`{option}` needs `{needed}`, which cannot be chosen with it"
+                    ));
+                }
             }
             if !seen.insert((&option.question, option.rank.to_string()))
                 || !seen.insert((&option.question, format!("={}", option.value)))
@@ -226,6 +259,36 @@ fn text<'a>(files: &'a [SourceFile], name: &str) -> Result<&'a str, String> {
         .find(|file| file.path == name)
         .ok_or("is missing")?;
     std::str::from_utf8(&file.bytes).map_err(|_| "is not UTF-8 text".to_owned())
+}
+
+/// The files in `locks/<combination>/`.
+fn locks(
+    files: &[SourceFile],
+    combinations: &[Combination],
+    problems: &mut Vec<Problem>,
+) -> Vec<StoredLock> {
+    let mut locks = Vec::new();
+    for file in files {
+        let Some(below) = file.path.strip_prefix(LOCKS) else {
+            continue;
+        };
+        let mut problem = |message: &str| problems.push(Problem::new(place(&file.path), message));
+        let (combination, name) = below.split_once('/').unwrap_or_default();
+        if !combinations.iter().any(|known| known.id == combination) {
+            problem("is in no directory of a tested combination");
+        } else if !workspace_lock::is_known(name) {
+            problem("is no lock file the check can read");
+        } else if let Ok(text) = std::str::from_utf8(&file.bytes) {
+            locks.push(StoredLock {
+                combination: combination.to_owned(),
+                file: name.to_owned(),
+                text: text.to_owned(),
+            });
+        } else {
+            problem("is not UTF-8 text");
+        }
+    }
+    locks
 }
 
 fn read<T: DeserializeOwned + Default>(

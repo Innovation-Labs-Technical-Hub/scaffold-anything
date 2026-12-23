@@ -65,6 +65,9 @@ A `base` module may say `only_without = "stack"` (or `platform`,
 that kind. `starter` uses it for what is true only
 in an empty project.
 
+An `ecosystem` module may have a `[lock]` table: see
+[catalog.md](catalog.md#lock-files).
+
 There is no field for hooks, scripts or text patches, so a module cannot ask
 the engine to run anything or to edit a file by position.
 

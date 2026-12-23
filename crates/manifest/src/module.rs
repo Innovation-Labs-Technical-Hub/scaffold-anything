@@ -44,6 +44,8 @@ pub struct Module {
     pub project_files: BTreeMap<String, Content>,
     /// Its parts of shared files, notices included.
     pub shared: Vec<SharedFile>,
+    /// Its part of the root README while no stored lock file fits.
+    pub without_lock: Option<SharedFile>,
 }
 
 impl Module {

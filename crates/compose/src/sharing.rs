@@ -22,14 +22,28 @@ impl Shared {
         self.0.entry(file).or_default().push(part);
     }
 
-    /// Merges every file. Gives its path, its first contributor and its text.
-    pub(crate) fn merge(self) -> Result<Vec<(String, String, String)>, ComposeError> {
+    /// Adds a part right behind the one the same module already has.
+    pub(crate) fn add_behind(&mut self, file: String, part: Part) {
+        let parts = self.0.entry(file).or_default();
+        let own = parts.iter().rposition(|p| p.module == part.module);
+        parts.insert(own.map_or(parts.len(), |index| index + 1), part);
+    }
+
+    /// Merges one file.
+    pub(crate) fn merge_one(&self, file: &str) -> Result<String, ComposeError> {
         self.0
-            .into_iter()
+            .get(file)
+            .map_or_else(|| Ok(String::new()), |parts| merge_file(file, parts))
+    }
+
+    /// Merges every file. Gives its path, its first contributor and its text.
+    pub(crate) fn merge(&self) -> Result<Vec<(String, String, String)>, ComposeError> {
+        self.0
+            .iter()
             .map(|(file, parts)| {
-                let text = merge_file(&file, &parts)?;
-                let owner = parts.into_iter().next().map(|part| part.module);
-                Ok((file, owner.unwrap_or_default(), text))
+                let text = merge_file(file, parts)?;
+                let owner = parts.first().map(|part| part.module.clone());
+                Ok((file.clone(), owner.unwrap_or_default(), text))
             })
             .collect()
     }

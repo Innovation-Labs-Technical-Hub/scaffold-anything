@@ -141,6 +141,13 @@ impl<'a> Project<'a> {
             ["npm", "run", script, ..] => has_script(here, script).is_some(),
             ["npm", "test" | "start", ..] => has_script(here, words[1]).is_some(),
             ["npx", "--prefix", directory, ..] => self.has(&join(directory, "package-lock.json")),
+            ["bun", "install" | "add", ..] => self.has("package.json"),
+            ["bun", "run", program, ..] if program.contains('.') => has(program),
+            // Documents name scripts of their own directory or of the root.
+            ["bun", "run", script, ..] => has_script(here, script)
+                .or(has_script("", script))
+                .is_some(),
+            ["cp", source, _] => has(source),
             ["node", program, ..] if program.starts_with('-') => true,
             ["node", program, ..] | ["go", "run", program] => has(program),
             ["docker", "build", "."] => has("Dockerfile"),
@@ -195,7 +202,9 @@ fn links(text: &str) -> impl Iterator<Item = &str> {
 
 /// The lines of shell blocks, and inline code that starts like a command.
 fn commands(text: &str) -> Vec<&str> {
-    const PROGRAMS: &[&str] = &["mise ", "npm ", "npx ", "node ", "docker ", "go "];
+    const PROGRAMS: &[&str] = &[
+        "mise ", "npm ", "npx ", "node ", "docker ", "go ", "bun ", "bunx ",
+    ];
     let mut commands = Vec::new();
     let mut block: Option<&str> = None;
     for line in text.lines() {

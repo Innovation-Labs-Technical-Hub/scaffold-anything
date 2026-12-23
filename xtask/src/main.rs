@@ -9,6 +9,7 @@ mod combinations;
 mod documents;
 mod golden;
 mod hygiene;
+mod locks;
 mod propose;
 mod scenarios;
 mod templates;
@@ -36,6 +37,9 @@ Tasks:
   matrix         Compose every possible combination and check its documents
   golden         Compare the tested combinations with their stored output
   golden update  Store their output anew, to be reviewed as a diff
+  locks update   Make the stored lock files anew, for changed manifests
+  sample <combination> <directory>
+                 Write the project the modules are the source of, to work in
   combinations   Create the tested combinations and run their own checks
   catalog propose [--major]
                  Look for newer versions and write them into the catalog";
@@ -71,6 +75,8 @@ fn main() -> ExitCode {
         ["agents", "sync"] => agents::sync(&root),
         ["agents", "check"] => agents::check(&root),
         ["golden", "update"] => golden::update(&root),
+        ["locks", "update"] => locks::update(&root),
+        ["sample", combination, directory] => locks::sample(&root, combination, directory),
         ["catalog", "propose"] => propose::run(&root, false),
         ["catalog", "propose", "--major"] => propose::run(&root, true),
         [name] => match CHECKS.iter().find(|(step, _)| step == name) {

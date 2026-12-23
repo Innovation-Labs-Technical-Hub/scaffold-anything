@@ -151,7 +151,12 @@ impl Coverage {
     }
 }
 
-fn combination_choices(answers: &toml::Table) -> Result<Choices, String> {
+/// The answers of a tested combination.
+///
+/// # Errors
+///
+/// Fails when they are not written like an answers file.
+pub fn combination_choices(answers: &toml::Table) -> Result<Choices, String> {
     let mut answers = answers.clone();
     answers.insert(
         "schema".to_owned(),

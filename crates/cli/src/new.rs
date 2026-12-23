@@ -154,6 +154,7 @@ impl Run<'_> {
         }
         report::answers(self.engine, answers, plan)?;
         report::plan(plan, self.only_show);
+        report::lock_files_left_out(self.engine, plan);
         self.finish_new(answers, plan)
     }
 
@@ -166,6 +167,7 @@ impl Run<'_> {
         let path = plan.target().path().display().to_string();
         let name = &answers.project.name;
         line(&fill("done.created", &[("name", name), ("path", &path)]));
+        report::lock_files_to_make(self.engine, plan);
         line(&text("done.next"));
         Ok(Outcome::Done)
     }
@@ -186,6 +188,7 @@ impl Run<'_> {
             report::note("");
             report::answers(self.engine, &answers, &plan)?;
             report::plan(&plan, self.only_show);
+            report::lock_files_left_out(self.engine, &plan);
             if self.only_show {
                 return self.finish_new(&answers, &plan);
             }

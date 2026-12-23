@@ -74,7 +74,8 @@ impl<'a> Walk<'a> {
                     else {
                         continue;
                     };
-                    let settled = question.kind == QuestionKind::One && step.options.len() == 1;
+                    let settled = question.fixed
+                        || question.kind == QuestionKind::One && step.options.len() == 1;
                     let choice = match given.get(&step.key) {
                         Some(choice) => check(&step, choice)?,
                         None if defaults || settled => step.default.clone(),
@@ -233,6 +234,18 @@ pub(crate) fn check(step: &Step<'_>, choice: &Choice) -> Result<Choice, FlowErro
             });
         }
     }
+    for option in &step.options {
+        let is_chosen = |value: &String| choice.values().contains(value);
+        if let Some(needed) = option.needs.iter().find(|needed| !is_chosen(needed))
+            && is_chosen(&option.value)
+        {
+            return Err(FlowError::Needs {
+                key: key(),
+                value: option.value.clone(),
+                needed: needed.clone(),
+            });
+        }
+    }
     Ok(match choice {
         Choice::One(_) => choice.clone(),
         // In the order of the options, however they were given.
@@ -258,6 +271,13 @@ fn check_names(step: &Step<'_>, names: &[String]) -> Result<Choice, FlowError> {
             value: name.clone(),
             problem,
         })?;
+        if step.question.fixed && !step.default.values().contains(name) {
+            return Err(FlowError::NotOffered {
+                key: step.key.clone(),
+                value: name.clone(),
+                allowed: step.default.values().to_vec(),
+            });
+        }
         unique.insert(name.clone());
     }
     Ok(Choice::Many(unique.into_iter().collect()))

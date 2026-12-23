@@ -127,6 +127,20 @@ impl Tree {
         Ok(())
     }
 
+    /// Gives a file that is already there another content.
+    pub fn replace(&mut self, path: &str, bytes: Vec<u8>) {
+        let file = self.files.iter_mut().find(|(p, _)| p.as_str() == path);
+        if let Some((_, file)) = file {
+            file.bytes = bytes;
+        }
+    }
+
+    /// Whether there is a file at `path`.
+    #[must_use]
+    pub fn has(&self, path: &str) -> bool {
+        self.files.keys().any(|present| present.as_str() == path)
+    }
+
     /// The file at `path`.
     #[must_use]
     pub fn get(&self, path: &TreePath) -> Option<&File> {

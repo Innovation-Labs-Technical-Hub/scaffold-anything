@@ -27,7 +27,6 @@ pub struct Identity {
     everywhere: Vec<(String, String)>,
     /// These and the spellings only people read, longest first.
     in_prose: Vec<(String, String)>,
-    traces: Vec<&'static str>,
 }
 
 /// A trace of the sample identity that no spelling covers.
@@ -109,7 +108,6 @@ impl Identity {
                 format!("{} {}", project.year, project.copyright_holder),
             ),
         ];
-        let mut traces = PROJECT_TRACES.to_vec();
         if let Some(service) = service {
             let spellings = Spellings::of(service);
             in_prose.push(("Sample Service".to_owned(), spellings.title.clone()));
@@ -121,7 +119,6 @@ impl Identity {
                 "SAMPLE_SERVICE",
                 "sampleservice",
             ]));
-            traces.extend(SERVICE_TRACES);
         }
         in_prose.extend(everywhere.iter().cloned());
         let longest_first =
@@ -131,7 +128,6 @@ impl Identity {
         Self {
             everywhere,
             in_prose,
-            traces,
         }
     }
 
@@ -147,7 +143,7 @@ impl Identity {
         let mut output = Output::default();
         output.rewrite(parsed, &self.everywhere);
         output.rewrite(prose, &self.in_prose);
-        self.finish(output)
+        Self::finish(output)
     }
 
     /// Rewrites a path.
@@ -158,15 +154,15 @@ impl Identity {
     pub fn path(&self, path: &str) -> Result<String, Vec<Leftover>> {
         let mut output = Output::default();
         output.rewrite(path, &self.everywhere);
-        self.finish(output)
+        Self::finish(output)
     }
 
-    fn finish(&self, output: Output) -> Result<String, Vec<Leftover>> {
+    fn finish(output: Output) -> Result<String, Vec<Leftover>> {
         // A paragraph can break its lines inside the name.
         let (text, lines) = in_one_line(&output.untouched);
-        let mut leftovers: Vec<Leftover> = self
-            .traces
+        let mut leftovers: Vec<Leftover> = PROJECT_TRACES
             .iter()
+            .chain(SERVICE_TRACES)
             .flat_map(|trace| {
                 text.match_indices(trace).map(|(start, _)| Leftover {
                     line: lines[start],
@@ -303,7 +299,7 @@ mod tests {
     }
 
     #[test]
-    fn the_service_name_is_replaced_only_where_a_service_is_placed() {
+    fn the_service_name_needs_a_service_it_can_stand_for() {
         let project = project("Order Desk", "order-desk");
         let api = Slug::new("public-api").expect("valid");
         let source = "sample-service SampleService sample_service";
@@ -311,9 +307,10 @@ mod tests {
             Identity::new(&project, Some(&api)).text("a.go", source),
             Ok("public-api PublicApi public_api".to_owned())
         );
+        let refused = Identity::new(&project, None).text("a.go", source);
         assert_eq!(
-            Identity::new(&project, None).text("a.go", source),
-            Ok(source.to_owned())
+            refused.map_err(|found| found[0].trace),
+            Err("sample-service")
         );
     }
 

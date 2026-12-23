@@ -8,7 +8,7 @@ mod interaction;
 mod tree;
 mod walk;
 
-pub use coverage::Coverage;
+pub use coverage::{Coverage, combination_choices};
 pub use error::FlowError;
 pub use tree::QuestionTree;
 pub use walk::{Answered, Choices, Step};
