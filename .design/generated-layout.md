@@ -1,19 +1,21 @@
 # Generated layout
 
 Every generated project has the same top level. Directories for platforms
-that were not chosen are absent; everything else is always present.
+that were not chosen are absent; everything else is always present, and says
+in a README what belongs in it.
 
 ```text
 <project>/
   apps/                 user-facing apps: web/, desktop/, mobile/
   services/             back ends, one directory per service
   libs/
-    core/               shared domain and application code
-    utils/              shared technical helpers, each library with a specific name
+    core/<ecosystem>/   shared domain and application code
+    utils/<ecosystem>/  shared technical helpers, each library with a specific name
   contracts/            cross-language agreements: OpenAPI, port schemas, events
   infra/
     docker/             compose files per module, base images
     terraform/          one directory per target (aws/, gcp/, onprem/)
+  tools/                the checks of the repository itself, with their own lock file
   .principles/          rules of this project, from every module
   .design/              design of this project, starting with the decisions taken at generation
   openspec/             specs and changes, initialised
@@ -25,18 +27,23 @@ that were not chosen are absent; everything else is always present.
   mise.toml             toolchain pins and the common dev, test, build commands
 ```
 
+The checks in `tools/` are two Node.js scripts and the pinned OpenSpec. They
+have their own directory so that a project without TypeScript has no
+`package.json` at its root.
+
 Each app and service has its own `README.md`, `AGENTS.md` (and `CLAUDE.md`
 importing it), `Dockerfile`, and its ecosystem's manifest.
 
-## Libraries: one ecosystem or several
+## Libraries: always by ecosystem
 
-Decision 1 sets the rule: with one language, libraries sit directly under
-`libs/core/` and `libs/utils/`; with several, one more level names the
-ecosystem. Code is shared only within an ecosystem.
+Libraries sit in `libs/core/<ecosystem>/` and `libs/utils/<ecosystem>/`, also
+in a project with a single language, so that adding a language later moves
+nothing. Code is shared only within an ecosystem. See
+[decisions/0024-ecosystem-level-in-libs.md](decisions/0024-ecosystem-level-in-libs.md).
 
-The level is decided by **ecosystem**, not language: TypeScript and
-JavaScript are one ecosystem (`ts`); Kotlin and Java are one (`jvm`); Swift
-(`swift`) and Dart (`dart`) are their own.
+The level is the **ecosystem**, not the language: TypeScript and JavaScript
+are one (`ts`); Kotlin and Java are one (`jvm`); Swift (`swift`) and Dart
+(`dart`) are their own.
 
 ### Example 1: one ecosystem
 
@@ -49,12 +56,12 @@ order-desk/
     modules/orders/             business module, its own package
     modules/billing/
   services/worker/              background jobs (package @order-desk/worker)
-  libs/core/kernel/             shared domain types (package @order-desk/kernel)
-  libs/core/database/           tenant-scoped data access
-  libs/utils/date-format/       one helper library, named for what it does
+  libs/core/ts/kernel/          shared domain types (package @order-desk/kernel)
+  libs/core/ts/database/        tenant-scoped data access
+  libs/utils/ts/date-format/    one helper library, named for what it does
   contracts/openapi/api.yaml
   infra/docker/compose/{api,worker,web,postgres}.yaml
-  package.json                  workspaces: apps/*, services/*, services/*/modules/*, libs/*/*
+  package.json                  workspaces: apps/*, services/*, services/*/modules/*, libs/*/ts/*
   turbo.json
 ```
 
@@ -97,13 +104,3 @@ order-desk/
 
 Hybrid mobile (Expo, Flutter or Kotlin Multiplatform) is one project in
 `apps/mobile/`.
-
-## Concern recorded for the owner
-
-The default full stack (Bun back end, React web, Wails desktop) already has
-two ecosystems, because Wails is Go. A project that starts with one ecosystem
-and later gains a second through `scaffold add` would have to move every
-library from `libs/core/<lib>` to `libs/core/<ecosystem>/<lib>`, which is the
-restructuring this layout exists to avoid. Proposal: always use the ecosystem
-level. Decision 1 stands until the owner decides; see
-[decisions/0011-generated-layout.md](decisions/0011-generated-layout.md).

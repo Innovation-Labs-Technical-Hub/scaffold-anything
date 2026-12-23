@@ -16,8 +16,8 @@ it runs.
 code. A tool that only writes files can be reasoned about.
 
 **Checked by.** The manifest schema has no hook field; the engine crates do not
-depend on `std::process` (planned dependency check); the generation-safety
-spec.
+use `std::process` or a network (`cargo xtask boundaries`); the
+generation-safety spec.
 
 ## Everything the user gets is pinned and reviewable
 
@@ -29,7 +29,7 @@ fetched from a branch or a floating tag.
 **Why.** A floating reference lets a third party change what our users get
 after we tested it.
 
-**Checked by.** The catalog check (planned); this repository's own workflow pins
+**Checked by.** `cargo xtask catalog`; this repository's own workflow pins
 actions by SHA (review now, `zizmor` or an equivalent lint planned).
 
 ## Our own supply chain is small and audited

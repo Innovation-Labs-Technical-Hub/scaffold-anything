@@ -6,56 +6,77 @@ binary.
 
 ```text
 catalog/
-  options.toml     every option the questions can offer: id, platform, rank, reason, label ids
-  versions.toml    every pinned version: tools, runtimes, libraries, images (by digest), actions (by SHA)
-  matrix.toml      the tested combinations, each a full answers value
-  lockfiles/       lock files produced by CI for each tested combination (see below)
+  questions.toml   every question: stage, kind, when it is asked, defaults
+  options.toml     every option: its question, rank and modules
+  versions.toml    every pinned version with its license: tools, libraries, images, actions
+  matrix.toml      the tested combinations, each a set of answers
+  messages/en.toml the texts of questions, options and modules
 ```
 
-## Options
+`fixtures/catalog/` has the same files for the test modules.
+
+## Questions and options
 
 ```toml
-# catalog/options.toml (example entries)
+# questions.toml (example)
+[[question]]
+id = "service.framework"
+stage = "stack"
+kind = "one"                       # one | several | names
+each = "services"                  # asked once for each service
+when = ["service.language=ts"]     # all must hold; a|b for alternatives
+
+# options.toml (example)
 [[option]]
-id = "backend.typescript.hono"
-platform = "backend"
-question = "backend.framework"
-rank = 1                       # order in the list; 1 is the default
-reason = "catalog.reason.hono" # message id: why it is suggested
-modules = ["stack.service.typescript.hono"]
+question = "service.framework"
+value = "hono"
+rank = 1                           # order in the list; 1 is the default
+modules = ["stack.service.ts.hono"]
 ```
 
-`rank` and `reason` are required. The ranking reasons come from the approved
+Adding a stack is adding modules, options and a combination; no code changes.
+The label and the reason of every option are texts in `messages/`, and a
+missing one is an error. The ranking reasons come from the approved
 [stack catalog](../stack-catalog.md); a reason that cites popularity cites a
 dated figure.
+
+A question may be listed before it has an option. It is then never asked: the
+`platforms` question exists today and has none.
 
 ## Versions
 
 ```toml
-# catalog/versions.toml (example entries)
-[npm]
-hono = "5.0.5"
-typescript = "7.1.2"
+# versions.toml (example)
+[licenses]
+allow = ["MIT", "Apache-2.0"]
 
-[images]
-postgres = "postgres:18.1-alpine@sha256:<digest>"
+[[version]]
+id = "npm:hono"
+version = "5.0.5"
+license = "MIT"
 
-[actions]
-"actions/checkout" = "<40-character commit SHA> # v6.0.1"
+[[version]]
+id = "image:grafana/grafana"
+version = "13.0.2@sha256:<digest>"
+license = "AGPL-3.0-only"
+exception = "Runs as a separate, unmodified service."
 ```
 
-Modules refer to keys (`catalog:hono`), never to literal versions. The render
-step substitutes the pinned value into manifests (`package.json`, `go.mod`,
-`Cargo.toml`, `pyproject.toml`, `build.gradle.kts`, compose files,
-workflows). A module source keeps real versions in its own files so that it
-stays a real project; the catalog check fails when a module's literal version
-differs from the catalog value, so the two cannot drift.
+A module source keeps real versions in its own files, so that it stays a real
+project. The catalog check reads those files (`package.json` with its
+overrides, `mise.toml`, Dockerfiles, Compose files, workflows) and fails when
+a version differs from the catalog, floats, or is not listed. Nothing is
+substituted at generation time. A dependency manifest of an ecosystem without
+a reader is refused, so a module cannot bring versions nobody checks.
+
+A license outside the allowed list needs an `exception` that says why it is
+acceptable.
 
 ## Matrix
 
-`matrix.toml` lists the combinations CI generates, builds, tests and packages.
-The question engine offers an option only when it appears in at least one
-combination. How the list is chosen is in [ci-matrix.md](../ci-matrix.md).
+`matrix.toml` lists the combinations that are generated and tested. An option
+is offered only when it is in one of them and shares one with every option it
+affects. How the list is chosen is in [ci-matrix.md](../ci-matrix.md).
 
 ## Lock files
 
@@ -69,21 +90,32 @@ of the combination's module set. Generation copies the matching lock file. A
 combination without a stored lock file is, by definition, untested and not
 offered.
 
+Built today: a module that carries a manifest carries its lock file, and the
+check fails when the two disagree. That is enough while one module owns each
+workspace. The stored files per combination arrive with the first module that
+adds a second member to a workspace.
+
 ## The update command
 
-`cargo xtask catalog propose` (planned) reads each registry, finds newer
-versions inside the policy (patch and minor automatically, major only on
-request), writes a branch with the changed `versions.toml`, and lets CI prove
-the matrix with them. Nothing reaches users until the matrix is green. A major
-version bump is a reviewed change with its own notes, because it can change
-generated code.
+`cargo xtask catalog propose` asks each registry for the stable versions, and
+changes `catalog/versions.toml` where a newer one exists. It changes no other
+file. Major versions are named and left alone unless `--major` is given.
+Prereleases are ignored. It asks the npm registry and the release list of
+Node.js, which covers what the catalog pins today, and names every pin it
+cannot look up. A person then
+changes the modules, and CI proves the matrix.
 
-## Checks (planned, in `cargo xtask check`)
+## Checks
 
-- every option has a rank, a reason and English labels;
-- every option appears in the matrix; every interacting pair appears together;
-- no module contains a literal version that differs from the catalog, a
-  floating tag (`latest`, `^`, `~`, `*`, a branch) or an action not pinned by
-  SHA;
-- every matrix combination has its lock files;
-- every message id referenced by the catalog exists in the English catalog.
+`cargo xtask catalog` (part of `cargo xtask check`) loads the real templates
+and the fixtures and fails when:
+
+- a module breaks a rule of its manifest (see
+  [module-manifest.md](module-manifest.md));
+- an option has no rank, label or reason, or names a module that does not
+  exist;
+- an option is in no combination, two options that affect each other share
+  none, or no combination is exactly the defaults;
+- a version floats, differs from the catalog, is not listed, or its license is
+  not allowed;
+- a manifest and its lock file disagree.

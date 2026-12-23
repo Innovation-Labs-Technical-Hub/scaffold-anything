@@ -17,7 +17,7 @@ the owner and from spikes.
 | [0008. Command `scaffold`; English first, texts kept apart](0008-command-name-and-language.md) | Accepted (tech lead, decision 10); completed by 0023 |
 | [0009. The tool is written in Rust](0009-rust-for-the-tool.md) | Accepted (task brief) |
 | [0010. Ports described once, rendered per language](0010-neutral-port-schema.md) | Accepted (tech lead, decision 9); proven by a spike |
-| [0011. Layout of generated projects](0011-generated-layout.md) | Accepted (tech lead, decision 1); amendment proposed in 0024 |
+| [0011. Layout of generated projects](0011-generated-layout.md) | Accepted (tech lead, decision 1); amended by 0024 |
 | [0012. The approved stack catalog](0012-stack-catalog.md) | Accepted (owner); completed by 0021 |
 | [0013. The default TypeScript template starts from the owner's repository](0013-default-typescript-template-source.md) | Accepted (owner); completed by 0020 and 0022 |
 | [0014. The BaaS branch is built on Next.js, modeled on next-forge](0014-baas-on-next-forge.md) | Accepted (owner) |
@@ -30,4 +30,4 @@ the owner and from spikes.
 | [0021. Answers to the problems found in the stack catalog](0021-notes-on-the-stack-catalog.md) | Accepted (tech lead) |
 | [0022. Parts of the owner's source template are contributed under MIT](0022-owner-contributes-under-mit.md) | Accepted (owner) |
 | [0023. Published as `scaffold-anything`, run as `scaffold`](0023-package-name.md) | Accepted (tech lead) |
-| [0024. Libraries always sit under their ecosystem](0024-ecosystem-level-in-libs.md) | Proposed, waiting for the owner; built this way meanwhile |
+| [0024. Libraries always sit under their ecosystem](0024-ecosystem-level-in-libs.md) | Accepted (owner) |

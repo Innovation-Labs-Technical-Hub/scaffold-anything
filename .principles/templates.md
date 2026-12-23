@@ -16,7 +16,7 @@ errors reach users first. A real project is checked by the ecosystem's own
 tools every day.
 
 **Checked by.** Each module's own checks run in CI on the module source; the
-renderer fails when a sample identity survives in the output (planned). The
+renderer fails when a sample identity survives in the output. The
 comparison behind this rule is in `spikes/template-sources/`.
 
 ## Tested together or not offered
@@ -32,35 +32,36 @@ options alone misses the bugs that live between them. Declared interactions
 make the matrix both small and honest.
 
 **Checked by.** The catalog check fails when an option or an interacting pair
-has no combination (planned); a release is refused unless every combination is
+has no combination; a release is refused unless every combination is
 green for the release commit (planned).
 
 ## Versions come from the catalog
 
 **Rule.** Every version of a tool, runtime, image or library that a module
-writes comes from `catalog/versions.toml`. Modules refer to catalog keys,
-never to literal versions, and never to `latest` or a floating tag. Images are
-pinned by digest.
+writes is listed in `catalog/versions.toml`. A module's own files hold the same
+exact version, because they are a real project; never `latest`, a range or a
+floating tag. Images are pinned by digest.
 
 **Why.** Pinned versions make generation reproducible and make CI proof
 transferable. One catalog makes updates one reviewed change.
 
-**Checked by.** A catalog check fails on a literal version or floating tag in a
-module (planned); the update command proposes changes as a diff that the
-matrix must prove.
+**Checked by.** `cargo xtask catalog` fails when a version in a module floats or
+differs from the catalog; `cargo xtask catalog propose` proposes changes as a
+diff that the matrix must prove.
 
 ## Same-language code may share, other languages stay apart
 
 **Rule.** Code is shared only within one ecosystem, through `libs/core/*` and
-`libs/utils/*`. When a project holds several languages, libraries sit one
-level deeper by ecosystem (`libs/core/ts/...`, `libs/core/go/...`).
+`libs/utils/*`. Libraries always sit in a directory named for their ecosystem
+(`libs/core/ts/...`, `libs/core/go/...`), also in a project with one language.
 Cross-language agreements live in `contracts/` as schemas, never as shared
 source.
 
 **Why.** Each ecosystem has its own package manager and build graph; mixing
 them in one directory breaks both.
 
-**Checked by.** Layout assertion in the generation test harness (planned).
+**Checked by.** One function of the engine decides the directory; a
+composition test asserts it for a project with one ecosystem.
 
 ## Back ends are modular monoliths
 
@@ -102,5 +103,5 @@ file, and the answers file. Each app and service has its own `README.md` and
 **Why.** A project is only usable by people and agents if it explains itself
 and runs the same way everywhere.
 
-**Checked by.** The generated-baseline spec, asserted for every combination in
-the CI matrix (planned).
+**Checked by.** The generated-baseline spec and its tests; `cargo xtask
+combinations` for every tested combination.

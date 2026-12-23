@@ -35,7 +35,7 @@ wins, and the cost of the change is stated here.
 | Boundary tests as code (database doors, module tables) | **Taken**, re-pointed | They test the source's rules, not its tools, so they survive the tool change |
 | Agent files for four agents | **Taken** as an idea, replaced by this repository's mechanism | Decision 7: one mechanism for this repository and generated projects ([agent-files.md](agent-files.md)) |
 | Nx | **Changed** to Turborepo + mise | H1 |
-| `modules/` + `packages/` | **Changed** to `services/<name>/modules/<module>` + `libs/core`, `libs/utils` | Decision 1 |
+| `modules/` + `packages/` | **Changed** to `services/<name>/modules/<module>` + `libs/core/ts`, `libs/utils/ts` | Decision 1 |
 | libSQL / D1 | **Changed** to PostgreSQL + Drizzle; D1 stays an alternative | T2 |
 | ESLint and its custom rules | **Changed** to Biome + dependency-cruiser | T6 |
 | TanStack Router on Vite | **Changed** to TanStack Start | W1 |

@@ -10,8 +10,8 @@ A project with one service and nothing else still has that shape.
 **Why.** A user who adds a mobile app a year later must not have to restructure.
 One shape also lets agents and people find things without reading a README.
 
-**Checked by.** The generated-baseline spec; every combination in the CI matrix
-asserts the layout (planned: layout assertion in the generation test harness).
+**Checked by.** The generated-baseline spec and its tests; the stored output of
+every tested combination in `golden/`.
 
 ## Offer only what works
 
@@ -23,8 +23,9 @@ images. An untested option is hidden, not labelled "experimental".
 more than having no scaffold. Trust is the product.
 
 **Checked by.** The question engine reads the tested set embedded in the binary
-and filters choices by it; a release is refused when the matrix is not green
-(planned, see [templates.md](templates.md) and `.design/ci-matrix.md`).
+and filters choices by it; `cargo xtask combinations` creates every tested
+combination and runs its checks. A release is refused when the matrix is not
+green (planned, see [templates.md](templates.md) and `.design/ci-matrix.md`).
 
 ## Opinionated defaults, honest choices
 
@@ -36,8 +37,8 @@ are recorded in the catalog, not invented at run time.
 **Why.** Most users want a good answer fast; the rest want to know why it was
 suggested.
 
-**Checked by.** Catalog schema requires a rank and a reason for every option
-(planned); question-flow spec.
+**Checked by.** Loading the catalog fails when an option has no rank or reason;
+question-flow spec.
 
 ## Generated projects stand alone
 
@@ -47,8 +48,8 @@ only to add to or update the project later, and the user may delete it.
 
 **Why.** A scaffold that becomes a runtime dependency becomes a lock-in.
 
-**Checked by.** The CI matrix builds every generated project in a container that
-does not contain the `scaffold` binary (planned).
+**Checked by.** `cargo xtask combinations` runs the checks of every tested
+combination with a search path that has no `scaffold`.
 
 ## Never destroy the user's work
 

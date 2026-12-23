@@ -13,7 +13,7 @@ is decided in [stack-catalog.md](stack-catalog.md).
 | Page | Holds |
 | --- | --- |
 | [engine/overview.md](engine/overview.md) | The engine end to end: crates, data flow, determinism |
-| [engine/catalog.md](engine/catalog.md) | The catalog: pinned versions, modules, the tested matrix, the update command |
+| [engine/catalog.md](engine/catalog.md) | The catalog: questions, options, pinned versions, the tested matrix, the update command |
 | [engine/module-manifest.md](engine/module-manifest.md) | What a module declares, with an example manifest |
 | [engine/composition.md](engine/composition.md) | From answers to an ordered set of modules |
 | [engine/merging.md](engine/merging.md) | Shared files merged by structure, per format |

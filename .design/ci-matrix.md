@@ -26,14 +26,21 @@ directories, against a contract checked on its own. So the matrix needs:
 - **every option at least once**, built and tested end to end;
 - **every interacting pair at least once together**, where "interacting" is
   computed from the manifests: same ecosystem, a shared file with a non-trivial
-  merge, a declared contract (`consumes = "openapi:api"`), or an explicit
+  merge, a declared contract (`consumes = ["openapi:api"]`), or an explicit
   `interacts_with` list;
 - **the defaults as one full combination** (the most used path, tested whole).
 
 Pairwise covering arrays over the interaction graph give a set that grows
 roughly with the square of the options per axis, not with their product. With
 the full approved catalog this is on the order of 60 to 90 combinations;
-`xtask` computes and checks it (planned: `cargo xtask matrix`).
+the check of the catalog computes the pairs and names each one that no
+combination holds.
+
+Two options interact when a module of one and a module of the other share an
+ecosystem, a contract or a file of values (JSON, TOML), or say so in
+`interacts_with`. Modules both bring in do not count, nor does `mise.toml`,
+where every module pins its tools: a clash there is found by composing. A pair
+named without need costs a combination; a missed one costs a user.
 
 ## Tiers
 
@@ -68,5 +75,15 @@ binary embeds that commit's matrix.
 
 ## What CI does today
 
-`.github/workflows/ci.yml` runs `cargo xtask check` on Linux. The tiers above
-arrive with the first template (tiers 1 to 3) and the release phase (4 and 5).
+`.github/workflows/ci.yml` runs `cargo xtask check` on Linux. With it:
+
+- `cargo xtask matrix` composes every combination the questions allow, of the
+  real templates and of the fixtures (tier 1);
+- `cargo xtask golden` compares the output of each tested combination with
+  `golden/`;
+- `cargo xtask combinations` creates each tested combination of the real
+  templates, installs from its lock file and runs the checks its modules
+  declare (tiers 2 and 3, small enough to run whole).
+
+Selecting affected combinations, container images and other platforms arrive
+with the first stacks (tier 3) and the release phase (4 and 5).

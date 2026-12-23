@@ -1,6 +1,6 @@
 # 0011. Layout of generated projects
 
-- Status: Accepted (tech lead, decision 1); amendment proposed in 0024
+- Status: Accepted (tech lead, decision 1; ecosystem level: owner, see 0024)
 - Date: 2026-12-23
 
 ## Context
@@ -12,21 +12,20 @@ platforms.
 
 `apps/<web|desktop|mobile>`, `services/<name>`, `libs/core/*`,
 `libs/utils/*`, `contracts/`, `infra/{docker,terraform}`, `.principles/`,
-`.design/`, `openspec/`. One language puts libraries directly under
-`libs/core` and `libs/utils`; several add an ecosystem level. Native mobile
-goes in `apps/mobile/ios` and `apps/mobile/android`.
+`.design/`, `openspec/`. Libraries always sit one level deeper, in a
+directory named for their ecosystem (`libs/core/ts`, `libs/core/go`), also in
+a project with one language. Native mobile goes in `apps/mobile/ios` and
+`apps/mobile/android`.
 
-Proposed amendment: always use the ecosystem level. The default full stack
-(TypeScript back end and web, Wails desktop in Go) already has two
-ecosystems, and adding a language later with `scaffold add` would otherwise
-move every library.
+The first form of this record left that level out while a project had one
+language. The default full stack (TypeScript back end and web, Wails desktop
+in Go) already has two ecosystems, and adding a language later with `scaffold
+add` would have moved every library.
 
 ## Consequences
 
-- If the amendment is accepted: one rule, no restructuring, one extra
-  directory level for single-language projects.
-- If not: `scaffold add` must plan a move of every library and every import
-  path when a second ecosystem appears.
+- One rule, no restructuring when a language is added, one extra directory
+  level for single-language projects.
 
 ## See
 

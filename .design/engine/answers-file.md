@@ -8,43 +8,32 @@ in.
 ## Input: `scaffold.toml`
 
 ```toml
-# scaffold.toml (example)
+# scaffold.toml (example; which keys exist depends on the catalog)
 schema = 1
+platforms = ["backend", "web"]
+services = ["api", "worker"]
 
 [project]
 name = "Order Desk"
 # Optional; derived from the name when absent.
 slug = "order-desk"
-license = "MIT"
 copyright_holder = "Acme Ltd"
+license = "mit"
 
 [baas]
-use = false
+use = "no"
 
-[[platform]]
-kind = "backend"
-stack = "default"        # or explicit choices below
+# A question asked once for each service has the service in its key.
+[service.api]
+language = "ts"
 
-[[platform]]
-kind = "web"
-framework = "react.tanstack-start"
-ui = "astryx"
-
-[[platform]]
-kind = "mobile"
-mode = "native"          # native | hybrid
-
-[backend]
-provider_agnostic_integrations = true
-tenancy = "shared-schema"
-
-[infrastructure]
-deploy = "cloudflare"
-terraform = ["aws"]
-
-[agents]
-targets = ["claude", "codex", "antigravity", "opencode"]
+[service.worker]
+language = "go"
 ```
+
+The key of an answer is the id of its question (`service.framework`, for one
+service `service.api.framework`). The crate `answers` reads the file without
+knowing the questions; the crate `questions` refuses what does not fit them.
 
 Rules:
 
@@ -66,11 +55,13 @@ Rules:
 ```
 
 `answers.toml` is complete: feeding it back with the same tool version gives
-the same bytes. `scaffold add` appends answers; `scaffold update` keeps the
-answers and changes `[generator]`.
+the same bytes. Without a year in the answers the current one is used and
+stored; that is the only clock in the tool, and it is read by the command, not
+by the engine. `scaffold add` (later) appends answers; `scaffold update`
+(later) keeps the answers and changes `[generator]`.
 
 ## Versioning
 
-`schema` is an integer. A tool that reads an older schema migrates it in
-memory and writes the new schema only as part of an applied plan. A tool that
-reads a newer schema refuses and names the version needed.
+`schema` is an integer, 1 today. Another number is refused with the number this
+version reads. When there is a second schema, a tool that reads the older one
+migrates it in memory and writes the new one only as part of an applied plan.

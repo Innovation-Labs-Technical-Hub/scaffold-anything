@@ -32,7 +32,8 @@ the binary's Rust dependencies.
 
 ## Size
 
-The catalog and all modules are embedded. Text compresses well; the budget is
+The catalog and all modules are embedded. They are not compressed yet. Text
+compresses well; the budget is
 20 MB per binary at the first stable release, measured in CI. If modules grow
 past it (mobile projects carry binary assets), the fallback is a
 versioned template bundle downloaded once, verified against a hash compiled

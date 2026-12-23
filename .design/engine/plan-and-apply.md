@@ -1,72 +1,95 @@
 # Plan and apply
 
 Every write goes through a plan. A plan is computed in memory, shown, and only
-then applied.
+then applied. The crate is `scaffold-plan`; it knows nothing about modules or
+questions, only a tree of files and a directory.
 
 ## Targets the tool will write to
 
 | Target | Allowed | How |
 | --- | --- | --- |
-| Path does not exist | Yes | Created |
-| Empty directory | Yes | Filled |
-| Directory with only `.git/` (fresh `git init`) | Yes | Filled; `.git` untouched |
-| Directory the tool generated (has `.scaffold/answers.toml`) | Yes, for `add` and `update` | Through a plan with conflict handling |
-| Any other non-empty directory | No | Refused, with the list of the first entries found |
+| Path does not exist, or empty directory | Yes | One rename |
+| Directory with only `.git` (fresh `git init`) | Yes | Journal; `.git` untouched |
+| Empty directory a rename cannot replace: the current directory, a mount point, a parent closed to the user | Yes | Journal |
+| Directory the tool generated (has `.scaffold/` state) | Yes | Journal, with conflict handling |
+| Any other non-empty directory, a file, a link that leads nowhere | No | Refused |
 
 `--force` does not exist. A user who wants to generate into a full directory
 generates elsewhere and moves files themselves.
 
+`scaffold new` on a project it generated writes that project again from its
+stored answers. Other answers are refused: changing a choice belongs to the
+later commands `add` and `update`.
+
 ## The plan
 
-For each path of the desired tree:
+For each path of the desired tree, and each path recorded before:
 
 | State | Meaning |
 | --- | --- |
 | `create` | The file does not exist |
 | `unchanged` | The file exists with the desired bytes |
-| `update` | The file exists, the tool wrote it, and the user has not changed it since (its hash equals the recorded hash) |
-| `conflict` | The file exists and differs from what the tool last wrote: the user changed it |
-| `remove` | The tool wrote it before, the new version no longer has it, and the user has not changed it |
-| `orphan` | Same as `remove` but the user changed it: kept, and reported |
+| `update` | The tool wrote it and the user has not changed it since: its hash equals the recorded one |
+| `conflict` | The file differs from what the tool last wrote |
+| `remove` | The tool wrote it before, no longer wants it, and the user has not changed it |
+| `orphan` | Like `remove`, but the user changed it: kept, and reported |
 
-The plan is printed as a list grouped by state, with counts. `--dry-run`
-prints it and stops. Interactive runs ask once to apply. Non-interactive runs
-(`--answers`, `--default`, no terminal) apply only when the plan has no
-`conflict`, unless `--yes` is given, and even then conflicts are never
-overwritten: see below.
+`--dry-run` prints the plan and stops. A run in a terminal asks once before it
+writes. `--default` and `--answers` do not ask: nothing they do can lose a
+user's change.
 
 ## Conflicts
 
-A conflict is never resolved by overwriting. The options are:
+The user's file stays. The tool's version is written next to it as
+`<name>.scaffold-new`; when that name is taken by other content, as
+`<name>.scaffold-new-2` and so on. The run ends with exit code 3, so that a
+script notices.
 
-1. keep the user's file and write the tool's version next to it as
-   `<name>.scaffold-new` (default for non-interactive runs);
-2. for formats with a merger, attempt a three-way merge: base = what the tool
-   wrote last time (recomputed deterministically from the recorded answers and
-   the previous version's modules, when that version's modules are available),
-   ours = the new desired file, theirs = the user's file; offered only when
-   the merge is clean;
-3. skip the file.
+A three-way merge for formats with a merger is possible later: its base would
+be the previous version's output, which needs that version's modules. It is
+not built.
 
 ## Apply
 
-1. Write the whole new tree into a staging directory next to the target
-   (`.<target>.scaffold-staging-<n>`), on the same filesystem.
-2. Verify every staged file's hash against the plan.
-3. For a new project: rename the staging directory to the target (one
-   atomic rename when the target does not exist; for an empty existing
-   directory, move entries in, then remove the staging directory).
-4. For `add` and `update`: move each staged file over its target in plan
-   order, after writing a backup list; on any failure, restore from the backup
-   list and remove the staging directory.
-5. Write `.scaffold/answers.toml` and `.scaffold/files.toml` last.
+A run owns one work directory, and holds a lock on a file in it for as long as
+it lives. A second run sees the lock and stops. A work directory without a
+live lock is left over from a killed run.
 
-If the process is killed, the target is either untouched or complete except
-for `.scaffold/` state, which the next run detects and reports.
+**One rename.** The tree is written to `.<name>.scaffold-staging` beside the
+target and renamed onto it. The system does that in one step or not at all, so
+a kill at any moment leaves the target as it was or complete.
+
+**Journal.** The new files are written to `.scaffold-staging` inside the
+target. The journal, which lists every step, is written before the first one.
+Then, file by file, the user's file is moved into the work directory and the
+new one is linked into its place, which fails when something appeared there
+meanwhile. A file that no longer has the content the plan saw stops the run.
+The work directory is removed last.
+
+On an error or Ctrl+C the steps are undone from the journal before the command
+ends. After a kill the next `scaffold new` on that directory undoes them first
+and says so; `scaffold doctor` reports the state. The undo looks at what is on
+disk and not at how far the journal says it came, so it can be interrupted
+itself. A file the user changed after the kill is kept and named.
+
+A name of a work directory that holds anything else is the user's: the tool
+refuses and touches nothing.
+
+Not covered: power loss. Files are not synced to disk one by one.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Done |
+| 1 | Failed or declined; `doctor` found something that needs attention |
+| 2 | The command cannot be used like this |
+| 3 | Done, and files the user changed were kept |
+| 130 | Stopped by Ctrl+C or a signal; nothing was changed |
 
 ## Recorded state
 
 `.scaffold/files.toml` holds, for every file the tool wrote, its path, the
-SHA-256 of the bytes written and the module that owns it. This is what lets an
-update tell a user's change from the tool's own output without storing old
+SHA-256 of the bytes written and the module that owns it. This is what lets a
+later run tell a user's change from the tool's own output without storing old
 contents.

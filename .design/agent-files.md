@@ -50,18 +50,28 @@ while a source skill is invalid.
 
 ## OpenSpec skills
 
-`openspec init --tools agents` writes its skills into `.agents/skills/`
-(OpenSpec 2.4.2, MIT). They are treated as sources like any other skill and
-copied for Claude Code by the same sync. `openspec update` rewrites them; run
-the sync after it.
+They come from OpenSpec 2.4.2 (MIT) and are sources like any other skill,
+copied for Claude Code by the same sync.
+
+`openspec init` and `openspec update` write skills for every project of the
+machine, into the home directory, unless `openspec/config.yaml` says
+`skillsScope: project`. It does here and in every generated project, so
+`update` stays inside; run the sync after it. `init` in a directory without
+that file changes the home directory: use `init --scope project`.
 
 ## Generated projects
 
 The base module writes the root `AGENTS.md`; every module contributes
 sections to it (merged by heading), and every app and service gets its own
-short `AGENTS.md` and `CLAUDE.md`. Codex reads nested `AGENTS.md` files from
-the root down, and Claude Code reads nested `CLAUDE.md` files when it works in
-that directory, so the per-app files reach both.
+short `AGENTS.md` and `CLAUDE.md`. The engine writes the root `CLAUDE.md` and
+the copy of the skills; the nested files belong to their module. Codex reads nested `AGENTS.md` files from the root
+down, and Claude Code reads nested `CLAUDE.md` files when it works in that
+directory, so the per-app files reach both.
+
+The project checks itself with `tools/agent-files.mjs`, a Node.js script
+without dependencies that keeps the same rules as the crate. A test breaks
+each rule on purpose and expects both to notice. The script checks the files
+at the root; nested files are not checked yet.
 
 ## Open risk
 

@@ -20,14 +20,14 @@ fragments; mergers combine them by structure. Evidence:
 
 | Format id | Files | Library (Rust) | Notes |
 | --- | --- | --- | --- |
-| `json` | `package.json`, `turbo.json`, `.vscode/*.json` | `serde_json` with `preserve_order` | No comments in the format |
-| `jsonc` | `tsconfig*.json`, `biome.json` | `jsonc-parser` (planned, not in the spike) | Or: such files are owned whole by one module |
+| `json` | `package.json`, `turbo.json` | `serde_json` with `preserve_order` | No comments in the format |
 | `toml` | `Cargo.toml`, `pyproject.toml`, `mise.toml` | `toml_edit` | Comments kept; table positions offset per layer; arrays re-formatted only when appended |
 | `markdown-sections` | `AGENTS.md`, `README.md` | own, line based, fence aware | Level-two sections merge by heading; lists that meet stay one tight list |
-| `lines` | `.gitignore`, `.dockerignore`, `.env.example` | own | Blocks keyed by their comment; each line once |
-| `go-work` | `go.work` | own, line based | `use` directives as a set |
-| `compose-include` | root `compose.yaml` | `yaml-edit` | Only the `include:` list is merged; each module owns its compose file whole |
-| `yaml-plain` | rare | `yaml-edit` | Allowed only for fragments without comments; comments above inserted entries are lost |
+| `lines` | `.gitignore`, `.dockerignore` | own | Blocks keyed by their comment; each line once |
+| `compose-include` | root `compose.yaml` | own, line based | Reads and writes only a name and the `include:` list; anything else is an error |
+
+`go.work` and JSON with comments get a merger with the first module that needs
+one. There is no merger for YAML in general, on purpose.
 
 ## Avoid merging where the format composes itself
 

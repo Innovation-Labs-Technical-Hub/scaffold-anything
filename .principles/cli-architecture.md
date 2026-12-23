@@ -12,8 +12,8 @@ generates files from a source other than an answers value.
 **Why.** Three generators drift into three behaviors. Scripts and agents must
 get exactly what a person gets.
 
-**Checked by.** A test generates the same project through all three ways and
-compares the trees byte for byte (planned).
+**Checked by.** A test in a pseudo-terminal creates the same project through all
+three ways and compares the trees byte for byte.
 
 ## Same answers, same version, same bytes
 
@@ -25,9 +25,10 @@ iteration, file walks and merges are ordered.
 **Why.** Reproducible output makes updates computable, reviews meaningful and
 CI results transferable to users.
 
-**Checked by.** Golden-tree tests run generation twice and on two platforms and
-compare hashes (planned); a lint forbids `std::time`, `std::env` and
-`HashMap` iteration in engine crates (planned).
+**Checked by.** `cargo xtask golden` compares every tested combination with
+stored hashes; a test creates one project twice and compares all bytes;
+`cargo xtask boundaries` refuses clocks, environment, files and unordered maps
+in engine crates. A second platform joins with the release builds (planned).
 
 ## Compose layers, never multiply templates
 
@@ -72,15 +73,14 @@ project is worse than none.
 
 ## The domain does not know the terminal
 
-**Rule.** Engine crates (catalog, manifests, composition, merging, planning) do
-not depend on the terminal, on clap or on prompt libraries. Only the CLI crate
+**Rule.** Engine crates (catalog, manifests, questions, composition, merging, planning)
+do not depend on the terminal, on clap or on prompt libraries. Only the CLI crate
 talks to the user. User-facing texts live in message catalogs keyed by id,
 English first, so other languages can follow without code changes.
 
 **Why.** The engine is used by the question flow, by `--default`, by files and
 by tests; terminal code in it would leak everywhere.
 
-**Checked by.** `cargo xtask check` fails when an engine crate depends on the
-CLI or prompt crates (planned: dependency-direction check in xtask); a test
-fails when a message id used in code is missing from the English catalog
-(planned).
+**Checked by.** `cargo xtask boundaries` holds each engine crate to a list of
+dependencies; loading the catalog fails when a question, option or module has
+no English text; a test looks up every message id the command uses.

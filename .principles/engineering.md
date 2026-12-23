@@ -10,21 +10,21 @@ test.
 
 **Why.** Specs promise behavior; tests keep the promise.
 
-**Checked by.** `cargo xtask check` runs all tests; review checks the
-scenario-to-test link in each change's `tasks.md` (planned: automated link
-check).
+**Checked by.** `cargo xtask check` runs all tests; `cargo xtask scenarios` fails
+when a scenario of `openspec/specs/` has no test that names it
+(`/// Scenario: <capability>: <title>`), or a test names one that is gone.
 
 ## Golden trees for generation
 
 **Rule.** Generation is tested by comparing the generated tree with a
-committed expected tree (paths, bytes, modes) for representative answers.
+committed record of it (paths, modes, contents) for every tested combination.
 Expected trees are updated only by an explicit command whose diff is reviewed.
 
 **Why.** A scaffold's output is its behavior. Reviewing the output diff is
 how a reviewer sees what a change does to users.
 
-**Checked by.** Golden tests in the engine crates (planned with the first
-template).
+**Checked by.** `cargo xtask golden`; `cargo xtask golden update` writes
+`golden/` anew.
 
 ## Small units with names that say what they hold
 
