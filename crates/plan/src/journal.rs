@@ -104,6 +104,11 @@ impl Journal {
     }
 }
 
+/// Whether the file at `path` is a journal the tool wrote.
+pub(crate) fn is_one(path: &Path) -> bool {
+    fs::read_to_string(path).is_ok_and(|text| Journal::parse(&text).is_ok())
+}
+
 /// Puts every file back. Returns those that somebody changed again since the
 /// run was killed; they are kept, and what they replaced is saved next to them
 /// unless it was the tool's own output.

@@ -54,8 +54,8 @@ not built.
 A run owns one work directory, and holds a lock on a file in it for as long as
 it lives. A second run sees the lock and stops. With the lock held, everything
 the plan looked at is compared once more: two runs can plan at the same time,
-and the second plan is wrong as soon as the first run has written. A work directory without a
-live lock is left over from a killed run.
+and the second plan is wrong as soon as the first run has written. A work
+directory without a live lock is left over from a killed run.
 
 **One rename.** The tree is written to `.<name>.scaffold-staging` beside the
 target and renamed onto it. The system does that in one step or not at all, so
@@ -74,13 +74,16 @@ ends. After a kill the next `scaffold new` on that directory undoes them first
 and says so; `scaffold doctor` reports the state. The undo looks at what is on
 disk and not at how far the journal says it came, so it can be interrupted
 itself. It removes a file only when this run put it there, which the prepared
-copy tells: the same content alone can be another run's work. A file the user changed after the kill is kept and named.
+copy tells: the same content alone can be another run's work. A file the user
+changed after the kill is kept and named.
 
 The tool recognises its work directory by the text in the lock file and by the
 kind of every entry, never by names alone, and follows no link in it: a cloned
 project could bring one that leads elsewhere. A directory without that text,
-or of another user, is refused and not touched. Files somebody else put next
-to the tool's are kept, and do not hide the journal of a killed run.
+or of another user, is refused and not touched. A journal also shows whose the
+directory is, when it is inside a target and can be read as one; beside a
+target the tool never writes one. Files somebody else put next to the tool's
+are kept, and do not hide the journal of a killed run.
 
 What a run left that was killed after its last step is removed by the next one.
 

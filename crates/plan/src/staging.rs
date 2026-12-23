@@ -4,7 +4,7 @@ use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use crate::{PlanError, disk};
+use crate::{PlanError, disk, journal};
 
 /// Ends the name of a directory that files are prepared in.
 const SUFFIX: &str = ".scaffold-staging";
@@ -89,10 +89,15 @@ pub(crate) fn may_use(path: &Path) -> io::Result<bool> {
     if known.is_empty() {
         return Ok(is_empty);
     }
-    // With a journal the way back matters more than the lock. What is not the
-    // tool's journal cannot be read as one, and nothing is removed then.
     if known.contains(&JOURNAL) {
-        return Ok(true);
+        // Beside a target there is never one.
+        if path.file_name().is_none_or(|name| name != SUFFIX) {
+            return Ok(false);
+        }
+        // The way back matters more than a lock that somebody removed.
+        if journal::is_one(&path.join(JOURNAL)) {
+            return Ok(true);
+        }
     }
     match fs::read(path.join(LOCK)) {
         // A run may have been killed before the signature was complete.
@@ -105,7 +110,7 @@ pub(crate) fn may_use(path: &Path) -> io::Result<bool> {
 }
 
 /// Whether there is nothing at `path` but what a run left behind.
-pub(crate) fn is_leftover(path: &Path) -> bool {
+fn is_leftover(path: &Path) -> bool {
     let is_known = |entry: io::Result<fs::DirEntry>| {
         entry.is_ok_and(|entry| CONTENT.iter().any(|name| entry.file_name() == **name))
     };
@@ -228,10 +233,13 @@ impl Staging {
     fn has_our_owner(&self) -> Result<bool, PlanError> {
         let probe = self.path.join(JOURNAL_DRAFT);
         disk::remove_file(&probe)?;
-        if disk::write_new(&probe, b"", false).is_err() {
-            // A full disk must not keep anybody from getting files back, and
-            // where nothing can be written nothing can go wrong.
-            return Ok(true);
+        if let Err(error) = disk::write_new(&probe, b"", false) {
+            // A full disk must not keep anybody from getting files back.
+            let is_full = matches!(
+                error.kind(),
+                Some(io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded)
+            );
+            return if is_full { Ok(true) } else { Err(error) };
         }
         let ours = disk::have_one_owner(&probe, &self.path);
         disk::remove_file(&probe)?;
@@ -285,7 +293,9 @@ fn lock(directory: &Path) -> Result<Option<File>, PlanError> {
     let path = directory.join(LOCK);
     let mut options = OpenOptions::new();
     options.write(true);
-    let opened = match options.clone().create_new(true).open(&path) {
+    let created = options.clone().create_new(true).open(&path);
+    let is_new = created.is_ok();
+    let opened = match created {
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => options.open(&path),
         result => result,
     };
@@ -298,7 +308,12 @@ fn lock(directory: &Path) -> Result<Option<File>, PlanError> {
     match lock.try_lock() {
         Ok(()) => {}
         Err(TryLockError::WouldBlock) => return Ok(None),
-        Err(TryLockError::Error(error)) => return Err(PlanError::io("lock", &path)(error)),
+        Err(TryLockError::Error(error)) => {
+            if is_new {
+                let _ = fs::remove_file(&path);
+            }
+            return Err(PlanError::io("lock", &path)(error));
+        }
     }
     // The file may have been removed, or a link put there, since it was
     // opened; then the lock protects nothing. Nothing was written so far.

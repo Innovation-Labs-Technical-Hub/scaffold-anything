@@ -83,7 +83,41 @@ fn a_directory_that_only_looks_like_the_tools_is_kept() {
         fs::write(staging.join("lock"), [0xff, 0xfe]).expect("written");
         let error = refused(space.path(), target, &second());
         assert!(error.contains(".scaffold-staging"), "{error}");
+        // Also with a file named like the journal.
+        fs::write(staging.join("lock"), "my lock").expect("written");
+        fs::write(staging.join("journal.toml"), "my journal").expect("written");
+        fs::write(staging.join("journal.tmp"), "my draft").expect("written");
+        let error = refused(space.path(), target, &second());
+        assert!(error.contains(".scaffold-staging"), "{error}");
+        assert!(error.contains("did not make"), "{error}");
     }
+}
+
+/// The tool never writes a journal beside a target, so one there is no way
+/// back, whatever it says.
+#[test]
+fn a_journal_beside_a_target_is_somebody_elses() {
+    let space = space();
+    let staging = space.path().join(".demo.scaffold-staging");
+    fs::create_dir(&staging).expect("created");
+    fs::write(staging.join("journal.toml"), "schema = 1\n").expect("written");
+    fs::write(staging.join("lock"), SIGNATURE).expect("written");
+    let error = refused(space.path(), &space.path().join("demo"), &first());
+    assert!(error.contains("did not make"), "{error}");
+}
+
+/// Scenario: generation-safety: Something else beside a killed run
+#[test]
+fn a_file_of_others_does_not_make_a_repository_full() {
+    let space = space();
+    let demo = space.path().join("demo");
+    fs::create_dir_all(demo.join(".git")).expect("created");
+    fs::create_dir(demo.join(".scaffold-staging")).expect("created");
+    fs::write(demo.join(".scaffold-staging/lock"), SIGNATURE).expect("written");
+    fs::write(demo.join(".scaffold-staging/.DS_Store"), "somebody's").expect("written");
+    write(&demo, &first()).expect("written");
+    assert!(demo.join("README.md").is_file());
+    assert!(demo.join(".scaffold-staging/.DS_Store").is_file());
 }
 
 #[test]

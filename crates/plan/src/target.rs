@@ -188,16 +188,22 @@ fn classify(root: &Path) -> Result<State, PlanError> {
         if staging::is_busy(&staging) {
             return Err(PlanError::Busy { staging });
         }
+        let is_ours = staging::may_use(&staging);
         // The run may have ended just now, before it was found not to be busy.
         if staging::has_journal(&staging) {
-            return Ok(State::Unfinished);
+            return match is_ours {
+                Ok(true) => Ok(State::Unfinished),
+                Ok(false) => Err(PlanError::ForeignStaging { staging }),
+                Err(error) => Err(PlanError::io("look at", &staging)(error)),
+            };
         }
     }
     let mut names = Vec::new();
     for entry in fs::read_dir(root).map_err(PlanError::io("read", root))? {
         let entry = entry.map_err(PlanError::io("read", root))?;
-        // A killed run can leave its staging directory; the next one uses it.
-        if entry.path() != staging || !staging::is_leftover(&staging) {
+        // A killed run can leave its staging directory, and somebody can have put
+        // a file into it. The next run uses it and keeps that file.
+        if entry.path() != staging || !staging::may_use(&staging).unwrap_or(false) {
             names.push(entry.file_name());
         }
     }
