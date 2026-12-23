@@ -1,6 +1,6 @@
 # 0011. Layout of generated projects
 
-- Status: Accepted (tech lead, decision 1); amendment proposed, waiting for the owner
+- Status: Accepted (tech lead, decision 1); amendment proposed in 0024
 - Date: 2026-12-23
 
 ## Context

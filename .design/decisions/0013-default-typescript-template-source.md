@@ -1,6 +1,6 @@
 # 0013. The default TypeScript template starts from the owner's repository
 
-- Status: Accepted (owner)
+- Status: Accepted (owner); open points closed by 0020 and 0022
 - Date: 2026-12-23
 
 ## Context

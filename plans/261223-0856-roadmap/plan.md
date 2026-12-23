@@ -34,10 +34,8 @@ rollback. Every option still obeys decision 3: offered only once tested.
 
 ## Decisions needed before phases start
 
-- Phase 2: Inversify or wiring by hand.
-- Phase 3: crate or package name for publishing.
-- Phase 4: always use the ecosystem level in `libs/` (decision record 0011).
-- Phase 6 and 7: replacements or acceptance of the stale references.
+- Phase 2: which lock file a project gets when its exact set of options is not a stored combination.
+- Phase 4 (asked): always use the ecosystem level in `libs/` (decision record 0024).
 
 Open questions and the reasons are in the foundation report in
 [`../reports/`](../reports/).

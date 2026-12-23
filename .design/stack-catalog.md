@@ -132,6 +132,9 @@ pin exact versions when a module is built, not from this table.
 
 ### Problems found (reported to the owner; nothing was swapped)
 
+The findings that needed a decision are settled in
+[decision 0021](decisions/0021-notes-on-the-stack-catalog.md).
+
 | Entry | Finding | Suggestion |
 | --- | --- | --- |
 | B2 create-t3-turbo (default reference) | Last commit 2025-12-12, a year ago: the same staleness the table gives as the reason to drop nextjs/saas-starter (last commit 2025-12-11) | Use it as a structural reference only, or pick another active example of web + Expo + Supabase |

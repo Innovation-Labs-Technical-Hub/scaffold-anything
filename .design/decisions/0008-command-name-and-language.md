@@ -1,6 +1,6 @@
 # 0008. Command `scaffold`; English first, texts kept apart
 
-- Status: Accepted (tech lead, decision 10)
+- Status: Accepted (tech lead, decision 10); completed by 0023
 - Date: 2026-12-23
 
 ## Context

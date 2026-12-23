@@ -1,6 +1,6 @@
 # 0012. The approved stack catalog
 
-- Status: Accepted (owner)
+- Status: Accepted (owner); completed by 0021
 - Date: 2026-12-23
 
 ## Context

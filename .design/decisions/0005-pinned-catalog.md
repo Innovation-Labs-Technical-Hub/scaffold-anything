@@ -1,6 +1,6 @@
 # 0005. Every version pinned in one catalog
 
-- Status: Accepted (tech lead, decision 6), with an amendment proposed
+- Status: Accepted (tech lead, decision 6); amended by 0019
 - Date: 2026-12-23
 
 ## Context

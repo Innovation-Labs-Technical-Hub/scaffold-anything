@@ -39,7 +39,7 @@ wins, and the cost of the change is stated here.
 | libSQL / D1 | **Changed** to PostgreSQL + Drizzle; D1 stays an alternative | T2 |
 | ESLint and its custom rules | **Changed** to Biome + dependency-cruiser | T6 |
 | TanStack Router on Vite | **Changed** to TanStack Start | W1 |
-| Inversify | **Open question** for the owner (see below) | Not in the approved table either way |
+| Inversify | **Left out**: wiring by hand | [Decision 0020](decisions/0020-typescript-wiring-by-hand.md) |
 | TypeScript 6 pin | **Left out**: use the current TypeScript | The pin existed only for Nx |
 | The Python service | **Left out** of the TypeScript template | It becomes a Python back-end module in a later phase |
 | Design-token and docs-sync tools, the plugin folder | **Left out** this round | Not part of a scaffold's baseline; reconsider when the web modules are built |
@@ -121,20 +121,13 @@ This is the most expensive change.
   no effect on tenancy or boundaries beyond adding a rule that server
   functions call the API, not the database.
 
-### Inversify (open question)
+### Inversify → wiring by hand
 
 The source wires modules with Inversify 8 (`@inject(Token)`, one
-`ContainerModule` per module). The approved table names no wiring library
-for TypeScript; for Go it chose wiring by hand. Options:
-
-1. Keep Inversify. Known to work in the source; adds decorators and
-   `reflect-metadata`-style setup to every module; one more library to pin.
-2. Wire by hand: each module exports a `create<Module>(deps)` function; the
-   service's composition root calls them. No library, explicit, matches the
-   Go choice; more lines in the composition root.
-
-Recommendation: option 2 for consistency across languages, decided by the
-owner before the first TypeScript phase starts.
+`ContainerModule` per module). Here each module exports a
+`create<Module>(deps)` function and the service's composition root calls them:
+no library, explicit, the same as the Go choice
+([decision 0020](decisions/0020-typescript-wiring-by-hand.md)).
 
 ## Gate before any copy
 
@@ -142,10 +135,9 @@ No file moves from the source into this repository until every item passes,
 and the result is recorded in the copy's commit message body and in
 `THIRD_PARTY_NOTICES.md` where it applies.
 
-1. **License.** The source has no license file. The owner, as copyright
-   holder, states in writing (a line in this repository's decision record is
-   enough) that the copied parts are contributed under this repository's MIT
-   license.
+1. **License.** Met: the owner contributes the copied parts under this
+   repository's MIT license
+   ([decision 0022](decisions/0022-owner-contributes-under-mit.md)).
 2. **Secrets.** A secret scanner runs over the full history of the paths to
    be copied, not only the working tree (*example*: gitleaks or trufflehog,
    pinned). Any finding blocks the copy; a real secret is also rotated.

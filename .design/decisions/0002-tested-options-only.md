@@ -1,6 +1,6 @@
 # 0002. Nothing is offered that CI does not test
 
-- Status: Accepted (tech lead, decision 3), with an amendment proposed
+- Status: Accepted (tech lead, decision 3); amended by 0019
 - Date: 2026-12-23
 
 ## Context

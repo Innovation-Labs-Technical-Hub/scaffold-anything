@@ -23,9 +23,10 @@ the binary's Rust dependencies.
    the platform, verifies the checksum and the signature, places the binary in
    a user directory, and prints what it did. It never pipes a second script
    and never needs root.
-3. **cargo**: `cargo install scaffold-cli --locked` once the crates are
-   published. Needs a crate name decision (see questions in the report).
-4. **npm wrapper** (*proposal*): `npx <name>` with per-platform optional
+3. **cargo**: `cargo install scaffold-anything --locked` once the crates are
+   published; the command stays `scaffold`
+   ([decision 0023](decisions/0023-package-name.md)).
+4. **npm wrapper** (*proposal*): `npx scaffold-anything` with per-platform optional
    packages, the common way for TypeScript users to run a native binary.
 5. **Homebrew tap and winget** after the first stable release.
 
