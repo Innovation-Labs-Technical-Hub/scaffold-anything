@@ -1,0 +1,129 @@
+# Neutral description of the email port. The interface, the errors, the
+# validation rules and the contract tests are rendered from this file into
+# every language; adapters are written by hand and must pass the contract.
+
+[port]
+name = "EmailSender"
+doc = "Sends transactional email through a provider."
+
+[[types]]
+name = "EmailMessage"
+doc = "One message to send."
+fields = [
+  { name = "from", kind = "email", doc = "Sender address." },
+  { name = "to", kind = "email", list = true, min_items = 1, doc = "Recipient addresses." },
+  { name = "subject", kind = "string", min_length = 1, doc = "Subject line." },
+  { name = "text_body", kind = "string", optional = true, doc = "Plain text body." },
+  { name = "html_body", kind = "string", optional = true, doc = "HTML body." },
+  { name = "idempotency_key", kind = "string", optional = true, doc = "Key that makes sending idempotent: a second send with the same key sends nothing and returns the first receipt." },
+]
+# At least one of these fields is present; reported as the field `body`.
+one_of = { fields = ["text_body", "html_body"], report_as = "body" }
+
+[[types]]
+name = "SendReceipt"
+doc = "Proof that the provider accepted a message."
+fields = [
+  { name = "message_id", kind = "string", doc = "Identifier of the accepted message." },
+]
+
+[[errors]]
+name = "InvalidMessage"
+doc = "The message breaks a rule of the contract. `field` names the rule's field."
+has_field = true
+retryable = false
+
+[[errors]]
+name = "Rejected"
+doc = "The provider refused the message."
+retryable = false
+
+[[errors]]
+name = "Unavailable"
+doc = "The provider cannot be reached now; the same call may succeed later."
+retryable = true
+
+[[operations]]
+name = "send"
+doc = "Sends one message and returns its receipt."
+input = "EmailMessage"
+output = "SendReceipt"
+
+# Messages used by the contract tests.
+[[fixtures]]
+name = "valid"
+values = { from = "sender@example.com", to = ["ada@example.com"], subject = "Welcome", text_body = "Hello Ada" }
+
+[[fixtures]]
+name = "other"
+values = { from = "sender@example.com", to = ["grace@example.com", "alan@example.com"], subject = "Report", html_body = "<p>Ready</p>" }
+
+[[fixtures]]
+name = "keyed"
+values = { from = "sender@example.com", to = ["ada@example.com"], subject = "Receipt", text_body = "Paid", idempotency_key = "order-42-paid" }
+
+[[fixtures]]
+name = "no_recipients"
+values = { from = "sender@example.com", to = [], subject = "Nobody", text_body = "x" }
+
+[[fixtures]]
+name = "bad_recipient"
+values = { from = "sender@example.com", to = ["not-an-address"], subject = "Bad", text_body = "x" }
+
+[[fixtures]]
+name = "bad_sender"
+values = { from = "sender at example.com", to = ["ada@example.com"], subject = "Bad", text_body = "x" }
+
+[[fixtures]]
+name = "empty_subject"
+values = { from = "sender@example.com", to = ["ada@example.com"], subject = "", text_body = "x" }
+
+[[fixtures]]
+name = "no_body"
+values = { from = "sender@example.com", to = ["ada@example.com"], subject = "Empty" }
+
+# Every adapter passes every case.
+[[contract]]
+name = "accepts_a_valid_message"
+sends = ["valid"]
+expect = "receipt"
+
+[[contract]]
+name = "the_same_idempotency_key_returns_the_same_receipt"
+sends = ["keyed", "keyed"]
+expect = "same_receipt"
+
+[[contract]]
+name = "different_messages_get_different_receipts"
+sends = ["valid", "other"]
+expect = "different_receipts"
+
+[[contract]]
+name = "refuses_a_message_without_recipients"
+sends = ["no_recipients"]
+expect = { error = "InvalidMessage", field = "to" }
+
+[[contract]]
+name = "refuses_a_malformed_recipient"
+sends = ["bad_recipient"]
+expect = { error = "InvalidMessage", field = "to" }
+
+[[contract]]
+name = "refuses_a_malformed_sender"
+sends = ["bad_sender"]
+expect = { error = "InvalidMessage", field = "from" }
+
+[[contract]]
+name = "refuses_an_empty_subject"
+sends = ["empty_subject"]
+expect = { error = "InvalidMessage", field = "subject" }
+
+[[contract]]
+name = "refuses_a_message_without_body"
+sends = ["no_body"]
+expect = { error = "InvalidMessage", field = "body" }
+
+# Where each language puts the rendered code. Not part of the contract.
+[targets]
+go_module = "example.com/emailspike"
+java_package = "org.example.email.port"
