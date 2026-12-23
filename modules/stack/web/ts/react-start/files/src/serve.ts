@@ -16,6 +16,7 @@ const Settings = z.object({
 
 const settings = Settings.parse(process.env);
 const directory = `${import.meta.dir}/client`;
+// biome-ignore lint/plugin: the build makes this file, so nothing can name it before
 const entry: Entry = (await import(`${import.meta.dir}/server/server.js`)).default;
 
 // Listed once, so that no address can lead to another file.

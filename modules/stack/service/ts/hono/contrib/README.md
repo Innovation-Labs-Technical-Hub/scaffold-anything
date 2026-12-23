@@ -14,8 +14,9 @@ containers, reachable from this machine only:
 docker compose up --detach --wait
 ```
 
-Without Docker, name your own in the settings of the service, which the setup
-wrote. The tests read the address of theirs from `TEST_DATABASE_URL`.
+Without Docker, name your own in the settings the setup wrote into
+`services/sample-service/`: `DATABASE_ADMIN_URL`, `DATABASE_URL` and `SMTP_URL`.
+The tests read the address of theirs from `TEST_DATABASE_URL`.
 
 ## Develop
 

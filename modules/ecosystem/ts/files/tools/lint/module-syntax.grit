@@ -13,11 +13,12 @@ or {
   or {
     `$_.constructor` as $found,
     `$_["constructor"]` as $found,
+    `$_?.constructor` as $found,
     JsObjectBindingPatternProperty(member = r"constructor") as $found
   } where {
     $why = "The constructor of a value leads to code made from text."
   },
-  TsDeclareStatement() as $found where {
+  or { TsDeclareStatement() as $found, TsExportDeclareClause() as $found } where {
     $why = "Declaring a name claims that it exists without importing it."
   },
   TsImportEqualsDeclaration() as $found where {

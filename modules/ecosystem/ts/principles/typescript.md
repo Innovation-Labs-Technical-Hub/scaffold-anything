@@ -23,20 +23,29 @@ it. Only the service itself puts modules together, through their
 This is what allows a module to become a service of its own later.
 
 **Checked by.** `bun run boundaries` (`module-public-entry`,
-`module-wiring-by-the-service`, `service-uses-module-exports`).
+`module-wiring-by-the-service`, `service-uses-module-exports`). The database
+library refuses a table that `src/schema.ts` of the service does not list, so
+declaring the table of another module again leads nowhere.
 
 ## A module reaches for nothing
 
 **Rule.** A module gets the database, the time and every other system as an
-argument. It uses no `fetch`, `process`, `Bun` or global object, no dynamic
-import, no `eval`, and imports only what `.dependency-cruiser.cjs` lists.
+argument. It uses no `fetch`, `process`, `Bun`, `console` or global object, no
+dynamic import, no `eval`, and imports only what `.dependency-cruiser.cjs`
+lists. To the database it says only what `@repo/database` has a function for.
 
 **Why.** What a module takes for itself cannot be replaced in a test, does not
 show in a review, and leads around the borders above.
 
 **Checked by.** `bun run lint` (`biome.jsonc` and
 `tools/lint/module-syntax.grit`) and `bun run boundaries`
-(`module-imports-from-a-short-list`, `module-imports-are-static`).
+(`module-imports-from-a-short-list`, `module-imports-are-static`). The database
+library refuses SQL that it did not make itself.
+
+**Not a wall.** All modules run in one process. The checks stop mistakes and
+shortcuts, and make a way around them visible in a review. They do not hold an
+author who hides what the code does; for code you do not trust, use a service
+of its own.
 
 ## Checks are not switched off inside a module
 
@@ -46,7 +55,20 @@ Elsewhere such a comment gives its reason on the same line.
 **Why.** One silenced line is enough to lead around a border, and it is easy to
 overlook in a long change.
 
-**Checked by.** `bun run lint` (`tools/lint/silenced-checks.mjs`).
+**Checked by.** `bun run lint` (`tools/lint/module-files.mjs`, which also
+refuses files and settings that some check would pass over).
+
+## Code is where the rules look for it
+
+**Rule.** Code that runs is in `apps/`, `services/` or `libs/`. A contract
+imports nothing but the library its shapes are written with, and the kernel
+imports nothing at all.
+
+**Why.** What they hand on can be used everywhere. One line in them would open
+every border.
+
+**Checked by.** `bun run boundaries` (`code-in-its-place`,
+`contract-stands-alone`, `kernel-stands-alone`).
 
 ## Services are put together by hand
 

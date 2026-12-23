@@ -1,3 +1,4 @@
+import { DatabaseError } from '@repo/database';
 import type { RefusalKind } from '@repo/kernel';
 import { Refusal } from '@repo/kernel';
 import type { Problem } from '@repo/sample-service-contract';
@@ -21,9 +22,12 @@ const TITLES: Record<number, string> = {
 export function problem(status: number, code: string, fields?: Problem['fields']): Response {
   const title = TITLES[status] ?? 'Something went wrong';
   const body: Problem = { title, status, code, ...(fields && { fields }) };
-  const headers = { 'content-type': 'application/problem+json' };
+  const headers = { 'content-type': 'application/problem+json', 'cache-control': 'no-store' };
   return new Response(JSON.stringify(body), { status, headers });
 }
+
+/** What PostgreSQL says about a text it cannot hold, such as one with a zero byte. */
+const NOT_A_TEXT = '22021';
 
 /** Rules explain themselves. A defect goes to the log, and callers learn nothing about it. */
 export const answerError = (log: Log) => (error: unknown, c: Context) => {
@@ -32,6 +36,7 @@ export const answerError = (log: Log) => (error: unknown, c: Context) => {
     const fields = error.issues.map(({ path, message }) => ({ path: path.join('.'), message }));
     return problem(400, 'not-valid', fields);
   }
+  if (error instanceof DatabaseError && error.code === NOT_A_TEXT) return problem(400, 'not-valid');
   if (error instanceof HTTPException) return problem(error.status, 'request');
   log('error', 'request failed', { method: c.req.method, ...aboutError(error) });
   return problem(500, 'internal');

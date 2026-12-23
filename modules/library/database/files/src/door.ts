@@ -1,9 +1,10 @@
 import type { SQL } from 'drizzle-orm';
-import { and } from 'drizzle-orm';
+import { getTableName } from 'drizzle-orm';
 import type { PgColumn, PgInsertValue, PgTable, PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import type { SelectResultFields } from 'drizzle-orm/query-builders/select.types';
 import type { Connection } from './connection.ts';
 import { withoutValues } from './errors.ts';
+import { and, dataOf, known } from './expressions.ts';
 import type { Scope } from './scope.ts';
 import { columnsOf, inTransaction, perStatement, rowsOf, stamp } from './scope.ts';
 
@@ -52,9 +53,19 @@ export interface Database {
   transaction<Result>(work: (database: Database) => Promise<Result>): Promise<Result>;
 }
 
-export function openDatabase(connection: Connection, scope: Scope): Database {
+/**
+ * Opens the database for one scope. `tables` are those the service lists: a
+ * module that declares a table of somebody else again gets nowhere with it.
+ */
+export function openDatabase(connection: Connection, scope: Scope, tables: object): Database {
+  const listed = new Set<unknown>(Object.values(tables));
+  const checked = <Table extends PgTable>(table: Table): Table => {
+    if (listed.has(table)) return table;
+    throw new Error(`the service does not list this table ${getTableName(table)} in src/schema.ts`);
+  };
   return door(
     scope,
+    checked,
     (work) => perStatement(connection, scope, work),
     (work) => inTransaction(connection, scope, work),
   );
@@ -62,7 +73,9 @@ export function openDatabase(connection: Connection, scope: Scope): Database {
 
 type Run = <Result>(work: (connection: Connection) => Promise<Result>) => Promise<Result>;
 
-function door(scope: Scope, statement: Run, transaction: Run): Database {
+type Checked = <Table extends PgTable>(table: Table) => Table;
+
+function door(scope: Scope, checked: Checked, statement: Run, transaction: Run): Database {
   const run: Run = async (work) => {
     try {
       return await statement(work);
@@ -74,11 +87,11 @@ function door(scope: Scope, statement: Run, transaction: Run): Database {
     run(async (connection) => {
       const rows = await connection
         .select(columnsOf(table))
-        .from(table as PgTable)
-        .where(rowsOf(table, scope, where))
-        .orderBy(...orderBy)
-        .limit(limit)
-        .offset(offset);
+        .from(checked(table) as PgTable)
+        .where(rowsOf(table, scope, known(where)))
+        .orderBy(...orderBy.map(known))
+        .limit(whole(limit))
+        .offset(whole(offset));
       return rows as Row<typeof table>[];
     });
   return {
@@ -86,36 +99,41 @@ function door(scope: Scope, statement: Run, transaction: Run): Database {
     find: async (table, where) => (await list(table, { where: chosen(where), limit: 1 }))[0],
     select: ({ fields, from, join = [], where, groupBy = [], orderBy = [], limit, offset = 0 }) =>
       run(async (connection) => {
-        const query = connection.select(fields).from(from).$dynamic();
-        for (const { table, on } of join) query.innerJoin(table, rowsOf(table, scope, chosen(on)));
-        query.where(rowsOf(from, scope, where));
-        query.groupBy(...groupBy);
-        query.orderBy(...orderBy);
-        query.limit(limit);
-        query.offset(offset);
+        const selected = Object.fromEntries(
+          Object.entries(fields).map(([name, field]) => [name, known(field)]),
+        ) as typeof fields;
+        const query = connection.select(selected).from(checked(from)).$dynamic();
+        for (const { table, on } of join) query.innerJoin(checked(table), rowsOf(table, scope, chosen(on)));
+        query.where(rowsOf(from, scope, known(where)));
+        query.groupBy(...groupBy.map(known));
+        query.orderBy(...orderBy.map(known));
+        query.limit(whole(limit));
+        query.offset(whole(offset));
         const rows = await query;
         return rows as SelectResultFields<typeof fields>[];
       }),
     insert: (table, row) =>
       run(async (connection) => {
         const rows = await connection
-          .insert(table as PgTable)
-          .values(stamp(table, scope, row) as PgInsertValue<PgTable>)
+          .insert(checked(table) as PgTable)
+          .values(stamp(table, scope, dataOf(row)) as PgInsertValue<PgTable>)
           .returning(columnsOf(table));
         return rows[0] as Row<typeof table>;
       }),
     update: (table, values, where) =>
       run(async (connection) => {
         const rows = await connection
-          .update(table as PgTable)
-          .set(stamp(table, scope, values) as PgUpdateSetSource<PgTable>)
+          .update(checked(table) as PgTable)
+          .set(stamp(table, scope, dataOf(values)) as PgUpdateSetSource<PgTable>)
           .where(rowsOf(table, scope, chosen(where)))
           .returning(columnsOf(table));
         return rows as Row<typeof table>[];
       }),
     remove: (table, where) =>
       run(async (connection) => {
-        const { rowCount } = await connection.delete(table).where(rowsOf(table, scope, chosen(where)));
+        const { rowCount } = await connection
+          .delete(checked(table))
+          .where(rowsOf(table, scope, chosen(where)));
         return rowCount ?? 0;
       }),
     transaction: async (work) => {
@@ -124,6 +142,7 @@ function door(scope: Scope, statement: Run, transaction: Run): Database {
           work(
             door(
               scope,
+              checked,
               (inner) => inner(connection),
               (inner) => connection.transaction(inner),
             ),
@@ -136,9 +155,15 @@ function door(scope: Scope, statement: Run, transaction: Run): Database {
   };
 }
 
+/** Drizzle leaves out a limit that is no number, and the list would have no end. */
+function whole(rows: number): number {
+  if (Number.isSafeInteger(rows) && rows >= 0) return rows;
+  throw new Error('say how many rows: a whole number');
+}
+
 /** `and()` of nothing is no condition at all, and would match every row. */
 function chosen(where: SQL | undefined): SQL {
-  const condition = and(where);
+  const condition = and(known(where));
   if (!condition) throw new Error('say which rows: a condition is missing');
   return condition;
 }

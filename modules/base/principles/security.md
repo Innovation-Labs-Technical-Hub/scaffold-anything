@@ -3,7 +3,9 @@
 ## No secret is committed
 
 **Rule.** Passwords, keys and tokens are never in the repository, in no branch
-and no example. A variable is named in `.env.example` with an empty value.
+and no example. A variable is named in `.env.example`, and the value of a secret
+is left empty there. The passwords of containers that only the machine of the
+developer can reach are no secrets.
 
 **Why.** What was pushed once is public to everyone who ever gets access, also
 after it is deleted.

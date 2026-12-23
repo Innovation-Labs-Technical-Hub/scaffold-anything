@@ -6,6 +6,7 @@ import { createIdentity } from './identity/identity.ts';
 import type { Mailer } from './identity/mail.ts';
 import type { Log } from './log.ts';
 import { aboutError } from './log.ts';
+import * as tables from './schema.ts';
 
 /** The header in which this service keeps the address of the client. */
 const ADDRESS = 'x-client-address';
@@ -34,7 +35,7 @@ export async function createService({ config, mailer, log, later = () => {} }: S
   const secret = config.AUTH_SECRET;
   const app = createApp({
     identity: createIdentity({ connection, secret, webOrigin, addressHeader: ADDRESS, mailer, log, later }),
-    databaseFor: (scope) => openDatabase(connection, scope),
+    databaseFor: (scope) => openDatabase(connection, scope, tables),
     ping,
     webOrigin,
     clock: systemClock,

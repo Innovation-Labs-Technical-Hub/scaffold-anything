@@ -6,9 +6,10 @@ const SENTENCES: Record<string, string> = {
   'project-already-archived': 'This project is archived already.',
   'project-not-found': 'There is no such project.',
   'task-not-found': 'There is no such task.',
-  'no-access': 'You do not belong to this workspace any more. Sign out, and sign in again.',
+  'no-access': 'You have no access any more. Sign out, and sign in again.',
   'api-unreachable': 'The service does not answer. Try again in a moment.',
-  // From Better Auth.
+  // From the sign-in.
+  NAME_NOT_VALID: 'A name has 1 to 100 characters.',
   INVALID_EMAIL_OR_PASSWORD: 'The e-mail address or the password is not right.',
   EMAIL_NOT_VERIFIED: 'Confirm your address first. We have sent you the link again.',
   INVALID_TOKEN: 'This link does not work any more. Ask for a new one.',

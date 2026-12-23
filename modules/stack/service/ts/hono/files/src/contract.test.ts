@@ -1,6 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { CASING } from '@repo/database/service';
 import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api';
+import { getTableName, is } from 'drizzle-orm';
+import { PgTable } from 'drizzle-orm/pg-core';
 import { expect, test } from 'vitest';
 import { describeApi } from './modules.ts';
 import * as schema from './schema.ts';
@@ -23,4 +25,11 @@ test('the migrations make the tables that the code declares', async () => {
   const now = generateDrizzleJson(schema, before.id, undefined, CASING);
   const missing = await generateMigration(before, now);
   expect(missing, 'run `bun run migration` in services/sample-service').toEqual([]);
+});
+
+test('every table is declared once', () => {
+  const names = Object.values(schema)
+    .filter((entry) => is(entry, PgTable))
+    .map((table) => getTableName(table));
+  expect(names).toEqual([...new Set(names)]);
 });

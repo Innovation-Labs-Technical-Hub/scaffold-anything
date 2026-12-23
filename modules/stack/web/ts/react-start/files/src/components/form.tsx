@@ -6,9 +6,9 @@ import { Button } from '@astryxdesign/core/Button';
 import { VStack } from '@astryxdesign/core/VStack';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { createFormHook, createFormHookContexts, revalidateLogic, useSelector } from '@tanstack/react-form';
-import { useHydrated } from '@tanstack/react-router';
 import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import { explain } from '../lib/explain.ts';
+import { Usable } from './usable.tsx';
 
 const { fieldContext, formContext, useFieldContext, useFormContext } = createFormHookContexts();
 
@@ -66,12 +66,11 @@ interface FormProps {
 /**
  * The element around the fields. After a mistake it leads to the first one.
  *
- * Until the scripts of the page have started, the fields wait: what is typed
- * before that would be lost, and a browser that sends the form by itself would
- * put a password into the address. `post` prevents that in any case.
+ * The fields wait until the scripts of the page have started. A browser that
+ * sends the form by itself would put a password into the address; `post`
+ * prevents that in any case.
  */
 export function Form({ form, label, error, children }: FormProps) {
-  const isReady = useHydrated();
   return (
     <form
       aria-label={label}
@@ -84,12 +83,12 @@ export function Form({ form, label, error, children }: FormProps) {
         element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       }}
     >
-      <fieldset disabled={!isReady} className="contents">
+      <Usable>
         <VStack gap={4}>
           {error ? <Banner status="error" title={explain(error)} /> : null}
           <form.AppForm>{children}</form.AppForm>
         </VStack>
-      </fieldset>
+      </Usable>
     </form>
   );
 }

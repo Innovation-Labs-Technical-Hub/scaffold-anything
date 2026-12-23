@@ -1,0 +1,14 @@
+// Imports of an app whose target the boundary check cannot see.
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  `import.meta.glob($...)` as $found,
+  JsImportCallExpression() as $found where { $found <: not r"import\(\s*['\"][^'\"]*['\"]\s*\)" }
+} where {
+  register_diagnostic(
+    span = $found,
+    message = "Name one file, as a plain text, so that the boundary check sees it.",
+    severity = "error"
+  )
+}

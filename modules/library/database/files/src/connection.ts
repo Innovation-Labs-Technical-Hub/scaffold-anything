@@ -64,11 +64,15 @@ export function connect({ url, max = 10, onError = () => {} }: ConnectOptions): 
  * service must not run with the rights that its migrations need.
  */
 export async function refuseStrongRole(connection: Connection) {
+  // Its own rights, and those of every role it could take on.
   const { rows } = await connection.execute<{ strong: boolean }>(sql`
-    select rolsuper or rolbypassrls or exists (
-      select from pg_class where relowner = pg_roles.oid and relkind in ('r', 'p')
-    ) as strong
-    from pg_roles where rolname = current_user`);
+    select exists (
+      select from pg_roles where pg_has_role(current_user, oid, 'member') and (
+        rolsuper or rolbypassrls or exists (
+          select from pg_class where relowner = pg_roles.oid and relkind in ('r', 'p')
+        )
+      )
+    ) as strong`);
   if (rows[0]?.strong !== false) {
     throw new Error(
       'The role in DATABASE_URL is a superuser, bypasses row-level security or owns tables. ' +

@@ -46,7 +46,9 @@ every language (see [default-typescript-template.md](default-typescript-template
   tables: for them the second wall would not be there.
 - **Workspaces** are the organizations of Better Auth. The first session of a
   user makes one with the id of the user, so that two sign-ins at once make
-  one. Deleting a workspace is switched off, because the rows of the modules
+  one. When that id is taken, because the user founded it and was removed
+  since, the next one gets a number; a sign-in never makes a member of a
+  workspace that exists. Deleting a workspace is switched off, because the rows of the modules
   would stay behind.
 - **Proof.** The isolation suite of the service tries every table it finds in
   `schema.ts`. The first wall is tried as a superuser, whom no policy stops,

@@ -218,7 +218,8 @@
       then sync.
     - **`CLAUDE.md` holds one line.** Instructions go into this file.
     - **No secrets in the repository.** A committed `.env.example` names each
-      variable without its value; the values stay in `.env`, which Git ignores.
+      variable. It has a value only where that is no secret and works on the machine
+      of a developer alone; the others stay in `.env`, which Git ignores.
     - **Libraries are shared inside one ecosystem.** Agreements across languages
       are schemas in `contracts/`.
     - **A decision that outlives a change** gets a record in
@@ -299,8 +300,9 @@
     docker compose up --detach --wait
     ```
 
-    Without Docker, name your own in the settings of the service, which the setup
-    wrote. The tests read the address of theirs from `TEST_DATABASE_URL`.
+    Without Docker, name your own in the settings the setup wrote into
+    `services/api/`: `DATABASE_ADMIN_URL`, `DATABASE_URL` and `SMTP_URL`.
+    The tests read the address of theirs from `TEST_DATABASE_URL`.
 
     ## Develop
 
@@ -329,7 +331,8 @@
     and the specs. It fails when the agent files are out of step with their source, or a spec is
     not valid.
 
-    For the TypeScript code it runs `bun run check`, which is, in this order:
+    For the TypeScript code it runs `bun run check`: first the lint and the
+    boundaries, then the others side by side.
 
     | Script | Fails when |
     | --- | --- |
@@ -942,6 +945,8 @@
     = modules/library/database/files/src/door.ts
 ==> libs/core/ts/database/src/errors.ts (library.database)
     = modules/library/database/files/src/errors.ts
+==> libs/core/ts/database/src/expressions.ts (library.database)
+    = modules/library/database/files/src/expressions.ts
 ==> libs/core/ts/database/src/index.ts (library.database)
     = modules/library/database/files/src/index.ts
 ==> libs/core/ts/database/src/migrate.ts (library.database)
@@ -1075,7 +1080,7 @@
         "dev": "turbo run dev",
         "build": "turbo run build",
         "check": "bun run lint && bun run boundaries && turbo run typecheck test build workers",
-        "lint": "biome check --error-on-warnings . && node tools/lint/silenced-checks.mjs",
+        "lint": "biome check --error-on-warnings . && node tools/lint/module-files.mjs",
         "format": "biome check --write .",
         "boundaries": "depcruise --config .dependency-cruiser.cjs .",
         "workers": "turbo run workers",
@@ -1222,28 +1227,40 @@
 
     ## Add a module
 
-    1. Copy the layers of `modules/projects/` to `modules/<name>/`, and change the
-       name in its `package.json`.
-    2. Declare its tables with `defineTable` in its `src/tables.ts`, and list them
-       in `src/schema.ts` of the service. Run `bun run migration`.
-    3. Put it together in `src/modules.ts` of the service, and add its routes.
-    4. Name it in the `dependencies` of the service, run `bun install` and
-       `bun run openapi`.
+    1. Copy `modules/projects/` to `modules/<name>/`, and change the name in its
+       `package.json`. Name that package in the `dependencies` of the service, and
+       run `bun install`.
+    2. Write the shapes of its requests and answers in `contract/src/<name>.ts`, and
+       export them from `contract/src/index.ts`.
+    3. Write its rules, use cases and adapters. Declare its tables with `defineTable`
+       in its `src/tables.ts`, under names no other table has, and export them from
+       `src/schema.ts` of the service. Run `bun run migration`.
+    4. Put it together in `src/modules.ts` of the service, and add its routes there.
+       Run `bun run openapi`.
+    5. Run `bun run check` at the root.
 
     ## Remove the sample
 
     `projects` and `tasks` show how two modules work together. To start without
     them:
 
-    1. Delete `modules/projects/`, `modules/tasks/`, `contract/src/projects.ts` and
-       `contract/src/tasks.ts`.
-    2. Remove the lines that name them in `package.json`, `src/modules.ts`,
-       `src/schema.ts` and `contract/src/index.ts`, and the tests in
-       `src/app.test.ts` that use their routes.
-    3. As long as nobody uses the database, delete `migrations/` and run
-       `bun run migration`, so that the history starts with your tables. Later,
-       `bun run migration` alone writes a migration that drops theirs.
-    4. Run `bun install`, `bun run openapi` and, at the root, `bun run check`.
+    1. Delete `modules/projects/`, `modules/tasks/`, `contract/src/projects.ts`,
+       `contract/src/tasks.ts` and every `src/sample*.test.ts`. The other tests stay:
+       they are about accounts and safety.
+    2. Remove the lines that name the two in `package.json`, `src/schema.ts` and
+       `contract/src/index.ts`.
+    3. In `src/modules.ts`, remove their imports, fields and routes. Until you have a
+       module, `openModules` gives back `{ userId }`. `bun run lint` at the root names
+       what nobody uses any more.
+    4. Run `bun install`.
+    5. As long as nobody uses the database, delete `migrations/` and run
+       `bun run migration`, so that the history starts with your tables. The database
+       for development has the old ones: empty it with
+       `docker compose down --volumes` and start it again. Later, `bun run migration`
+       alone writes a migration that drops the two tables.
+    6. Run `bun run openapi`.
+    7. With a web app, remove its sample pages too, as its README says. They use the
+       shapes you deleted. Then run `bun run check` at the root.
 ==> services/api/contract/package.json (stack.service.ts.hono)
     {
       "name": "@repo/api-contract",
@@ -1681,6 +1698,8 @@
     import { readdir, readFile } from 'node:fs/promises';
     import { CASING } from '@repo/database/service';
     import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api';
+    import { getTableName, is } from 'drizzle-orm';
+    import { PgTable } from 'drizzle-orm/pg-core';
     import { expect, test } from 'vitest';
     import { describeApi } from './modules.ts';
     import * as schema from './schema.ts';
@@ -1704,8 +1723,51 @@
       const missing = await generateMigration(before, now);
       expect(missing, 'run `bun run migration` in services/api').toEqual([]);
     });
+
+    test('every table is declared once', () => {
+      const names = Object.values(schema)
+        .filter((entry) => is(entry, PgTable))
+        .map((table) => getTableName(table));
+      expect(names).toEqual([...new Set(names)]);
+    });
 ==> services/api/src/identity/access.ts (feature.tenancy.none)
     = modules/feature/tenancy/none/files/src/identity/access.ts
+==> services/api/src/identity/account-rules.ts (stack.service.ts.hono)
+    // What Better Auth leaves open: the name of an account, and what a new
+    // password ends.
+
+    import type { Connection } from '@repo/database/service';
+    import { NewAccount } from '@repo/api-contract';
+    import { APIError, createAuthMiddleware } from 'better-auth/api';
+    import { and, eq, like } from 'drizzle-orm';
+    import { verification } from './tables.ts';
+
+    /** Every link for choosing a password that this user was sent stops working. */
+    export async function forgetResetLinks(connection: Connection, userId: string) {
+      // This is how Better Auth stores them.
+      const links = and(eq(verification.value, userId), like(verification.identifier, 'reset-password:%'));
+      await connection.delete(verification).where(links);
+    }
+
+    export const accountHooks = (connection: Connection) => ({
+      before: createAuthMiddleware(async (ctx) => {
+        const isNewName = ctx.path === '/update-user' && ctx.body?.name !== undefined;
+        // Checked before it is known whether the address has an account, so that
+        // the answer does not tell.
+        if (ctx.path === '/sign-up/email' || isNewName) {
+          const { success } = NewAccount.shape.name.safeParse(ctx.body?.name);
+          if (!success) throw new APIError('BAD_REQUEST', { code: 'NAME_NOT_VALID', message: 'Not a name' });
+        }
+        if (ctx.path === '/change-password') {
+          return { context: { ...ctx, body: { ...ctx.body, revokeOtherSessions: true } } };
+        }
+        return undefined;
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        const { newSession } = ctx.context;
+        if (ctx.path === '/change-password' && newSession) await forgetResetLinks(connection, newSession.user.id);
+      }),
+    });
 ==> services/api/src/identity/identity.ts (stack.service.ts.hono)
     import { drizzleAdapter } from '@better-auth/drizzle-adapter';
     import type { Connection, Scope } from '@repo/database/service';
@@ -1714,6 +1776,7 @@
     import type { Log } from '../log.ts';
     import { aboutError } from '../log.ts';
     import { scoped, scopeOf } from './access.ts';
+    import { accountHooks, forgetResetLinks } from './account-rules.ts';
     import type { Mailer } from './mail.ts';
     import { mails } from './mail.ts';
     import * as tables from './tables.ts';
@@ -1747,6 +1810,7 @@
       const { connection, secret, webOrigin, addressHeader, mailer, log, later } = needs;
       const auth = betterAuth({
         ...scoped(connection),
+        hooks: accountHooks(connection),
         appName: product.name,
         // The browser knows only the web app, which passes `/api/` on to here.
         baseURL: webOrigin,
@@ -1762,6 +1826,7 @@
           // and the answer tells who has an account.
           requireEmailVerification: true,
           revokeSessionsOnPasswordReset: true,
+          onPasswordReset: ({ user }) => forgetResetLinks(connection, user.id),
           sendResetPassword: ({ user, url }) => mailer.send(mails.resetPassword(user.email, url)),
           onExistingUserSignUp: ({ user }) => mailer.send(mails.signUpAgain(user.email, webOrigin)),
         },
@@ -1910,6 +1975,7 @@
         info: { title: product.name, version: '1' },
       });
 ==> services/api/src/problems.ts (stack.service.ts.hono)
+    import { DatabaseError } from '@repo/database';
     import type { RefusalKind } from '@repo/kernel';
     import { Refusal } from '@repo/kernel';
     import type { Problem } from '@repo/api-contract';
@@ -1933,9 +1999,12 @@
     export function problem(status: number, code: string, fields?: Problem['fields']): Response {
       const title = TITLES[status] ?? 'Something went wrong';
       const body: Problem = { title, status, code, ...(fields && { fields }) };
-      const headers = { 'content-type': 'application/problem+json' };
+      const headers = { 'content-type': 'application/problem+json', 'cache-control': 'no-store' };
       return new Response(JSON.stringify(body), { status, headers });
     }
+
+    /** What PostgreSQL says about a text it cannot hold, such as one with a zero byte. */
+    const NOT_A_TEXT = '22021';
 
     /** Rules explain themselves. A defect goes to the log, and callers learn nothing about it. */
     export const answerError = (log: Log) => (error: unknown, c: Context) => {
@@ -1944,10 +2013,13 @@
         const fields = error.issues.map(({ path, message }) => ({ path: path.join('.'), message }));
         return problem(400, 'not-valid', fields);
       }
+      if (error instanceof DatabaseError && error.code === NOT_A_TEXT) return problem(400, 'not-valid');
       if (error instanceof HTTPException) return problem(error.status, 'request');
       log('error', 'request failed', { method: c.req.method, ...aboutError(error) });
       return problem(500, 'internal');
     };
+==> services/api/src/sample.test.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/src/sample.test.ts
 ==> services/api/src/schema.ts (stack.service.ts.hono)
     // Every table of the service, for the migrations. A new module adds its line.
 
@@ -1999,10 +2071,12 @@
     = modules/base/files/tools/README.md
 ==> tools/agent-files.mjs (base)
     = modules/base/files/tools/agent-files.mjs
+==> tools/lint/app-syntax.grit (ecosystem.ts)
+    = modules/ecosystem/ts/files/tools/lint/app-syntax.grit
+==> tools/lint/module-files.mjs (ecosystem.ts)
+    = modules/ecosystem/ts/files/tools/lint/module-files.mjs
 ==> tools/lint/module-syntax.grit (ecosystem.ts)
     = modules/ecosystem/ts/files/tools/lint/module-syntax.grit
-==> tools/lint/silenced-checks.mjs (ecosystem.ts)
-    = modules/ecosystem/ts/files/tools/lint/silenced-checks.mjs
 ==> tools/lock-file.mjs (ecosystem.ts)
     = modules/ecosystem/ts/files/tools/lock-file.mjs
 ==> tools/package-lock.json (base)

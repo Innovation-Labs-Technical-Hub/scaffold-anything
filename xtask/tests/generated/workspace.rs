@@ -61,6 +61,32 @@ fn every_way_out_of_a_module_is_refused_by_the_lint() {
             "export const x = new WebSocket('wss://example.com');",
             "WebSocket",
         ),
+        ("export const x = new Worker('x.js');", "Worker"),
+        ("console.log('x');\nexport {};", "noConsole"),
+        (
+            "export declare const process: { pid: number };",
+            "Declaring a name",
+        ),
+        (
+            "export declare function fetch(url: string): void;",
+            "Declaring a name",
+        ),
+        (
+            "export const x = (() => 1)?.constructor;",
+            "code made from text",
+        ),
+        (
+            "export const x = (() => 1)[`constructor`];",
+            "code made from text",
+        ),
+        (
+            "export const x = Object.getOwnPropertyDescriptor({}, 'constructor');",
+            "code made from text",
+        ),
+        (
+            "export const x = f\\u0065tch('https://example.com');",
+            "write the letter itself",
+        ),
     ] {
         let broken = Broken::new("defaults").add(&format!("{MODULE}/x.ts"), &format!("{code}\n"));
         let output = broken.refused_by("lint");
@@ -81,6 +107,30 @@ fn a_comment_that_silences_a_check_is_refused_in_a_module() {
     let output = broken.refused_by("lint");
     assert!(output.contains("may not silence a check"), "{output}");
     assert!(output.contains("modules/broken/src/x.ts:1"), "{output}");
+}
+
+/// Scenario: typescript-workspace: File the checks would not read
+#[test]
+#[ignore = "needs an installed project"]
+fn a_file_that_a_check_passes_over_is_refused() {
+    let module = "services/api/modules/projects";
+    let code = "export const x = process.pid;\n";
+    let off = "{ \"root\": false, \"extends\": \"//\", \"linter\": { \"enabled\": false } }\n";
+    let alias = "{ \"compilerOptions\": { \"paths\": { \"hono/x\": [\"./x.ts\"] } } }\n";
+    for (file, text, reason) in [
+        ("x.ts", code, "process"),
+        (".hidden/x.ts", code, "process"),
+        ("src/migrations/x.ts", code, "process"),
+        ("src/x.gen.ts", "export const x = 1;\n", "pass over files"),
+        ("src/x.mts", "export const x = 1;\n", "nothing else"),
+        ("biome.jsonc", off, "biome.jsonc at the root"),
+        ("tsconfig.x.json", alias, "nothing else"),
+        ("../../tsconfig.x.json", alias, "does not follow this"),
+    ] {
+        let broken = Broken::new("defaults").add(&format!("{module}/{file}"), text);
+        let output = broken.refused_by("lint");
+        assert!(output.contains(reason), "{file}: {reason}:\n{output}");
+    }
 }
 
 /// Scenario: typescript-workspace: Fresh project passes
@@ -154,5 +204,62 @@ fn the_domain_knows_no_library_and_no_adapter() {
     ] {
         let import = format!("{import}\nexport {{ x }};");
         assert_border(&file, &import, "domain-stands-alone");
+    }
+}
+
+/// Scenario: typescript-workspace: Way around through another file
+#[test]
+#[ignore = "needs an installed project"]
+fn a_border_holds_also_through_another_file() {
+    for (file, target, name) in [
+        (
+            "services/api/contract/src/broken.ts",
+            "../../../../libs/core/ts/database/src/connection.ts",
+            "contract-stands-alone",
+        ),
+        (
+            "libs/core/ts/kernel/src/broken.ts",
+            "../../database/src/connection.ts",
+            "kernel-stands-alone",
+        ),
+        (
+            "apps/web/src/lib/broken.ts",
+            "../../../../tools/lock-file.mjs",
+            "code-in-its-place",
+        ),
+        (
+            "apps/web/src/features/tasks/broken.ts",
+            "../../router.tsx",
+            "features-stay-apart",
+        ),
+        (
+            "services/api/modules/projects/src/adapters/broken.ts",
+            "hono/adapter",
+            "module-imports-from-a-short-list",
+        ),
+        (
+            "services/api/modules/projects/src/adapters/broken.ts",
+            "hono/client",
+            "module-imports-from-a-short-list",
+        ),
+        (
+            "services/api/modules/projects/broken.ts",
+            "../../../../.dependency-cruiser.cjs",
+            "code-in-its-place",
+        ),
+    ] {
+        let import = format!("import * as x from '{target}';\nexport {{ x }};");
+        assert_border(file, &import, name);
+    }
+    for code in [
+        "export const x = import.meta.glob('../projects/*.ts');\n",
+        "const name = 'projects';\nexport const x = import(`../${name}/index.ts`);\n",
+    ] {
+        let broken = Broken::new("defaults").add("apps/web/src/features/tasks/broken.ts", code);
+        let output = broken.refused_by("lint");
+        assert!(
+            output.contains("Name one file"),
+            "`{code}` passes:\n{output}"
+        );
     }
 }

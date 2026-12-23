@@ -68,11 +68,26 @@ The Worker reaches the service through a binding, not over the network, so
 
 ## Remove the sample
 
-1. Delete `src/features/projects/`, `src/features/tasks/` and
+Remove the sample of the service first: its README says how.
+
+1. Write the page that comes after the sign-in. This is
+   `src/routes/_signed-in/home.tsx`, with the address `/home`:
+
+   ```tsx
+   import { Heading } from '@astryxdesign/core/Heading';
+   import { createFileRoute } from '@tanstack/react-router';
+
+   export const Route = createFileRoute('/_signed-in/home')({
+     component: () => <Heading level={1}>Welcome</Heading>,
+   });
+   ```
+
+2. Delete `src/features/projects/`, `src/features/tasks/` and
    `src/routes/_signed-in/projects.*`.
-2. Lead somewhere else: `/projects` is in `src/routes/index.tsx`,
-   `sign-in.tsx` and `_signed-in.tsx`.
-3. Remove their sentences in `src/lib/explain.ts`, and their steps in
-   `e2e/sign-in.e2e.ts`.
-4. Run `bun run build`, which writes the list of routes again, and then
-   `bun run check` at the root.
+3. Lead to the new page: `/projects` is in `src/routes/index.tsx`, `sign-in.tsx`
+   and `_signed-in.tsx`.
+4. Remove the sentences about projects and tasks in `src/lib/explain.ts`.
+5. In `e2e/sign-in.e2e.ts`, remove the steps with projects and tasks, and put
+   the heading of your page in place of `Your projects`.
+6. Run `bun run build`, which writes the list of routes again, and then
+   `bun run check` at the root. Its lint names what nobody uses any more.

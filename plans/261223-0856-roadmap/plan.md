@@ -23,7 +23,7 @@ rollback. Every option still obeys decision 3: offered only once tested.
 | Phase | Depends on | Status |
 | --- | --- | --- |
 | [01. Engine and generated baseline](phase-01-engine-and-baseline.md) | none | built, in review |
-| [02. Default TypeScript back end and web](phase-02-default-backend-and-web.md) | phase 01 | pending |
+| [02. Default TypeScript back end and web](phase-02-default-backend-and-web.md) | phase 01 | built, in review |
 | [03. Early release for testers](phase-03-early-release.md) | phase 02 | pending |
 | [04. Default mobile and desktop](phase-04-default-mobile-and-desktop.md) | phase 02 | pending |
 | [05. Go, Rust, Java and Python back ends with ports and tenancy](phase-05-backend-languages.md) | phase 02 | pending |
@@ -34,7 +34,8 @@ rollback. Every option still obeys decision 3: offered only once tested.
 
 ## Decisions needed before phases start
 
-- Phase 2: which lock file a project gets when its exact set of options is not a stored combination.
+- None open for phase 3. The one for phase 2, on lock files, is
+  [decision 0025](../../.design/decisions/0025-lock-file-of-an-untested-set.md).
 
 Open questions and the reasons are in the foundation report in
 [`../reports/`](../reports/).

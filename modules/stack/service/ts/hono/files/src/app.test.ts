@@ -11,6 +11,8 @@ afterAll(() => testing.stop());
 
 const browser = (): Visit => testing.browser();
 const signedIn = (): Promise<Visitor> => testing.signedIn();
+/** Whether the service knows who asks: only then does it tell that there is no such route. */
+const isIn = async (visit: Visit) => (await visit('GET', '/api/anything')).status === 404;
 const mailTo = (address: string, subject: string) => testing.mailTo(address, subject);
 
 test('the service says that it is up and ready', async () => {
@@ -24,14 +26,14 @@ test('an account works after its address is confirmed', async () => {
   const visit = browser();
   const account = { name: 'Ann', email, password: PASSWORD };
   expect((await visit('POST', '/api/auth/sign-up/email', account)).status).toBe(200);
-  expect((await visit('GET', '/api/projects')).status).toBe(401);
+  expect(await isIn(visit)).toBe(false);
   expect((await visit('POST', '/api/auth/sign-in/email', account)).status).toBe(403);
   await visit('GET', (await mailTo(email, 'Confirm your e-mail address')).link);
-  expect((await visit('GET', '/api/projects')).body).toEqual({ items: [], more: false });
+  expect(await isIn(visit)).toBe(true);
   await visit('POST', '/api/auth/sign-out', {});
-  expect((await visit('GET', '/api/projects')).status).toBe(401);
+  expect(await isIn(visit)).toBe(false);
   expect((await visit('POST', '/api/auth/sign-in/email', account)).status).toBe(200);
-  expect((await visit('GET', '/api/projects')).status).toBe(200);
+  expect(await isIn(visit)).toBe(true);
 });
 
 test('nobody learns from the answer that an address has an account', async () => {
@@ -42,89 +44,88 @@ test('nobody learns from the answer that an address has an account', async () =>
   await mailTo(email, 'You already have an account');
 });
 
-test('a new password ends the sessions of the old one', async () => {
+/** Asks for a link and gives the token in it. */
+async function resetToken(visit: Visit, email: string, before?: string): Promise<string> {
+  await visit('POST', '/api/auth/request-password-reset', { email, redirectTo: '/new-password' });
+  for (;;) {
+    const { link } = await mailTo(email, 'Choose a new password');
+    const token = /reset-password\/([^?]+)/.exec(link)?.[1];
+    if (token && token !== before) return token;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
+test('a new password ends the sessions of the old one, and the other links', async () => {
   const { email, visit } = await signedIn();
   const other = browser();
-  await other('POST', '/api/auth/request-password-reset', { email, redirectTo: '/new-password' });
-  const { link } = await mailTo(email, 'Choose a new password');
-  const token = /reset-password\/([^?]+)/.exec(link)?.[1];
+  const first = await resetToken(other, email);
+  const second = await resetToken(browser(), email, first);
   const newPassword = 'another long password';
-  expect((await other('POST', '/api/auth/reset-password', { token, newPassword })).status).toBe(200);
-  expect((await visit('GET', '/api/projects')).status).toBe(401);
+  const reset = (token: string) => other('POST', '/api/auth/reset-password', { token, newPassword });
+  expect((await reset(second)).status).toBe(200);
+  expect(await isIn(visit)).toBe(false);
+  expect((await reset(first)).status).toBe(400);
   expect((await other('POST', '/api/auth/sign-in/email', { email, password: newPassword })).status).toBe(200);
+});
+
+test('a password changed while signed in ends the other sessions, and the links', async () => {
+  const { email, visit } = await signedIn();
+  const other = browser();
+  await other('POST', '/api/auth/sign-in/email', { email, password: PASSWORD });
+  expect(await isIn(other)).toBe(true);
+  const token = await resetToken(browser(), email);
+  const newPassword = 'another long password';
+  const change = { currentPassword: PASSWORD, newPassword, revokeOtherSessions: false };
+  expect((await visit('POST', '/api/auth/change-password', change)).status).toBe(200);
+  expect([await isIn(visit), await isIn(other)]).toEqual([true, false]);
+  expect((await other('POST', '/api/auth/reset-password', { token, newPassword })).status).toBe(400);
+});
+
+test('the service checks the name of an account, and tells nothing about the address', async () => {
+  const { email, visit } = await signedIn();
+  for (const name of ['', ' ', 'x'.repeat(101)]) {
+    for (const address of [email, `${randomUUID()}@example.com`]) {
+      const account = { name, email: address, password: PASSWORD };
+      expect((await browser()('POST', '/api/auth/sign-up/email', account)).status).toBe(400);
+    }
+    expect((await visit('POST', '/api/auth/update-user', { name })).status).toBe(400);
+  }
 });
 
 test('without a session there is no data', async () => {
   const visit = browser();
   for (const [method, path] of [
-    ['GET', '/api/projects'],
-    ['POST', '/api/projects'],
-    ['PATCH', `/api/tasks/${randomUUID()}`],
     ['GET', '/api/anything'],
+    ['POST', '/api/anything'],
+    ['PATCH', `/api/anything/${randomUUID()}`],
   ] as const) {
     const answer = await visit(method, path);
     expect([path, answer.status, answer.body.code]).toEqual([path, 401, 'sign-in-needed']);
     expect(answer.type).toBe('application/problem+json');
+    expect(answer.cache).toBe('no-store');
   }
 });
 
 test('another website cannot use the session', async () => {
   const { visit } = await signedIn();
   const elsewhere = new Headers({ origin: 'https://evil.example', 'content-type': 'application/json' });
-  const forged = new Request(`${WEB}/api/projects`, {
+  const forged = new Request(`${WEB}/api/auth/sign-out`, {
     method: 'POST',
     headers: elsewhere,
-    body: JSON.stringify({ name: 'Mine now' }),
+    body: '{}',
   });
   expect((await testing.service.fetch(forged)).status).toBe(403);
   const unnamed = new Request(`${WEB}/api/auth/sign-out`, { method: 'POST' });
   expect((await testing.service.fetch(unnamed)).status).toBe(403);
-  expect((await visit('GET', '/api/projects')).body.items).toEqual([]);
+  expect(await isIn(visit)).toBe(true);
 });
 
-test('a task goes from the request to the database and back, across both modules', async () => {
-  const { visit } = await signedIn();
-  const project = (await visit('POST', '/api/projects', { name: 'Garden' })).body;
-  const tasks = `/api/projects/${project.id}/tasks`;
-  const task = await visit('POST', tasks, { title: 'Water the trees' });
-  expect([task.status, task.body.done]).toEqual([201, false]);
-  const done = await visit('PATCH', `/api/tasks/${task.body.id}`, { done: true });
-  expect((await visit('GET', tasks)).body.items).toEqual([done.body]);
-  const archived = await visit('POST', `/api/projects/${project.id}/archive`);
-  expect([archived.status, (await visit('GET', `/api/projects/${project.id}`)).body]).toEqual([
-    200,
-    archived.body,
-  ]);
-  const late = await visit('POST', tasks, { title: 'Too late' });
-  expect([late.status, late.body.code]).toEqual([409, 'project-archived']);
-});
-
-test('the project of somebody else looks like one that does not exist', async () => {
-  const [ann, bob] = [await signedIn(), await signedIn()];
-  const { id } = (await ann.visit('POST', '/api/projects', { name: 'Secret' })).body;
-  const theirs = await bob.visit('POST', `/api/projects/${id}/archive`);
-  const none = await bob.visit('POST', `/api/projects/${randomUUID()}/archive`);
-  expect(theirs).toEqual(none);
-  expect(theirs.status).toBe(404);
-  expect((await bob.visit('GET', `/api/projects/${id}`)).status).toBe(404);
-  expect((await bob.visit('GET', '/api/projects')).body.items).toEqual([]);
-});
-
-test('a request that is not valid is told which fields are wrong', async () => {
-  const { visit } = await signedIn();
-  const empty = await visit('POST', '/api/projects', { name: ' ' });
-  expect([empty.status, empty.body.code, empty.body.fields[0].path]).toEqual([400, 'not-valid', 'name']);
-  const taken = async () => visit('POST', '/api/projects', { name: 'Garden' });
-  await taken();
-  expect((await taken()).body.code).toBe('project-name-taken');
-});
-
-test('the log has no address, password or name of anybody', async () => {
+test('the log has no address or password of anybody, and no path', async () => {
   const { email, visit } = await signedIn();
-  await visit('POST', '/api/projects', { name: 'Surprise party' });
+  await visit('GET', '/api/somebody');
   const log = testing.logged.join('\n');
-  expect(log).toContain('/api/projects');
-  for (const secret of [email, PASSWORD, 'Surprise party']) expect(log).not.toContain(secret);
+  expect(log).toContain('/api/*');
+  for (const secret of [email, PASSWORD, '/api/somebody']) expect(log).not.toContain(secret);
 });
 
 test('the service does not run with the rights of the owner', async () => {

@@ -11,7 +11,7 @@ when that language's phase starts.
 
 | Ecosystem | Layer boundary | Module boundary | Notes |
 | --- | --- | --- | --- |
-| TypeScript | dependency-cruiser rules: `domain` imports only itself and the kernel; `application` knows no adapter | each module is a workspace package whose `exports` expose only its public entry; dependency-cruiser forbids deep imports and relative paths across packages | Syntax that goes around imports (`process`, `fetch`, `eval`, `globalThis`, dynamic imports) is refused by Biome: its own rules, and one GritQL plugin for what they do not cover. No ESLint is needed. Biome's rules can be silenced by a comment, so a script of the project refuses such comments in modules |
+| TypeScript | dependency-cruiser rules: `domain` imports only itself and the kernel; `application` knows no adapter | each module is a workspace package whose `exports` expose only its public entry; dependency-cruiser forbids deep imports and relative paths across packages | Syntax that goes around imports (`process`, `fetch`, `eval`, `globalThis`, dynamic imports) is refused by Biome: its own rules, and one GritQL plugin for what they do not cover. No ESLint is needed. Biome's rules can be silenced by a comment and pass over some files, so a script of the project (`tools/lint/module-files.mjs`) refuses such comments and files in modules |
 | Go | `depguard` (in golangci-lint) denies infrastructure and framework imports in `domain` packages | Go `internal/` directories: the compiler refuses imports from outside the module's tree | Both run in `golangci-lint run` |
 | Rust | each layer is a crate; a domain crate has no infrastructure dependency (*proposal*: `cargo-deny` `bans` with `wrappers` so only infrastructure crates may depend on `sqlx`, `axum`) | each module is a crate; only its `pub` API is visible | The owner's table: "each module is a crate" |
 | Java | ArchUnit layer rules | Spring Modulith `verify()` (module API in the base package, internals in sub-packages) | Both run as JUnit tests |
@@ -19,6 +19,27 @@ when that language's phase starts.
 | Kotlin (KMP, Android) | *proposal*: Konsist tests, or Gradle module dependencies (domain module without Android or Ktor dependencies) | Gradle modules with `implementation` (not `api`) dependencies | Confirm in the mobile phase |
 | Swift | Swift Package targets per layer: a domain target without dependencies | targets per feature; `internal` access by default | No common lint for imports: the package graph is the check |
 | Dart (Flutter) | *proposal*: packages per layer in a Melos/pub workspace, plus a custom lint rule | packages per feature | Confirm in the Flutter phase |
+
+## What a border holds, and whom
+
+The modules of a TypeScript service run in one process, so no static check can
+hold an author who hides on purpose what the code does. The checks are for
+mistakes and shortcuts, by people and by coding agents: each way around a
+border that is known fails, and what is left has to look strange in a review.
+
+An independent attempt to break a generated project showed what follows from
+that:
+
+- **A rule about imports also covers what hands things on.** The contract and
+  the kernel may import next to nothing, and code outside `apps/`, `services/`
+  and `libs/` may not be imported. Otherwise one line in them opens every border.
+- **What a check does not read is refused**, not ignored: other file types,
+  generated names, settings of its own below the root.
+- **The database library checks at run time**, because types and lint cannot.
+  It takes only expressions it made itself, frozen, and copies every value. It
+  takes only the table objects the service lists in `src/schema.ts`, so
+  declaring the table of another module again leads nowhere. The cost: a column
+  has no computed default (`$defaultFn`), and an expression no `mapWith`.
 
 Every back-end or mobile module declares a `boundaries` check in its manifest;
 a module without one is not accepted. The CI matrix runs it on every

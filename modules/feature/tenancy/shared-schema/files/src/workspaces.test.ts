@@ -17,10 +17,10 @@ const session = async ({ visit }: Visitor) => (await visit('GET', '/api/auth/get
 const workspace = async (visitor: Visitor): Promise<string> => (await session(visitor)).activeOrganizationId;
 
 /** Brings somebody into the workspace of the host, and there. */
-async function invite(host: Visitor, guest: Visitor) {
+async function invite(host: Visitor, guest: Visitor, role = 'member') {
   const invited = await host.visit('POST', '/api/auth/organization/invite-member', {
     email: guest.email,
-    role: 'member',
+    role,
   });
   expect(invited.status).toBe(200);
   const accepted = { invitationId: invited.body.id };
@@ -34,9 +34,6 @@ test('everybody starts in a workspace of their own', async () => {
   const [ann, bob] = [await testing.signedIn(), await testing.signedIn()];
   expect(await workspace(ann)).toBeTruthy();
   expect(await workspace(ann)).not.toBe(await workspace(bob));
-  expect((await ann.visit('POST', '/api/projects', { name: 'Garden' })).status).toBe(201);
-  // One name, twice: what is unique is unique in one workspace.
-  expect((await bob.visit('POST', '/api/projects', { name: 'Garden' })).status).toBe(201);
 });
 
 test('two sign-ins at once find or make one workspace', async () => {
@@ -57,18 +54,6 @@ test('two sign-ins at once find or make one workspace', async () => {
   expect(found[0]).toBeTruthy();
 });
 
-test('data stays in the workspace it was made in', async () => {
-  const [ann, bob] = [await testing.signedIn(), await testing.signedIn()];
-  const own = await workspace(bob);
-  const { id } = (await bob.visit('POST', '/api/projects', { name: 'At home' })).body;
-  await invite(ann, bob);
-  expect((await bob.visit('GET', '/api/projects')).body.items).toEqual([]);
-  // The same user and the right id, in the wrong workspace.
-  expect((await bob.visit('POST', `/api/projects/${id}/archive`)).status).toBe(404);
-  await bob.visit('POST', '/api/auth/organization/set-active', { organizationId: own });
-  expect((await bob.visit('GET', '/api/projects')).body.items).toHaveLength(1);
-});
-
 test('nobody enters a workspace by naming it', async () => {
   const [ann, bob] = [await testing.signedIn(), await testing.signedIn()];
   const organizationId = await workspace(ann);
@@ -80,10 +65,26 @@ test('nobody enters a workspace by naming it', async () => {
 test('who is removed from a workspace is out at once', async () => {
   const [ann, bob] = [await testing.signedIn(), await testing.signedIn()];
   await invite(ann, bob);
-  expect((await bob.visit('GET', '/api/projects')).status).toBe(200);
+  // Only somebody with a workspace is told that there is no such route.
+  expect((await bob.visit('GET', '/api/anything')).status).toBe(404);
   const removed = { memberIdOrEmail: bob.email };
   expect((await ann.visit('POST', '/api/auth/organization/remove-member', removed)).status).toBe(200);
   expect(await session(bob)).not.toBeNull();
-  const refused = await bob.visit('GET', '/api/projects');
+  const refused = await bob.visit('GET', '/api/anything');
   expect([refused.status, refused.body.code]).toEqual([403, 'no-access']);
+});
+
+test('a founder who was removed does not come back with the next sign-in', async () => {
+  const [ann, bob] = [await testing.signedIn(), await testing.signedIn()];
+  const founded = await workspace(ann);
+  await invite(ann, bob, 'owner');
+  const removed = { memberIdOrEmail: ann.email };
+  expect((await bob.visit('POST', '/api/auth/organization/remove-member', removed)).status).toBe(200);
+  const again = { email: ann.email, visit: testing.browser() };
+  const signIn = { email: ann.email, password: PASSWORD };
+  expect((await again.visit('POST', '/api/auth/sign-in/email', signIn)).status).toBe(200);
+  expect(await workspace(again)).not.toBe(founded);
+  expect((await again.visit('GET', '/api/anything')).status).toBe(404);
+  const enter = { organizationId: founded };
+  expect((await again.visit('POST', '/api/auth/organization/set-active', enter)).status).toBe(403);
 });

@@ -26,16 +26,20 @@ export interface Reference<Names extends string> {
 
 /**
  * Keys belong to the rules of a table, where the scope is added to them. On a
- * column they would be declared without it.
+ * column they would be declared without it. A default that code computes would
+ * be written past the door.
  */
-export function refuseKeysOnColumns(table: string, columns: Columns) {
+export function refuseRulesOnColumns(table: string, columns: Columns) {
   for (const [name, builder] of Object.entries(columns)) {
     const { config, foreignKeyConfigs } = builder as unknown as {
-      config: { primaryKey: boolean; isUnique: boolean };
+      config: { primaryKey: boolean; isUnique: boolean; defaultFn?: unknown; onUpdateFn?: unknown };
       foreignKeyConfigs?: unknown[];
     };
     if (config.primaryKey || config.isUnique || foreignKeyConfigs?.length) {
       throw new Error(`${table}.${name}: declare keys in the rules of the table, not on the column`);
+    }
+    if (config.defaultFn || config.onUpdateFn) {
+      throw new Error(`${table}.${name}: compute the value in a use case, not in the column`);
     }
   }
 }

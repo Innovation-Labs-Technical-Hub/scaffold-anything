@@ -77,14 +77,16 @@ module.exports = {
       comment:
         'A module uses the kernel, the database door, its contract, other modules and the HTTP library.',
       severity: 'error',
-      from: { path: `${MODULE}src/`, pathNot: TESTS },
+      from: { path: MODULE, pathNot: TESTS },
       to: {
         pathNot: [
           '^services/$1/modules/',
           '^services/$1/contract/',
           '^libs/core/ts/kernel/',
           '^libs/core/ts/database/src/index[.]ts$',
-          '(^|/)node_modules/(@hono/zod-openapi|hono)/',
+          '(^|/)node_modules/@hono/zod-openapi/',
+          // Others of its files read the settings or open connections.
+          '(^|/)node_modules/hono/dist/(types/)?(index|http-exception)[.]',
         ],
       },
     },
@@ -100,8 +102,29 @@ module.exports = {
       name: 'module-imports-are-static',
       comment: 'An import inside code can name its target at run time, where no check sees it.',
       severity: 'error',
-      from: { path: `${MODULE}src/` },
+      from: { path: MODULE },
       to: { dynamic: true },
+    },
+    {
+      name: 'contract-stands-alone',
+      comment: 'A contract says what goes over the network. What it hands on, every module and app can use.',
+      severity: 'error',
+      from: { path: '^services/([^/]+)/contract/', pathNot: TESTS },
+      to: { pathNot: ['^services/$1/contract/', '(^|/)node_modules/zod/'] },
+    },
+    {
+      name: 'kernel-stands-alone',
+      comment: 'Every domain may use the kernel, so it hands on nothing they may not use.',
+      severity: 'error',
+      from: { path: '^libs/core/ts/kernel/', pathNot: TESTS },
+      to: { pathNot: '^libs/core/ts/kernel/' },
+    },
+    {
+      name: 'code-in-its-place',
+      comment: 'Code that runs is in apps/, services/ or libs/, where these rules know what it is.',
+      severity: 'error',
+      from: { path: '^(apps|services|libs)/' },
+      to: { path: ['^[.]', '^(?!(apps|services|libs|node_modules)/)[^/]+/.+[.][a-z]+$', '^[^/]+[.][a-z]+$'] },
     },
     {
       name: 'apps-use-contracts',
@@ -112,10 +135,10 @@ module.exports = {
     },
     {
       name: 'features-stay-apart',
-      comment: 'Features of an app meet in its pages. None knows another one, or a page.',
+      comment: 'Features of an app meet in its pages. A feature uses itself, and what all of them share.',
       severity: 'error',
       from: { path: '^apps/([^/]+)/src/features/([^/]+)/' },
-      to: { path: '^apps/$1/src/(features|routes)/', pathNot: '^apps/$1/src/features/$2/' },
+      to: { path: '^apps/', pathNot: ['^apps/$1/src/features/$2/', '^apps/$1/src/(components|lib)/'] },
     },
     {
       name: 'feature-public-entry',
@@ -129,7 +152,7 @@ module.exports = {
       comment: 'What several features share cannot depend on one of them, or on a page.',
       severity: 'error',
       from: { path: '^apps/([^/]+)/src/(components|lib)/' },
-      to: { path: '^apps/$1/src/(features|routes)/' },
+      to: { path: '^apps/', pathNot: '^apps/$1/src/(components|lib)/' },
     },
     {
       name: 'services-stay-apart',
@@ -159,9 +182,10 @@ module.exports = {
     exclude: {
       // What an app or a service is built into. The same names inside a package
       // are not left out: an import is judged only when its file is seen.
-      path: ['^(apps|services)/[^/]+/(dist|[.]output|[.]turbo|[.]wrangler)/', '^tools/', '^[.]'],
+      path: ['^(apps|services)/[^/]+/(dist|[.]output|[.]turbo|[.]wrangler)/'],
     },
-    doNotFollow: { path: 'node_modules' },
+    // An import of these is seen and judged. What they import is not.
+    doNotFollow: { path: ['node_modules', '^tools/', '^[.]'] },
     tsPreCompilationDeps: true,
     detectJSDocImports: true,
     combinedDependencies: false,

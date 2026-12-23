@@ -5,6 +5,7 @@ import { betterAuth } from 'better-auth';
 import type { Log } from '../log.ts';
 import { aboutError } from '../log.ts';
 import { scoped, scopeOf } from './access.ts';
+import { accountHooks, forgetResetLinks } from './account-rules.ts';
 import type { Mailer } from './mail.ts';
 import { mails } from './mail.ts';
 import * as tables from './tables.ts';
@@ -38,6 +39,7 @@ export function createIdentity(needs: IdentityNeeds): Identity {
   const { connection, secret, webOrigin, addressHeader, mailer, log, later } = needs;
   const auth = betterAuth({
     ...scoped(connection),
+    hooks: accountHooks(connection),
     appName: product.name,
     // The browser knows only the web app, which passes `/api/` on to here.
     baseURL: webOrigin,
@@ -53,6 +55,7 @@ export function createIdentity(needs: IdentityNeeds): Identity {
       // and the answer tells who has an account.
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
+      onPasswordReset: ({ user }) => forgetResetLinks(connection, user.id),
       sendResetPassword: ({ user, url }) => mailer.send(mails.resetPassword(user.email, url)),
       onExistingUserSignUp: ({ user }) => mailer.send(mails.signUpAgain(user.email, webOrigin)),
     },

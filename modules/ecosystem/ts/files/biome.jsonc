@@ -12,8 +12,8 @@
       "!openspec",
       "!tools",
       "!contracts/openapi",
-      "!**/migrations",
-      "!**/*.gen.ts"
+      "!services/*/migrations",
+      "!apps/*/src/**/*.gen.ts"
     ]
   },
   // Tables in documents are kept short, not aligned.
@@ -39,17 +39,19 @@
     // What no rule of Biome covers. Tests of a module are not part of it.
     {
       "path": "./tools/lint/module-syntax.grit",
-      "includes": ["services/*/modules/*/src/**", "!**/*.test.ts"]
-    }
+      "includes": ["services/*/modules/*/**", "!**/*.test.ts"]
+    },
+    { "path": "./tools/lint/app-syntax.grit", "includes": ["apps/*/src/**"] }
   ],
   "overrides": [
     {
       // A module gets what it needs from outside as an argument. Whatever it
       // reaches for itself cannot be replaced in a test or seen in a review.
-      "includes": ["services/*/modules/*/src/**", "!**/*.test.ts"],
+      "includes": ["services/*/modules/*/**", "!**/*.test.ts"],
       "linter": {
         "rules": {
           "security": { "noGlobalEval": "error" },
+          "suspicious": { "noConsole": "error" },
           "style": {
             "noCommonJs": "error",
             "noNamespace": "error",
@@ -57,12 +59,16 @@
               "level": "error",
               "options": {
                 "deniedGlobals": {
+                  "BroadcastChannel": "A module reaches other systems through a port.",
                   "Bun": "A module does not know what it runs on.",
                   "Deno": "A module does not know what it runs on.",
                   "EventSource": "A module reaches other systems through a port.",
                   "Function": "Code made from text cannot be checked.",
                   "Reflect": "It goes around the types that keep modules apart.",
+                  "SharedWorker": "Code made from text cannot be checked.",
+                  "WebAssembly": "Code that is no TypeScript cannot be checked.",
                   "WebSocket": "A module reaches other systems through a port.",
+                  "Worker": "Code made from text cannot be checked.",
                   "XMLHttpRequest": "A module reaches other systems through a port.",
                   "caches": "A module reaches other systems through a port.",
                   "fetch": "A module reaches other systems through a port.",
@@ -72,7 +78,8 @@
                   "indexedDB": "A module stores data through the database library.",
                   "navigator": "A module does not know what it runs on.",
                   "process": "Settings are read by the service and passed in.",
-                  "self": "Global state hides what a module depends on."
+                  "self": "Global state hides what a module depends on.",
+                  "window": "Global state hides what a module depends on."
                 }
               }
             }

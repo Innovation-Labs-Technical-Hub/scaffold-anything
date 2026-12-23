@@ -46,27 +46,36 @@ export async function scopeOf(
 }
 
 async function firstWorkspace(connection: Connection, userId: string): Promise<string> {
-  const first = () =>
-    connection
-      .select({ id: member.organizationId })
-      .from(member)
-      .where(eq(member.userId, userId))
-      .orderBy(asc(member.createdAt), asc(member.id))
-      .limit(1);
-  const [known] = await first();
+  const [known] = await firstOf(connection, userId);
   if (known) return known.id;
-  // It has the id of its user, so that two sign-ins at once make one.
-  await connection.transaction(async (transaction) => {
+  return connection.transaction(async (transaction) => {
     const [owner] = await transaction.select({ name: user.name }).from(user).where(eq(user.id, userId));
-    const createdAt = new Date();
-    await transaction
-      .insert(organization)
-      .values({ id: userId, name: owner?.name ?? 'Workspace', slug: userId, createdAt })
-      .onConflictDoNothing();
-    await transaction
-      .insert(member)
-      .values({ id: userId, organizationId: userId, userId, role: 'owner', createdAt })
-      .onConflictDoNothing();
+    // The id follows from the user, so that of two sign-ins at once one waits
+    // for the other here.
+    for (let number = 1; ; number += 1) {
+      const id = number === 1 ? userId : `${userId}-${number}`;
+      const createdAt = new Date();
+      const made = await transaction
+        .insert(organization)
+        .values({ id, name: owner?.name ?? 'Workspace', slug: id, createdAt })
+        .onConflictDoNothing()
+        .returning({ id: organization.id });
+      if (made.length > 0) {
+        await transaction.insert(member).values({ id, organizationId: id, userId, role: 'owner', createdAt });
+        return id;
+      }
+      // It exists. Either the other sign-in made it, or the user founded it
+      // and was removed since: then it is not theirs any more.
+      const [joined] = await firstOf(transaction, userId);
+      if (joined) return joined.id;
+    }
   });
-  return userId;
 }
+
+const firstOf = (connection: Connection, userId: string) =>
+  connection
+    .select({ id: member.organizationId })
+    .from(member)
+    .where(eq(member.userId, userId))
+    .orderBy(asc(member.createdAt), asc(member.id))
+    .limit(1);

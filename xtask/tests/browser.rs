@@ -34,3 +34,10 @@ fn somebody_replaces_a_forgotten_password() {
 fn a_form_that_is_not_ready_sends_nothing() {
     assert_works("a password cannot be sent before the page is ready to send it");
 }
+
+/// Scenario: typescript-web: Button pressed too early
+#[test]
+#[ignore = "needs a project, its containers and a browser"]
+fn a_button_waits_until_it_works() {
+    assert_works("buttons wait until they work");
+}

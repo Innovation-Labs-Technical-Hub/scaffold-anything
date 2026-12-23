@@ -1,6 +1,7 @@
 # Phase 02: Default TypeScript back end and web
 
-Depends on: phase 01. Status: pending.
+Depends on: phase 01. Status: built, in review. Open: the first run with real
+containers (`docker compose up`).
 
 ## Context
 

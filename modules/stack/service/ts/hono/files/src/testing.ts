@@ -13,6 +13,8 @@ export const PASSWORD = 'correct horse battery';
 export interface Answer {
   status: number;
   type: string;
+  /** What a cache may do with it. */
+  cache: string | null;
   // biome-ignore lint/suspicious/noExplicitAny: a test reads what it expects, and fails when it is not there
   body: any;
 }
@@ -64,7 +66,13 @@ export async function startTestService() {
       }
       const text = await response.text();
       const type = response.headers.get('content-type') ?? '';
-      return { status: response.status, type, body: text && type.includes('json') ? JSON.parse(text) : text };
+      const cache = response.headers.get('cache-control');
+      return {
+        status: response.status,
+        type,
+        cache,
+        body: text && type.includes('json') ? JSON.parse(text) : text,
+      };
     };
   }
 

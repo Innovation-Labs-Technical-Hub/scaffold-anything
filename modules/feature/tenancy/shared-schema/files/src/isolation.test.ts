@@ -3,6 +3,7 @@
 // of the other one.
 
 import { fileURLToPath } from 'node:url';
+import { count as rowCount, isNotNull } from '@repo/database';
 import type { Connected, Connection } from '@repo/database/service';
 import { connect, openDatabase } from '@repo/database/service';
 import { createTestDatabase } from '@repo/database/testing';
@@ -11,6 +12,7 @@ import { count, getTableColumns, getTableName, is, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import { PgTable } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import * as identity from './identity/tables.ts';
 import * as schema from './schema.ts';
 
 const HERE = 'tenant-here';
@@ -37,8 +39,6 @@ function anyRow(table: PgTable): Record<string, unknown> {
   return Object.fromEntries(Object.entries(columns).map(([key, column]) => [key, value(column)]));
 }
 
-const everything = sql`true`;
-
 let testing: Awaited<ReturnType<typeof createTestDatabase>>;
 let owner: Connected;
 beforeAll(async () => {
@@ -51,8 +51,11 @@ afterAll(async () => {
   await testing.drop();
 });
 
-test('there are tables to try', () => {
-  expect(tables.length).toBeGreaterThan(0);
+test('every table of a module is tried', () => {
+  const names = (from: object) =>
+    Object.values(from).flatMap((entry) => (is(entry, PgTable) ? [getTableName(entry)] : []));
+  const ofModules = names(schema).filter((name) => !names(identity).includes(name));
+  expect(tables.map(({ name }) => name)).toEqual(ofModules);
 });
 
 describe.each(tables)('$name', ({ table }) => {
@@ -72,13 +75,16 @@ describe.each(tables)('$name', ({ table }) => {
 
   test('the first wall holds alone: the door adds the tenant', async () => {
     // As a superuser, whom no policy stops.
-    const here = openDatabase(owner.connection, { tenantId: HERE });
-    const there = openDatabase(owner.connection, { tenantId: THERE });
+    const here = openDatabase(owner.connection, { tenantId: HERE }, schema);
+    const there = openDatabase(owner.connection, { tenantId: THERE }, schema);
+    const everything = isNotNull((getTableColumns(table) as Record<string, PgColumn>).tenantId as PgColumn);
     const row = anyRow(table);
     await here.insert(table, row);
     expect(await there.list(table, { limit: 10 })).toEqual([]);
     expect(await there.find(table, everything)).toBeUndefined();
-    expect(await there.select({ fields: { rows: count() }, from: table, limit: 1 })).toEqual([{ rows: 0 }]);
+    expect(await there.select({ fields: { rows: rowCount() }, from: table, limit: 1 })).toEqual([
+      { rows: 0 },
+    ]);
     expect(await there.update(table, anyRow(table), everything)).toEqual([]);
     expect(await there.remove(table, everything)).toBe(0);
     // A value that names a tenant changes nothing.

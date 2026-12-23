@@ -84,25 +84,37 @@ The Worker has no address of its own: only the web app reaches it.
 
 ## Add a module
 
-1. Copy the layers of `modules/projects/` to `modules/<name>/`, and change the
-   name in its `package.json`.
-2. Declare its tables with `defineTable` in its `src/tables.ts`, and list them
-   in `src/schema.ts` of the service. Run `bun run migration`.
-3. Put it together in `src/modules.ts` of the service, and add its routes.
-4. Name it in the `dependencies` of the service, run `bun install` and
-   `bun run openapi`.
+1. Copy `modules/projects/` to `modules/<name>/`, and change the name in its
+   `package.json`. Name that package in the `dependencies` of the service, and
+   run `bun install`.
+2. Write the shapes of its requests and answers in `contract/src/<name>.ts`, and
+   export them from `contract/src/index.ts`.
+3. Write its rules, use cases and adapters. Declare its tables with `defineTable`
+   in its `src/tables.ts`, under names no other table has, and export them from
+   `src/schema.ts` of the service. Run `bun run migration`.
+4. Put it together in `src/modules.ts` of the service, and add its routes there.
+   Run `bun run openapi`.
+5. Run `bun run check` at the root.
 
 ## Remove the sample
 
 `projects` and `tasks` show how two modules work together. To start without
 them:
 
-1. Delete `modules/projects/`, `modules/tasks/`, `contract/src/projects.ts` and
-   `contract/src/tasks.ts`.
-2. Remove the lines that name them in `package.json`, `src/modules.ts`,
-   `src/schema.ts` and `contract/src/index.ts`, and the tests in
-   `src/app.test.ts` that use their routes.
-3. As long as nobody uses the database, delete `migrations/` and run
-   `bun run migration`, so that the history starts with your tables. Later,
-   `bun run migration` alone writes a migration that drops theirs.
-4. Run `bun install`, `bun run openapi` and, at the root, `bun run check`.
+1. Delete `modules/projects/`, `modules/tasks/`, `contract/src/projects.ts`,
+   `contract/src/tasks.ts` and every `src/sample*.test.ts`. The other tests stay:
+   they are about accounts and safety.
+2. Remove the lines that name the two in `package.json`, `src/schema.ts` and
+   `contract/src/index.ts`.
+3. In `src/modules.ts`, remove their imports, fields and routes. Until you have a
+   module, `openModules` gives back `{ userId }`. `bun run lint` at the root names
+   what nobody uses any more.
+4. Run `bun install`.
+5. As long as nobody uses the database, delete `migrations/` and run
+   `bun run migration`, so that the history starts with your tables. The database
+   for development has the old ones: empty it with
+   `docker compose down --volumes` and start it again. Later, `bun run migration`
+   alone writes a migration that drops the two tables.
+6. Run `bun run openapi`.
+7. With a web app, remove its sample pages too, as its README says. They use the
+   shapes you deleted. Then run `bun run check` at the root.

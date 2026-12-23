@@ -7,11 +7,6 @@ const PASSWORD = 'correct horse battery';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name });
 
-/** A page is shown before it reacts. Its forms can be used from then on. */
-async function untilUsable(page: Page, field: string) {
-  await expect(page.getByLabel(field)).toBeEnabled();
-}
-
 /**
  * Sends a form until the page shows what is expected. The service takes only a
  * few attempts in a minute from one address, and every test has the same one.
@@ -32,7 +27,6 @@ async function signUp(page: Page) {
   await send(page, 'Create the account', page.getByText('Look into your mail'));
   await page.goto(await linkMailedTo(email, 'Confirm your e-mail address'));
   await expect(heading(page, 'Your projects')).toBeVisible();
-  await untilUsable(page, 'Name of the project');
   return email;
 }
 
@@ -55,7 +49,6 @@ test('somebody signs up, works, signs out and comes back to the same page', asyn
   await expect(task).toBeChecked();
   await page.reload();
   await expect(task).toBeChecked();
-  await untilUsable(page, 'What is to do?');
   const project = page.url();
 
   await page.getByRole('button', { name: 'Sign out' }).click();
@@ -86,6 +79,26 @@ test('a password cannot be sent before the page is ready to send it', async ({ b
   await page.goto('/sign-in');
   await expect(page.getByLabel('Password')).toBeDisabled();
   await expect(page.getByRole('form')).toHaveAttribute('method', 'post');
+  await context.close();
+});
+
+test('buttons wait until they work', async ({ page, browser }) => {
+  await signUp(page);
+  await page.getByLabel('Name of the project').fill('Garden');
+  await page.getByRole('button', { name: 'Start the project' }).click();
+  await page.getByRole('link', { name: 'Garden' }).click();
+  await expect(heading(page, 'Garden')).toBeVisible();
+  // The same page in a browser whose scripts never start.
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: await page.context().storageState(),
+  });
+  const waiting = await context.newPage();
+  await waiting.goto(page.url());
+  for (const name of ['Sign out', 'Archive the project']) {
+    await expect(waiting.getByRole('button', { name })).toBeDisabled();
+    await expect(page.getByRole('button', { name })).toBeEnabled();
+  }
   await context.close();
 });
 

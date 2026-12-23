@@ -85,6 +85,48 @@ test('a transaction happens as a whole or not at all', async () => {
   expect(await database.find(shelves, eq(shelves.room, 'garage'))).toBeUndefined();
 });
 
+test('an expression cannot be changed, and one from elsewhere is refused', async () => {
+  const { database } = testing;
+  const condition = eq(shelves.room, 'x') as unknown as { queryChunks: { value: string[] }[] };
+  expect(() => condition.queryChunks.pop()).toThrow(TypeError);
+  expect(() => condition.queryChunks[0]?.value.push('or true')).toThrow(TypeError);
+  expect(() => Object.assign(shelves.room, { name: 'other' })).toThrow(TypeError);
+  const forged = Object.assign(Object.create(Object.getPrototypeOf(condition)), {
+    queryChunks: ['true'],
+  });
+  const refusal = 'takes only columns and the expressions';
+  await expect(database.list(shelves, { where: forged, limit: 1 })).rejects.toThrow(refusal);
+  await expect(database.find(shelves, forged)).rejects.toThrow(refusal);
+  await expect(database.list(shelves, { orderBy: [forged], limit: 1 })).rejects.toThrow(refusal);
+  await expect(database.select({ fields: { forged }, from: shelves, limit: 1 } as never)).rejects.toThrow(
+    refusal,
+  );
+});
+
+test('what looks like SQL is a value among others', async () => {
+  const { database } = testing;
+  const raw = eq(shelves.room, 'x');
+  await expect(database.insert(shelves, { ...shelf('y'), room: raw } as never)).rejects.toThrow();
+  const wrapper = { getSQL: () => raw };
+  expect(() => eq(shelves.room, wrapper as never)).toThrow();
+  const list = database.list(shelves, { limit: '1; select 1' as never });
+  await expect(list).rejects.toThrow('say how many rows');
+});
+
+test('a table the service does not list is refused, also under a name it knows', async () => {
+  const again = defineTable('shelves', { id: uuid().notNull() }, { key: ['id'] });
+  await expect(testing.database.list(again, { limit: 1 })).rejects.toThrow(
+    'does not list this table shelves',
+  );
+  const joined = { fields: { id: again.id }, from: shelves, join: [{ table: again, on: undefined }] };
+  await expect(testing.database.select({ ...joined, limit: 1 })).rejects.toThrow('does not list this table');
+});
+
+test('a default that code computes is refused, where it would be written past the door', () => {
+  const table = () => defineTable('wrong', { id: text().$defaultFn(() => 'x') }, { key: ['id'] });
+  expect(table).toThrow('wrong.id: compute the value in a use case');
+});
+
 test('a key on a column is refused, where it would escape the rules of the table', () => {
   const table = () => defineTable('wrong', { id: uuid().primaryKey() }, { key: ['id'] });
   expect(table).toThrow('wrong.id: declare keys in the rules of the table');
@@ -94,5 +136,10 @@ test('the role of the owner is too strong for the service', async () => {
   await expect(refuseStrongRole(testing.connection)).resolves.toBeUndefined();
   const owner = connect({ url: testing.urls.admin });
   await expect(refuseStrongRole(owner.connection)).rejects.toThrow('Use the role that');
+  // Also when it is strong only through another role.
+  const role = new URL(testing.urls.service).username;
+  await owner.connection.execute(`grant ${new URL(testing.urls.admin).username} to ${role}`);
+  await expect(refuseStrongRole(testing.connection)).rejects.toThrow('Use the role that');
+  await owner.connection.execute(`revoke ${new URL(testing.urls.admin).username} from ${role}`);
   await owner.close();
 });

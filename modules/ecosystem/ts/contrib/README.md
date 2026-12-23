@@ -18,7 +18,8 @@ not change.
 
 ## Check
 
-For the TypeScript code it runs `bun run check`, which is, in this order:
+For the TypeScript code it runs `bun run check`: first the lint and the
+boundaries, then the others side by side.
 
 | Script | Fails when |
 | --- | --- |

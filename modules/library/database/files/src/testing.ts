@@ -46,7 +46,7 @@ export async function createTestDatabase(source: TestTables): Promise<TestDataba
   // What a stronger role proves about the rights of the service is nothing.
   await refuseStrongRole(connection);
   return {
-    database: openDatabase(connection, testScope),
+    database: openDatabase(connection, testScope, 'tables' in source ? source.tables : {}),
     connection,
     urls,
     drop: async () => {

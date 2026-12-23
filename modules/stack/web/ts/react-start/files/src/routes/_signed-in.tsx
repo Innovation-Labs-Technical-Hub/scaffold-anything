@@ -4,6 +4,7 @@ import { TopNav, TopNavHeading } from '@astryxdesign/core/TopNav';
 import { product } from '@repo/sample-service-contract';
 import { useMutation } from '@tanstack/react-query';
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { Usable } from '../components/usable.tsx';
 import { sessionQuery, signOut } from '../features/account/index.ts';
 import { AppearanceSwitch } from '../features/appearance/index.ts';
 
@@ -35,7 +36,7 @@ function SignedIn() {
           label="Main"
           heading={<TopNavHeading heading={product.name} headingHref="/projects" />}
           endContent={
-            <>
+            <Usable>
               <AppearanceSwitch />
               <Button
                 label="Sign out"
@@ -43,7 +44,7 @@ function SignedIn() {
                 isLoading={leave.isPending}
                 onClick={() => leave.mutate()}
               />
-            </>
+            </Usable>
           }
         />
       }

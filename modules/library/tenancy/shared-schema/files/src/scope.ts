@@ -18,8 +18,9 @@ import {
 } from 'drizzle-orm/pg-core';
 import type { Client } from 'pg';
 import type { Connection } from './connection.ts';
+import { keepTable } from './expressions.ts';
 import type { Columns, TableRules } from './table.ts';
-import { refuseKeysOnColumns } from './table.ts';
+import { refuseRulesOnColumns } from './table.ts';
 
 export interface Scope {
   readonly tenantId: string;
@@ -37,7 +38,7 @@ export function defineTable<Name extends string, Own extends Columns>(
   columns: Own,
   rules: TableRules<keyof Own & string>,
 ) {
-  refuseKeysOnColumns(name, columns);
+  refuseRulesOnColumns(name, columns);
   if ('tenantId' in columns) throw new Error(`${name}.tenantId: this column is added to every table`);
   const table = pgTable(name, { tenantId: text().notNull(), ...columns }, (self) => {
     const all = self as unknown as Record<string, PgColumn>;
@@ -55,7 +56,7 @@ export function defineTable<Name extends string, Own extends Columns>(
       pgPolicy(`${name}_tenant`, { using: ofTheTenant, withCheck: ofTheTenant }),
     ];
   });
-  return table as unknown as ReturnType<typeof plain<Name, Own>>;
+  return keepTable(table) as unknown as ReturnType<typeof plain<Name, Own>>;
 }
 
 function keyOf(table: PgTable): [PgColumn, ...PgColumn[]] {

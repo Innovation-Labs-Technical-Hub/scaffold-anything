@@ -22,7 +22,8 @@ a fresh project MUST pass it.
 
 The lint of the project SHALL refuse syntax and global objects a module could
 use to go around its borders: dynamic imports, code made from text, global
-state, the network, and declarations of things it did not import.
+state, the network, and declarations of things it did not import. It MUST read
+every file of a module.
 
 #### Scenario: Syntax that leaves a module
 
@@ -34,11 +35,17 @@ state, the network, and declarations of things it did not import.
 - **WHEN** a file of a module has a comment that silences a check
 - **THEN** the lint fails and names the line
 
+#### Scenario: File the checks would not read
+
+- **WHEN** a module has a file or a setting that some check passes over
+- **THEN** the lint fails and names the file
+
 ### Requirement: Borders between parts
 
 The project SHALL refuse imports that cross a border: from one module into
 the files of another, from a module or an app to the raw database, and from
-the domain of a module to anything outside it but the kernel.
+the domain of a module to anything outside it but the kernel. A border MUST
+hold also for an import that goes through another file.
 
 #### Scenario: Import into another module
 
@@ -53,4 +60,9 @@ the domain of a module to anything outside it but the kernel.
 #### Scenario: Domain that knows an adapter
 
 - **WHEN** the domain of a module imports a library or an adapter
+- **THEN** the boundary check fails and names the rule
+
+#### Scenario: Way around through another file
+
+- **WHEN** the contract, the kernel or a file outside the parts of the project hands on what a module or an app may not import
 - **THEN** the boundary check fails and names the rule

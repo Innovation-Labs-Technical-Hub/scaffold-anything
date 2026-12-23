@@ -68,3 +68,13 @@ to another, and from shared code to a feature.
 
 - **WHEN** a feature imports another feature, a page imports a file of a feature that is not its public entry, or shared code imports a feature
 - **THEN** the boundary check fails and names the rule
+
+### Requirement: Nothing is lost while a page loads
+
+A control that needs the scripts of the page SHALL be shown as not usable
+until they have started.
+
+#### Scenario: Button pressed too early
+
+- **WHEN** a page with buttons is shown and its scripts have not started
+- **THEN** the buttons are disabled, and work as soon as they are not

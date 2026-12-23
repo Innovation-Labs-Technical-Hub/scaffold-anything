@@ -62,7 +62,7 @@ fn a_query_that_forgets_the_owner_would_be_noticed() {
         "services/api/modules/projects/src/adapters/database-projects.ts",
         "and(eq(projects.ownerId, ownerId), eq(projects.id, id))",
         "ownerId ? eq(projects.id, id) : undefined",
-        "src/app.test.ts",
+        "src/sample.test.ts",
         "the project of somebody else looks like one that does not exist",
     );
 }
@@ -103,5 +103,73 @@ fn a_missing_migration_would_be_noticed() {
         "title: text().notNull(),\n    note: text(),",
         "src/contract.test.ts",
         "run `bun run migration`",
+    );
+}
+
+/// Breaks one line of the database library and expects the named test to notice.
+fn assert_noticed_by_library(file: &str, from: &str, to: &str, noticed_by: &str) {
+    let path = format!("libs/core/ts/database/src/{file}");
+    let broken = Broken::new("defaults").edit(&path, from, to);
+    let output = broken.refused("libs/core/ts/database", &["run", "test"]);
+    assert!(output.contains(noticed_by), "{noticed_by}:\n{output}");
+}
+
+/// Scenario: typescript-service: SQL of a module
+#[test]
+#[ignore = "needs an installed project"]
+fn sql_that_a_module_brings_would_be_noticed() {
+    let changed = "an expression cannot be changed, and one from elsewhere is refused";
+    for (from, to) in [
+        (
+            "expression === undefined || made.has(expression)",
+            "expression === undefined || expression",
+        ),
+        ("  freeze(expression);\n", ""),
+    ] {
+        assert_noticed_by_library("expressions.ts", from, to, changed);
+    }
+    assert_noticed_by_library(
+        "expressions.ts",
+        "made.has(value) ? value : dataOf(value)",
+        "made.has(value) ? value : value",
+        "what looks like SQL is a value among others",
+    );
+}
+
+/// Scenario: typescript-service: Table of somebody else
+#[test]
+#[ignore = "needs an installed project"]
+fn a_table_declared_by_somebody_else_would_be_noticed() {
+    assert_noticed_by_library(
+        "door.ts",
+        "if (listed.has(table)) return table;",
+        "if (listed) return table;",
+        "a table the service does not list is refused",
+    );
+}
+
+/// Scenario: typescript-service: Older link
+#[test]
+#[ignore = "needs an installed project"]
+fn a_link_that_outlives_a_new_password_would_be_noticed() {
+    assert_noticed(
+        "services/api/src/identity/identity.ts",
+        "onPasswordReset: ({ user }) => forgetResetLinks(connection, user.id),",
+        "onPasswordReset: async () => void forgetResetLinks,",
+        "src/app.test.ts",
+        "a new password ends the sessions of the old one, and the other links",
+    );
+}
+
+/// Scenario: typescript-service: Password changed while signed in
+#[test]
+#[ignore = "needs an installed project"]
+fn a_session_that_outlives_a_new_password_would_be_noticed() {
+    assert_noticed(
+        "services/api/src/identity/account-rules.ts",
+        "revokeOtherSessions: true",
+        "revokeOtherSessions: false",
+        "src/app.test.ts",
+        "a password changed while signed in ends the other sessions",
     );
 }

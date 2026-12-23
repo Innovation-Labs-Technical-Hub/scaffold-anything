@@ -8,8 +8,9 @@ import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { foreignKey, getTableConfig, index, pgTable, primaryKey, uniqueIndex } from 'drizzle-orm/pg-core';
 import type { Client } from 'pg';
 import type { Connection } from './connection.ts';
+import { keepTable } from './expressions.ts';
 import type { Columns, TableRules } from './table.ts';
-import { refuseKeysOnColumns } from './table.ts';
+import { refuseRulesOnColumns } from './table.ts';
 
 export type Scope = 'every-row';
 
@@ -19,8 +20,8 @@ export function defineTable<Name extends string, Own extends Columns>(
   columns: Own,
   rules: TableRules<keyof Own & string>,
 ) {
-  refuseKeysOnColumns(name, columns);
-  return pgTable(name, columns, (self) => {
+  refuseRulesOnColumns(name, columns);
+  const table = pgTable(name, columns, (self) => {
     const all = self as unknown as Record<string, PgColumn>;
     const pick = (names: readonly string[]) => names.map((n) => all[n]) as [PgColumn, ...PgColumn[]];
     const called = (names: readonly string[]) => [name, ...names].join('_');
@@ -33,6 +34,7 @@ export function defineTable<Name extends string, Own extends Columns>(
       ),
     ];
   });
+  return keepTable(table);
 }
 
 function keyOf(table: PgTable): [PgColumn, ...PgColumn[]] {

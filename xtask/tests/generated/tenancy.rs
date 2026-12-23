@@ -90,7 +90,7 @@ fn a_tenant_that_follows_the_user_would_be_noticed() {
             "return found;",
             "return found && { tenantId: userId };",
         ),
-        "src/workspaces.test.ts",
+        "src/sample-workspaces.test.ts",
         "data stays in the workspace it was made in",
     );
 }
@@ -108,5 +108,17 @@ fn a_sign_in_without_a_workspace_would_be_noticed() {
         ),
         "src/workspaces.test.ts",
         "everybody starts in a workspace of their own",
+    );
+}
+
+/// Scenario: typescript-tenancy: Founder who was removed
+#[test]
+#[ignore = "needs an installed project"]
+fn a_founder_who_comes_back_would_be_noticed() {
+    assert_noticed_in(
+        TENANTS,
+        (ACCESS, "if (made.length > 0) {", "if (made.length >= 0) {"),
+        "src/workspaces.test.ts",
+        "a founder who was removed does not come back with the next sign-in",
     );
 }

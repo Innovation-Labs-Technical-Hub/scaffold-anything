@@ -177,7 +177,8 @@
       then sync.
     - **`CLAUDE.md` holds one line.** Instructions go into this file.
     - **No secrets in the repository.** A committed `.env.example` names each
-      variable without its value; the values stay in `.env`, which Git ignores.
+      variable. It has a value only where that is no secret and works on the machine
+      of a developer alone; the others stay in `.env`, which Git ignores.
     - **Libraries are shared inside one ecosystem.** Agreements across languages
       are schemas in `contracts/`.
     - **A decision that outlives a change** gets a record in
