@@ -3,6 +3,7 @@ package pages_test
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -57,6 +58,26 @@ func TestEveryAddressOfAScreenGetsThePageThatStartsThem(t *testing.T) {
 	}
 	if answer := get(t, http.MethodPost, "/projects"); answer.Code != http.StatusMethodNotAllowed {
 		t.Errorf("a page took a change: %d", answer.Code)
+	}
+}
+
+// Windows has a list of types that every program can change.
+func TestAFileHasItsTypeWhateverTheSystemSays(t *testing.T) {
+	if err := mime.AddExtensionType(".js", "text/plain"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = mime.AddExtensionType(".js", "text/javascript; charset=utf-8") })
+	kind := get(t, http.MethodGet, "/assets/app.js").Header().Get("Content-Type")
+	if kind != "text/javascript; charset=utf-8" {
+		t.Errorf("a script comes as %s, and no web view runs it", kind)
+	}
+}
+
+func TestAFileOfAnUnknownKindIsFoundBeforeTheAppIsMade(t *testing.T) {
+	unknown := fstest.MapFS{"_shell.html": files["_shell.html"], "assets/film.xyz": {}}
+	_, err := pages.New(unknown, http.NotFoundHandler())
+	if err == nil || !strings.Contains(err.Error(), "assets/film.xyz") {
+		t.Fatalf("answered %v", err)
 	}
 }
 

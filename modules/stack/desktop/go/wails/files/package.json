@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "start": "bun run build && go run .",
+    "start": "bun run build && bun run make-app.ts --start",
     "app": "bun run build && bun run make-app.ts",
     "app:try": "bun run try-app.ts",
+    "sandbox": "bun run print-profile.ts",
     "typecheck": "tsc",
     "test": "vitest run && bun run test:shell",
     "test:shell": "bun run lint.ts && CGO_ENABLED=0 go test -tags server ./..."

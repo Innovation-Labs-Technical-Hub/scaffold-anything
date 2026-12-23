@@ -20,6 +20,9 @@ func New(files fs.FS, api http.Handler) (http.Handler, error) {
 	if err != nil {
 		return nil, fmt.Errorf("the screens are missing: %w", err)
 	}
+	if err := allHaveTypes(files); err != nil {
+		return nil, err
+	}
 	policy := policyFor(page)
 	served := http.FileServerFS(files)
 	return http.HandlerFunc(func(answer http.ResponseWriter, request *http.Request) {
@@ -34,6 +37,7 @@ func New(files fs.FS, api http.Handler) (http.Handler, error) {
 			return
 		}
 		if isFile(files, request.URL.Path) {
+			header.Set("Content-Type", types[path.Ext(request.URL.Path)])
 			served.ServeHTTP(answer, request)
 			return
 		}

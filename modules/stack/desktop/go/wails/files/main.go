@@ -18,6 +18,7 @@ import (
 	"example.com/scaffold-sample/apps/desktop/internal/address"
 	"example.com/scaffold-sample/apps/desktop/internal/keychain"
 	"example.com/scaffold-sample/apps/desktop/internal/pages"
+	"example.com/scaffold-sample/apps/desktop/internal/sandbox"
 	"example.com/scaffold-sample/apps/desktop/internal/session"
 )
 
@@ -53,6 +54,9 @@ func run() error {
 	}
 	answers, err := answersFor(app)
 	if err != nil {
+		return err
+	}
+	if err := sandbox.Check(); err != nil {
 		return err
 	}
 	return open(app, answers)

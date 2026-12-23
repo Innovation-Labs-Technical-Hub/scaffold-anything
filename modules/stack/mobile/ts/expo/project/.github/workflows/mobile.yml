@@ -74,12 +74,23 @@ jobs:
           tools="${ANDROID_HOME}/cmdline-tools/latest/bin"
           image="system-images;android-36;google_apis;x86_64"
           "${tools}/sdkmanager" emulator "${image}" < /dev/null
+          # The two tools look for devices in different places, unless they are told one.
+          export ANDROID_AVD_HOME="${RUNNER_TEMP}/avd"
+          mkdir -p "${ANDROID_AVD_HOME}"
           "${tools}/avdmanager" create avd --name phone --device pixel_6 --package "${image}"
           nohup "${ANDROID_HOME}/emulator/emulator" -avd phone -no-window -no-audio \
             -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "${RUNNER_TEMP}/emulator.log" 2>&1 &
           echo "${ANDROID_HOME}/platform-tools" >> "${GITHUB_PATH}"
-          timeout 300 "${ANDROID_HOME}/platform-tools/adb" wait-for-device shell \
-            'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          emulator=$!
+          SECONDS=0
+          until [ "$(timeout 10 "${ANDROID_HOME}/platform-tools/adb" shell getprop sys.boot_completed 2> /dev/null)" = 1 ]; do
+            if ! kill -0 "${emulator}" 2> /dev/null || [ "${SECONDS}" -ge 300 ]; then
+              echo "The emulator did not start. It said:"
+              cat "${RUNNER_TEMP}/emulator.log"
+              exit 1
+            fi
+            sleep 1
+          done
 
       - name: Build the app and open it
         run: bun run --cwd apps/mobile android --no-bundler

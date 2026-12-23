@@ -38,6 +38,18 @@ system, with `lint.ts`), and the tests in
 `internal/session/` and `internal/pages/`. That nothing writes the session to a log
 or sends it elsewhere is seen in a review only.
 
+## The sandbox of the web view stays on
+
+**Rule.** No code, script or instruction switches off the sandbox in which the web
+view runs its pages, or the rule of a system that stands in its way. A system that
+asks for a permission gets one for this program alone, from somebody who sees it.
+
+**Why.** A page shows what others have written. If one of them finds a fault in the
+web view, the sandbox is what keeps them away from the files of the user.
+
+**Checked by.** The tests in `internal/sandbox/` and of `sandbox-profile.ts`: an app
+that cannot have its sandbox says so and ends. The rest in review.
+
 ## A page of the app reaches the service, and nothing else
 
 **Rule.** A page has no function of the system, and its policy names no other

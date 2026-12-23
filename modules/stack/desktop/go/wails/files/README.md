@@ -16,6 +16,7 @@ terminal of `bun run dev`, or nobody can sign in here. Here:
 | `bun run start` | Makes the screens and opens the window |
 | `bun run app` | Makes the program for this system, into `dist/` |
 | `bun run app:try` | Opens that program and waits until its screens reach the service. Stands in for the web app, so stop that one first |
+| `bun run sandbox` | Prints the profile that Ubuntu needs, see below |
 | `bun run build` | Makes only the screens. The Go code compiles once they are there |
 | `bun run test` | Lint and tests of the Go code, and the tests of `src/`. Needs the screens, so run `bun run build` once before |
 
@@ -31,6 +32,21 @@ The window shows a change after the next `bun run start`.
 | macOS | The command line tools of Xcode | Nothing more |
 | Windows | Nothing more | WebView2, which Windows 11 has |
 
+**Ubuntu** since 23.10 lets a program lock its pages into a sandbox only with a
+profile of AppArmor. Without one the app ends at its start and says so. Give it a
+profile once, here in `apps/desktop/`:
+
+```sh
+bun run sandbox | sudo tee /etc/apparmor.d/scaffold-sample
+sudo apparmor_parser --replace /etc/apparmor.d/scaffold-sample
+```
+
+The profile is for the two programs that `bun run start` and `bun run app` make in
+this directory, and for no other. It takes nothing away from them, and allows the
+one thing that the sandbox is made of. Whoever can change these files gets that
+right, too. Some pages advise to switch the sandbox or the whole restriction off:
+the first leaves you without protection from a page, the second every program.
+
 `.github/workflows/desktop.yml` makes the program on all three systems and opens it
 there when the app changed on `main`, and keeps the programs for you to try. A
 machine with macOS costs more in a private repository.
@@ -45,9 +61,11 @@ machine with macOS costs more in a private repository.
 | `internal/session/` | Who is signed in |
 | `internal/keychain/` | The store of the system |
 | `internal/address/` | Which address of a web app is taken |
+| `internal/sandbox/` | Whether the system lets the web view lock its pages in |
 | `src/` | How the screens start in the window, and where they keep what they remember |
 | `vite.config.ts` | Makes the screens from the code in `apps/web/` |
 | `make-app.ts`, `try-app.ts` | Make the program, and open it to see that it works |
+| `print-profile.ts`, `sandbox-profile.ts` | The profile for Ubuntu |
 | `lint.ts` | Lints the Go code as each system gets it |
 
 ## How sign-in works
@@ -84,6 +102,10 @@ passes it on to the service.
    system: a program is made on the system it is for. The address has to be
    `https://`, or the app does not start. It becomes a part of the program, so it is
    no place for a secret.
+4. For Ubuntu, let the package bring the profile along. For a program at this place,
+   `bun run sandbox /usr/bin/scaffold-sample` prints it. The package puts it into
+   `/etc/apparmor.d/` and loads it with `apparmor_parser --replace`. Install the
+   program where only an administrator can change it.
 
 Not here yet: an icon, installers and packages, signing for macOS and Windows, and
 updates. <https://v3.wails.io/guides/installers/> and

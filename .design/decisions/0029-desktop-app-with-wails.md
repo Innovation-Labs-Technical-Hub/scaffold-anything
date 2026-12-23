@@ -48,6 +48,17 @@ one to another origin.
   a project runs on a machine without GTK, and proves nothing about a window. The
   lint looks at the code for each system, and at every file: `golangci-lint` passes
   over a file of another system in silence.
+- **The sandbox of the web view stays on.** Ubuntu since 23.10 refuses it to a
+  program without a profile of AppArmor, and WebKitGTK then ends the program with a
+  trace. The app looks for this before it opens a window, and names the reason. A
+  command prints a profile for this program alone, as AppArmor has one for the
+  browser Epiphany, and an administrator loads it. Switching the sandbox off by
+  itself would have been silent, and a changed setting of the system counts for
+  every program. `bun run start` makes its program at a fixed place for this,
+  because `go run` takes another one each time.
+- **The shell knows the types of its files.** Go asks the system for them, and on
+  Windows every program can change the answer. A web view does not run a script
+  that comes as something else.
 - **No `go.work` and no `libs/core/go/` yet.** There is one Go module, and nothing
   to share. Both come with a second one.
 

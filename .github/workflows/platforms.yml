@@ -10,19 +10,46 @@ name: platforms
 
 on:
   workflow_dispatch:
+    inputs:
+      systems:
+        description: Where to run, some of android ios linux macos windows
+        default: android ios linux macos windows
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.systems }}
   cancel-in-progress: true
 
 jobs:
   project:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      phones: ${{ steps.systems.outputs.phones }}
+      desktops: ${{ steps.systems.outputs.desktops }}
     steps:
+      - name: Read which systems to run on
+        id: systems
+        env:
+          SYSTEMS: ${{ inputs.systems }}
+        run: |
+          [ -n "${SYSTEMS}" ] || { echo "::error::Name a system to run on." && exit 1; }
+          phones=() desktops=()
+          for system in ${SYSTEMS}; do
+            case "${system}" in
+              android | ios) phones+=("\"${system}\"") ;;
+              linux) desktops+=('"ubuntu-24.04"') ;;
+              macos) desktops+=('"macos-26"') ;;
+              windows) desktops+=('"windows-2025"') ;;
+              *) echo "::error::There is no system called ${system}." && exit 1 ;;
+            esac
+          done
+          IFS=,
+          echo "phones=[${phones[*]}]" >> "${GITHUB_OUTPUT}"
+          echo "desktops=[${desktops[*]}]" >> "${GITHUB_OUTPUT}"
+
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +71,7 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     needs: project
+    if: contains(fromJSON(needs.project.outputs.phones), 'android')
     timeout-minutes: 60
     defaults:
       run:
@@ -103,12 +131,23 @@ jobs:
           tools="${ANDROID_HOME}/cmdline-tools/latest/bin"
           image="system-images;android-36;google_apis;x86_64"
           "${tools}/sdkmanager" emulator "${image}" < /dev/null
+          # The two tools look for devices in different places, unless they are told one.
+          export ANDROID_AVD_HOME="${RUNNER_TEMP}/avd"
+          mkdir -p "${ANDROID_AVD_HOME}"
           "${tools}/avdmanager" create avd --name phone --device pixel_6 --package "${image}"
           nohup "${ANDROID_HOME}/emulator/emulator" -avd phone -no-window -no-audio \
             -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "${RUNNER_TEMP}/emulator.log" 2>&1 &
           echo "${ANDROID_HOME}/platform-tools" >> "${GITHUB_PATH}"
-          timeout 300 "${ANDROID_HOME}/platform-tools/adb" wait-for-device shell \
-            'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          emulator=$!
+          SECONDS=0
+          until [ "$(timeout 10 "${ANDROID_HOME}/platform-tools/adb" shell getprop sys.boot_completed 2> /dev/null)" = 1 ]; do
+            if ! kill -0 "${emulator}" 2> /dev/null || [ "${SECONDS}" -ge 300 ]; then
+              echo "The emulator did not start. It said:"
+              cat "${RUNNER_TEMP}/emulator.log"
+              exit 1
+            fi
+            sleep 1
+          done
 
       - name: Build the app and open it
         run: bun run --cwd apps/mobile android --no-bundler
@@ -140,6 +179,7 @@ jobs:
   ios:
     runs-on: macos-26
     needs: project
+    if: contains(fromJSON(needs.project.outputs.phones), 'ios')
     timeout-minutes: 60
     defaults:
       run:
@@ -173,12 +213,13 @@ jobs:
           EXPO_PUBLIC_API_ORIGIN: https://example.com
 
   desktop:
+    needs: project
+    if: needs.project.outputs.desktops != '[]'
     strategy:
       fail-fast: false
       matrix:
-        system: [ubuntu-24.04, macos-26, windows-2025]
+        system: ${{ fromJSON(needs.project.outputs.desktops) }}
     runs-on: ${{ matrix.system }}
-    needs: project
     timeout-minutes: 30
     defaults:
       run:
@@ -218,6 +259,14 @@ jobs:
 
       - name: Test the shell
         run: bun run --cwd apps/desktop test
+
+      # Ubuntu lets a program lock its pages in only with a profile. This one is for
+      # the program made here, and for no other.
+      - name: Allow the program its sandbox
+        if: runner.os == 'Linux'
+        run: |
+          bun run --cwd apps/desktop sandbox | sudo tee /etc/apparmor.d/desktop-app
+          sudo apparmor_parser --replace /etc/apparmor.d/desktop-app
 
       - name: Open the program
         run: |

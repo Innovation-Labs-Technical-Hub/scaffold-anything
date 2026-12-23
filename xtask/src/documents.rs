@@ -159,6 +159,10 @@ impl<'a> Project<'a> {
                 files.any(|path| path == "go.mod" || path.ends_with("/go.mod"))
             }
             ["docker", "compose", ..] => self.has("compose.yaml"),
+            // Of the system, about a file of the system.
+            ["sudo", "apparmor_parser", "--replace", profile] => {
+                profile.starts_with("/etc/apparmor.d/")
+            }
             _ => return Some("no check knows this command".to_owned()),
         };
         (!is_known).then(|| "it is not defined in the project".to_owned())
@@ -289,7 +293,8 @@ mod tests {
                 "`bun run --cwd apps/web e2e` `bun run --cwd apps/web gone`\n\
                  [good](docs/guide.md) [out](https://example.com) [bad](docs/gone.md)\n\
                  `docs/gone/` `apps/<name>/` `mise run check` `go mod tidy`\n\
-                 ```sh\nmise run test  # comment\nnpm ci --prefix tools\nmake all\n```\n",
+                 ```sh\nmise run test  # comment\nnpm ci --prefix tools\nmake all\n\
+                 sudo apparmor_parser --replace /etc/apparmor.d/shop\nsudo apparmor_parser --replace shop\n```\n",
             ),
         ];
         assert_eq!(
@@ -301,6 +306,7 @@ mod tests {
                 "README.md: `mise run test`: it is not defined in the project",
                 "README.md: `npm ci --prefix tools`: it is not defined in the project",
                 "README.md: `make all`: no check knows this command",
+                "README.md: `sudo apparmor_parser --replace shop`: it is not defined in the project",
                 "README.md: `docs/gone/` does not exist",
                 "compose.yaml: the included file `infra/gone.yaml` does not exist",
                 "mise.toml: `mise run gone`: it is not defined in the project",

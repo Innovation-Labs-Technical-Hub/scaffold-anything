@@ -43,6 +43,66 @@ fn a_page_in_place_of_a_missing_script_would_be_noticed() {
     );
 }
 
+/// Scenario: wails-desktop: Computer that calls a script something else
+#[test]
+#[ignore = "needs an installed project"]
+fn a_type_from_the_system_would_be_noticed() {
+    for (file, from, noticed_by) in [
+        (
+            "internal/pages/pages.go",
+            r#"header.Set("Content-Type", types[path.Ext(request.URL.Path)])"#,
+            "TestAFileHasItsTypeWhateverTheSystemSays",
+        ),
+        (
+            "internal/pages/types.go",
+            r#"".woff2": "font/woff2","#,
+            "TestAPageGetsNothingFromWails",
+        ),
+    ] {
+        assert_noticed(file, from, "", noticed_by);
+    }
+}
+
+/// Scenario: wails-desktop: System that refuses the sandbox
+#[test]
+#[ignore = "needs an installed project"]
+fn a_refused_sandbox_without_a_reason_would_be_noticed() {
+    assert_noticed(
+        "internal/sandbox/sandbox.go",
+        "!errors.As(err, &refused)",
+        "errors.As(err, &refused)",
+        "TestASystemThatRefusesTheSandboxIsNamedBeforeTheWindowOpens",
+    );
+}
+
+/// Scenario: wails-desktop: Profile for the program
+#[test]
+#[ignore = "needs an installed project"]
+fn the_profile_names_one_program_and_allows_one_thing() {
+    let project = &Broken::new(PROJECT).project;
+    let ran = Command::new("bun")
+        .args(["run", "sandbox", "/usr/bin/shop"])
+        .current_dir(project.join(APP))
+        .output()
+        .expect("bun runs");
+    let profile = String::from_utf8_lossy(&ran.stdout).into_owned();
+    let (_, rules) = profile.split_once("\nprofile ").expect("a profile");
+    let (head, rules) = rules.split_once(" {\n").expect("its rules");
+    assert!(
+        head.ends_with(r#" "/usr/bin/shop" flags=(unconfined)"#),
+        "{head}"
+    );
+    let rules: Vec<_> = rules
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    assert!(
+        matches!(rules[..], ["userns,", include, "}"] if include.starts_with("include if exists <local/")),
+        "{profile}"
+    );
+}
+
 /// Scenario: wails-desktop: Colors chosen in the window
 #[test]
 #[ignore = "needs an installed project"]

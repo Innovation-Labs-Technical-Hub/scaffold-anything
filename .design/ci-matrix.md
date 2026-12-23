@@ -93,6 +93,7 @@ the built images (`cargo xtask images <project>`).
 
 `.github/workflows/platforms.yml` is tier 5. Somebody starts it by hand as long as
 the options it proves are held back, because nobody would watch it fail at night.
+`gh workflow run platforms.yml --field systems="linux windows"` runs only a part.
 It creates the combination with every app and uses it where `cargo xtask check` does
 not run: the mobile app on an emulator of Android with a flow of Maestro, its build
 for iOS, and the desktop app made and opened on Linux, macOS and Windows. The

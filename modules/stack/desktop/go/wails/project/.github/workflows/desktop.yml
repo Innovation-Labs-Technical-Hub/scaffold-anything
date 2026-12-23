@@ -60,6 +60,14 @@ jobs:
       - name: Test the shell
         run: bun run --cwd apps/desktop test
 
+      # Ubuntu lets a program lock its pages in only with a profile. This one is for
+      # the program made here, and for no other.
+      - name: Allow the program its sandbox
+        if: runner.os == 'Linux'
+        run: |
+          bun run --cwd apps/desktop sandbox | sudo tee /etc/apparmor.d/desktop-app
+          sudo apparmor_parser --replace /etc/apparmor.d/desktop-app
+
       - name: Open the program
         run: |
           if [ "${RUNNER_OS}" = Linux ]; then
