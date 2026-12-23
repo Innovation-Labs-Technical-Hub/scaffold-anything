@@ -130,8 +130,8 @@ fn sql_that_a_module_brings_would_be_noticed() {
     }
     assert_noticed_by_library(
         "expressions.ts",
-        "made.has(value) ? value : dataOf(value)",
-        "made.has(value) ? value : value",
+        "  if ('getSQL' in value) throw refusal();\n",
+        "",
         "what looks like SQL is a value among others",
     );
 }
@@ -172,4 +172,22 @@ fn a_session_that_outlives_a_new_password_would_be_noticed() {
         "src/app.test.ts",
         "a password changed while signed in ends the other sessions",
     );
+}
+
+/// Scenario: typescript-service: Sign-up that is not valid
+#[test]
+#[ignore = "needs an installed project"]
+fn an_answer_that_tells_who_has_an_account_would_be_noticed() {
+    for (from, to) in [
+        ("if (hasZeroByte(ctx.body))", "if (!hasZeroByte)"),
+        ("if (!success)", "if (!NewAccount)"),
+    ] {
+        assert_noticed(
+            "services/api/src/identity/account-rules.ts",
+            from,
+            to,
+            "src/app.test.ts",
+            "the service checks the name of an account, and tells nothing about the address",
+        );
+    }
 }

@@ -1,6 +1,19 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { connect, refuseStrongRole } from './connection.ts';
-import { asc, count, defineTable, eq, instant, integer, text, UniqueViolation, uuid } from './index.ts';
+import {
+  asc,
+  count,
+  defineTable,
+  desc,
+  eq,
+  instant,
+  integer,
+  jsonb,
+  sum,
+  text,
+  UniqueViolation,
+  uuid,
+} from './index.ts';
 import { createTestDatabase } from './testing.ts';
 
 const shelves = defineTable(
@@ -13,10 +26,11 @@ const books = defineTable(
   { id: uuid().notNull(), shelfId: uuid().notNull(), title: text().notNull(), pages: integer() },
   { key: ['id'], indexes: [['title']], references: [{ columns: ['shelfId'], table: () => shelves }] },
 );
+const notes = defineTable('notes', { id: uuid().notNull(), about: jsonb().notNull() }, { key: ['id'] });
 
 let testing: Awaited<ReturnType<typeof createTestDatabase>>;
 beforeAll(async () => {
-  testing = await createTestDatabase({ tables: { shelves, books } });
+  testing = await createTestDatabase({ tables: { shelves, books, notes } });
 });
 afterAll(() => testing.drop());
 
@@ -111,6 +125,29 @@ test('what looks like SQL is a value among others', async () => {
   expect(() => eq(shelves.room, wrapper as never)).toThrow();
   const list = database.list(shelves, { limit: '1; select 1' as never });
   await expect(list).rejects.toThrow('say how many rows');
+});
+
+test('an expression can be converted and named, and what comes out is closed too', async () => {
+  const { database } = testing;
+  const den = await database.insert(shelves, shelf('den'));
+  for (const title of ['One', 'Two']) await database.insert(books, book(den.id, title));
+  const pages = sum(books.pages).mapWith(Number).as('all_pages');
+  const totals = database.select({
+    fields: { pages },
+    from: books,
+    where: eq(books.shelfId, den.id),
+    orderBy: [desc(pages)],
+    limit: 1,
+  });
+  expect(await totals).toEqual([{ pages: 200 }]);
+  expect(Object.isFrozen(pages)).toBe(true);
+});
+
+test('a value of a JSON column is stored in its own form', async () => {
+  const { database } = testing;
+  const price = { amount: 5, toJSON: () => ({ cents: 500 }) };
+  const note = await database.insert(notes, { id: crypto.randomUUID(), about: { price, tags: ['a'] } });
+  expect(note.about).toEqual({ price: { cents: 500 }, tags: ['a'] });
 });
 
 test('a table the service does not list is refused, also under a name it knows', async () => {

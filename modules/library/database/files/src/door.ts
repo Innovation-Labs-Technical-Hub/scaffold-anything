@@ -4,7 +4,7 @@ import type { PgColumn, PgInsertValue, PgTable, PgUpdateSetSource } from 'drizzl
 import type { SelectResultFields } from 'drizzle-orm/query-builders/select.types';
 import type { Connection } from './connection.ts';
 import { withoutValues } from './errors.ts';
-import { and, dataOf, known } from './expressions.ts';
+import { and, known, rowOf } from './expressions.ts';
 import type { Scope } from './scope.ts';
 import { columnsOf, inTransaction, perStatement, rowsOf, stamp } from './scope.ts';
 
@@ -116,7 +116,7 @@ function door(scope: Scope, checked: Checked, statement: Run, transaction: Run):
       run(async (connection) => {
         const rows = await connection
           .insert(checked(table) as PgTable)
-          .values(stamp(table, scope, dataOf(row)) as PgInsertValue<PgTable>)
+          .values(stamp(table, scope, rowOf(row)) as PgInsertValue<PgTable>)
           .returning(columnsOf(table));
         return rows[0] as Row<typeof table>;
       }),
@@ -124,7 +124,7 @@ function door(scope: Scope, checked: Checked, statement: Run, transaction: Run):
       run(async (connection) => {
         const rows = await connection
           .update(checked(table) as PgTable)
-          .set(stamp(table, scope, dataOf(values)) as PgUpdateSetSource<PgTable>)
+          .set(stamp(table, scope, rowOf(values)) as PgUpdateSetSource<PgTable>)
           .where(rowsOf(table, scope, chosen(where)))
           .returning(columnsOf(table));
         return rows as Row<typeof table>[];

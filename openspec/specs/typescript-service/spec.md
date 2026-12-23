@@ -104,3 +104,13 @@ choosing a password that was sent before.
 
 - **WHEN** a signed-in user changes the password
 - **THEN** their other sessions end, whatever the request asked for
+
+### Requirement: Answers tell nothing about accounts
+
+The service SHALL answer a sign-up in the same way whether or not the address
+has an account.
+
+#### Scenario: Sign-up that is not valid
+
+- **WHEN** a sign-up has a name or another text the service cannot store
+- **THEN** the answer is the same refusal for an address with an account and for one without

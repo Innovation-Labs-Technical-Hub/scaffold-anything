@@ -51,19 +51,42 @@ export function keepTable<Table extends PgTable>(table: Table): Table {
   return table;
 }
 
+const refusal = () => new Error('the database takes only columns and the expressions of @repo/database');
+
 /** A copy that holds data and nothing else: no methods, and no class that Drizzle knows. */
-export const dataOf = <Value>(value: Value): Value => structuredClone(value);
+export function dataOf(value: unknown): unknown {
+  if (value instanceof Date) return new Date(value);
+  if (Array.isArray(value)) return Array.from(value, dataOf);
+  if (typeof value === 'function') throw refusal();
+  if (typeof value !== 'object' || value === null) return value;
+  if ('getSQL' in value) throw refusal();
+  // Only a JSON column takes an object, and this is what it would store.
+  return JSON.parse(JSON.stringify(value));
+}
+
+/** The same for every value of a row. */
+export const rowOf = (row: object): object =>
+  Object.fromEntries(Object.entries(row).map(([name, value]) => [name, dataOf(value)]));
 
 /** Fails for anything this file did not make. */
 export function known<Expression extends object | undefined>(expression: Expression): Expression {
   if (expression === undefined || made.has(expression)) return expression;
-  throw new Error('the database takes only columns and the expressions of @repo/database');
+  throw refusal();
 }
 
 const operand = (value: unknown) =>
   typeof value === 'object' && value && made.has(value) ? value : dataOf(value);
 
 function keep(expression: object): object {
+  if (drizzle.is(expression, drizzle.SQL)) {
+    // Drizzle changes the expression itself here. This one stays as it is.
+    const { queryChunks } = expression;
+    const again = () => new drizzle.SQL([...queryChunks]);
+    Object.assign(expression, {
+      mapWith: (convert: never) => keep(again().mapWith(convert)),
+      as: (name: string) => keep(new drizzle.SQL.Aliased(expression, String(name))),
+    });
+  }
   freeze(expression);
   made.add(expression);
   return expression;

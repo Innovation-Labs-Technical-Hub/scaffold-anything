@@ -85,7 +85,11 @@ fn every_way_out_of_a_module_is_refused_by_the_lint() {
         ),
         (
             "export const x = f\\u0065tch('https://example.com');",
-            "write the letter itself",
+            "Write the letters of a name",
+        ),
+        (
+            "export const x = (() => 1).constr\\u0075ctor;",
+            "Write the letters of a name",
         ),
     ] {
         let broken = Broken::new("defaults").add(&format!("{MODULE}/x.ts"), &format!("{code}\n"));
@@ -122,15 +126,50 @@ fn a_file_that_a_check_passes_over_is_refused() {
         (".hidden/x.ts", code, "process"),
         ("src/migrations/x.ts", code, "process"),
         ("src/x.gen.ts", "export const x = 1;\n", "pass over files"),
-        ("src/x.mts", "export const x = 1;\n", "nothing else"),
+        ("src/x.mts", "export const x = 1;\n", "code in .ts files"),
         ("biome.jsonc", off, "biome.jsonc at the root"),
-        ("tsconfig.x.json", alias, "nothing else"),
+        ("settings.json", alias, "does not follow this"),
         ("../../tsconfig.x.json", alias, "does not follow this"),
     ] {
         let broken = Broken::new("defaults").add(&format!("{module}/{file}"), text);
         let output = broken.refused_by("lint");
         assert!(output.contains(reason), "{file}: {reason}:\n{output}");
     }
+}
+
+/// Scenario: typescript-workspace: Network handed on
+#[test]
+#[ignore = "needs an installed project"]
+fn the_contract_and_the_kernel_hand_no_network_on() {
+    let code = "export const call = (url: string) => fetch(url);\n";
+    for directory in ["services/api/contract/src", "libs/core/ts/kernel/src"] {
+        let broken = Broken::new("defaults").add(&format!("{directory}/x.ts"), code);
+        let output = broken.refused_by("lint");
+        assert!(output.contains("through a port"), "{directory}:\n{output}");
+    }
+}
+
+/// Scenario: typescript-workspace: Document in a module
+#[test]
+#[ignore = "needs an installed project"]
+fn documents_and_tests_of_a_module_are_free() {
+    let test = "import { expect, test } from 'vitest';\n\n\
+                test('a type error', () => {\n  \
+                // @ts-expect-error: a number is no text\n  \
+                const text: string = 1;\n  \
+                expect(text).toMatch(/[\\u0020-\\u007e]|1/);\n});\n";
+    let more = Broken::new("defaults")
+        .add("services/api/modules/projects/README.md", "# Projects\n")
+        .add("services/api/modules/projects/src/x.test.ts", test)
+        .add(
+            "services/api/modules/projects/src/__snapshots__/x.test.ts.snap",
+            "// Vitest Snapshot v1\n",
+        );
+    let ran = Command::new("bun")
+        .args(["run", "lint"])
+        .current_dir(&more.project)
+        .status();
+    assert!(ran.expect("bun runs").success());
 }
 
 /// Scenario: typescript-workspace: Fresh project passes

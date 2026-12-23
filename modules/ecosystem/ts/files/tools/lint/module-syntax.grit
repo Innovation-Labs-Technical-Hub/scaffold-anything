@@ -24,6 +24,10 @@ or {
   TsImportEqualsDeclaration() as $found where {
     $why = "Use an import statement, which the boundary check reads."
   },
+  or { JsReferenceIdentifier() as $found, JsName() as $found } where {
+    $found <: r".*\\u.*",
+    $why = "Write the letters of a name themselves."
+  },
   JsImportAssertion() as $found where {
     $why = "A module imports code only."
   }

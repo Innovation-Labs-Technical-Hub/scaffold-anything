@@ -31,15 +31,16 @@ An independent attempt to break a generated project showed what follows from
 that:
 
 - **A rule about imports also covers what hands things on.** The contract and
-  the kernel may import next to nothing, and code outside `apps/`, `services/`
+  the kernel import next to nothing and follow the lint rules of modules, and code outside `apps/`, `services/`
   and `libs/` may not be imported. Otherwise one line in them opens every border.
-- **What a check does not read is refused**, not ignored: other file types,
-  generated names, settings of its own below the root.
+- **Code that a check does not read is refused**, not ignored: other file
+  types, generated names, settings below the root, aliases for paths. Documents,
+  snapshots and tests are free.
 - **The database library checks at run time**, because types and lint cannot.
   It takes only expressions it made itself, frozen, and copies every value. It
   takes only the table objects the service lists in `src/schema.ts`, so
   declaring the table of another module again leads nowhere. The cost: a column
-  has no computed default (`$defaultFn`), and an expression no `mapWith`.
+  has no computed default (`$defaultFn`).
 
 Every back-end or mobile module declares a `boundaries` check in its manifest;
 a module without one is not accepted. The CI matrix runs it on every

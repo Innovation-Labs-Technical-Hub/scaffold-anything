@@ -138,7 +138,10 @@ module.exports = {
       comment: 'Features of an app meet in its pages. A feature uses itself, and what all of them share.',
       severity: 'error',
       from: { path: '^apps/([^/]+)/src/features/([^/]+)/' },
-      to: { path: '^apps/', pathNot: ['^apps/$1/src/features/$2/', '^apps/$1/src/(components|lib)/'] },
+      to: {
+        path: '^apps/',
+        pathNot: ['^apps/$1/src/features/$2/', '^apps/$1/src/((components|lib)/|testing[.]ts$)'],
+      },
     },
     {
       name: 'feature-public-entry',

@@ -33,6 +33,8 @@ declaring the table of another module again leads nowhere.
 argument. It uses no `fetch`, `process`, `Bun`, `console` or global object, no
 dynamic import, no `eval`, and imports only what `.dependency-cruiser.cjs`
 lists. To the database it says only what `@repo/database` has a function for.
+The same holds for the contract and the kernel, because a module can use
+whatever they hand on.
 
 **Why.** What a module takes for itself cannot be replaced in a test, does not
 show in a review, and leads around the borders above.

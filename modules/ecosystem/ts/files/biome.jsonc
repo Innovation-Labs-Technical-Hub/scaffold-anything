@@ -36,10 +36,16 @@
     }
   },
   "plugins": [
-    // What no rule of Biome covers. Tests of a module are not part of it.
+    // What no rule of Biome covers. Tests of a module are not part of it. The
+    // contract and the kernel are: a module may use whatever they hand on.
     {
       "path": "./tools/lint/module-syntax.grit",
-      "includes": ["services/*/modules/*/**", "!**/*.test.ts"]
+      "includes": [
+        "services/*/modules/*/**",
+        "services/*/contract/**",
+        "libs/core/ts/kernel/**",
+        "!**/*.test.ts"
+      ]
     },
     { "path": "./tools/lint/app-syntax.grit", "includes": ["apps/*/src/**"] }
   ],
@@ -47,7 +53,12 @@
     {
       // A module gets what it needs from outside as an argument. Whatever it
       // reaches for itself cannot be replaced in a test or seen in a review.
-      "includes": ["services/*/modules/*/**", "!**/*.test.ts"],
+      "includes": [
+        "services/*/modules/*/**",
+        "services/*/contract/**",
+        "libs/core/ts/kernel/**",
+        "!**/*.test.ts"
+      ],
       "linter": {
         "rules": {
           "security": { "noGlobalEval": "error" },

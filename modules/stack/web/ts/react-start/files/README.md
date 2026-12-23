@@ -88,6 +88,7 @@ Remove the sample of the service first: its README says how.
    and `_signed-in.tsx`.
 4. Remove the sentences about projects and tasks in `src/lib/explain.ts`.
 5. In `e2e/sign-in.e2e.ts`, remove the steps with projects and tasks, and put
-   the heading of your page in place of `Your projects`.
+   the heading of your page in place of `Your projects`. The test about buttons
+   that wait keeps `Sign out` alone.
 6. Run `bun run build`, which writes the list of routes again, and then
    `bun run check` at the root. Its lint names what nobody uses any more.

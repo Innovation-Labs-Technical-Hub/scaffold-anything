@@ -90,6 +90,12 @@ test('the service checks the name of an account, and tells nothing about the add
     }
     expect((await visit('POST', '/api/auth/update-user', { name })).status).toBe(400);
   }
+  for (const address of [email, `${randomUUID()}@example.com`]) {
+    const account = { name: 'Ann', image: 'a\0b', email: address, password: PASSWORD };
+    expect((await browser()('POST', '/api/auth/sign-up/email', account)).status).toBe(400);
+  }
+  await visit('POST', '/api/auth/update-user', { name: `${' '.repeat(200)}Bob ` });
+  expect((await visit('GET', '/api/auth/get-session')).body.user.name).toBe('Bob');
 });
 
 test('without a session there is no data', async () => {

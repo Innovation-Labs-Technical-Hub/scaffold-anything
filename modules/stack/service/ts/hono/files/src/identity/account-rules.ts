@@ -14,14 +14,27 @@ export async function forgetResetLinks(connection: Connection, userId: string) {
   await connection.delete(verification).where(links);
 }
 
+/** PostgreSQL cannot hold one in a text. */
+function hasZeroByte(body: unknown): boolean {
+  let isFound = false;
+  JSON.stringify(body, (key, value) => {
+    isFound ||= key.includes('\0') || (typeof value === 'string' && value.includes('\0'));
+    return value;
+  });
+  return isFound;
+}
+
 export const accountHooks = (connection: Connection) => ({
   before: createAuthMiddleware(async (ctx) => {
+    // Both are checked before it is known whether the address has an account,
+    // so that the answer does not tell.
+    if (hasZeroByte(ctx.body))
+      throw new APIError('BAD_REQUEST', { code: 'NOT_VALID', message: 'Not a text' });
     const isNewName = ctx.path === '/update-user' && ctx.body?.name !== undefined;
-    // Checked before it is known whether the address has an account, so that
-    // the answer does not tell.
     if (ctx.path === '/sign-up/email' || isNewName) {
-      const { success } = NewAccount.shape.name.safeParse(ctx.body?.name);
+      const { success, data: name } = NewAccount.shape.name.safeParse(ctx.body?.name);
       if (!success) throw new APIError('BAD_REQUEST', { code: 'NAME_NOT_VALID', message: 'Not a name' });
+      return { context: { ...ctx, body: { ...ctx.body, name } } };
     }
     if (ctx.path === '/change-password') {
       return { context: { ...ctx, body: { ...ctx.body, revokeOtherSessions: true } } };
