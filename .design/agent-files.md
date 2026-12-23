@@ -46,7 +46,7 @@ check.
 
 `sync` writes missing or differing copies, removes generated files whose
 source is gone, creates a missing `CLAUDE.md`, and refuses to write anything
-while a source skill is invalid.
+while a source skill is invalid or a link stands where it would write.
 
 ## OpenSpec skills
 

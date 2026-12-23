@@ -15,6 +15,12 @@ pub enum Finding {
     ClaudeMdMissing,
     /// `CLAUDE.md` holds something other than the import of `AGENTS.md`.
     ClaudeMdNotAnImport,
+    /// A link stands where the sync writes. Writing would change what the link
+    /// leads to.
+    Link {
+        /// The link, relative to the root.
+        path: PathBuf,
+    },
     /// A skill in the source is not valid.
     InvalidSkill {
         /// The skill directory, relative to the root.
@@ -63,6 +69,11 @@ impl fmt::Display for Finding {
                 f,
                 "CLAUDE.md must contain only `@AGENTS.md`: move its content into AGENTS.md"
             ),
+            Self::Link { path } => write!(
+                f,
+                "{} is a symbolic link, and the sync writes only plain files: remove the link, then run the sync",
+                path.display()
+            ),
             Self::InvalidSkill { dir, reason } => {
                 write!(f, "{}: {reason}", dir.display())
             }
@@ -76,7 +87,7 @@ impl fmt::Display for Finding {
             ),
             Self::GeneratedStale { path } => write!(
                 f,
-                "{} has no source file: run the sync to remove it",
+                "{} has no source file: move it to .agents/skills to keep it; the sync removes it",
                 path.display()
             ),
             Self::SkillWithoutSource { dir } => write!(

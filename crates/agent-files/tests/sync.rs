@@ -203,3 +203,40 @@ fn agents_md_must_exist_and_stay_within_what_agents_read() {
         vec![Finding::AgentsMdTooLarge { bytes: 40 * 1024 }]
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn a_link_where_the_sync_writes_is_reported_and_not_followed() {
+    use std::os::unix::fs::symlink;
+    let outside = tempfile::tempdir().expect("temporary directory");
+    put(outside.path(), "skills/review/SKILL.md", "a person's own\n");
+    put(outside.path(), "review/SKILL.md", "a person's own\n");
+    for (link, leads_to) in [
+        ("CLAUDE.md", "nowhere"),
+        (".claude", "."),
+        (".claude/skills", "skills"),
+        (".claude/skills/review", "review"),
+        (".claude/skills/review/SKILL.md", "review/SKILL.md"),
+    ] {
+        let dir = project();
+        skill(dir.path(), "review", "Reviews a change");
+        let place = dir.path().join(link);
+        fs::create_dir_all(place.parent().expect("has a parent")).expect("create directories");
+        if link == "CLAUDE.md" {
+            fs::remove_file(&place).expect("removed");
+        }
+        symlink(outside.path().join(leads_to), &place).expect("linked");
+
+        let expected = Finding::Link {
+            path: PathBuf::from(link),
+        };
+        assert_eq!(check(dir.path()).expect("check runs"), vec![expected]);
+        assert!(matches!(sync(dir.path()), Err(Error::InvalidSource { .. })));
+        assert!(place.is_symlink());
+        assert!(!outside.path().join("nowhere").exists());
+        for own in ["skills/review/SKILL.md", "review/SKILL.md"] {
+            let text = fs::read_to_string(outside.path().join(own)).expect("kept");
+            assert_eq!(text, "a person's own\n");
+        }
+    }
+}

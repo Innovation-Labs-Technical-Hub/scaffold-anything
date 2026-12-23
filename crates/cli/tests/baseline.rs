@@ -238,6 +238,14 @@ const RULES: &[Broken] = &[
         ".agents/skills/agent-files",
     ),
     ("a skill holds no link", link, ".agents/skills/agent-files"),
+    (
+        "a copy is no link",
+        |r| {
+            remove(r, COPY);
+            link_to(r, "README.md", COPY);
+        },
+        COPY,
+    ),
     ("every skill has a copy", |r| remove(r, COPY), COPY),
     ("a copy equals its source", |r| write(r, COPY, "mine"), COPY),
     (
@@ -268,12 +276,48 @@ fn both(root: &Path, skill: &str, text: &str) {
 }
 
 fn link(root: &Path) {
+    link_to(root, "README.md", ".agents/skills/agent-files/linked.md");
+}
+
+fn link_to(root: &Path, from: &str, to: &str) {
     #[cfg(unix)]
-    std::os::unix::fs::symlink(
-        root.join("README.md"),
-        root.join(".agents/skills/agent-files/linked.md"),
-    )
-    .expect("linked");
+    std::os::unix::fs::symlink(root.join(from), root.join(to)).expect("linked");
+}
+
+/// Scenario: generated-baseline: Link among the copies
+#[test]
+#[cfg(unix)]
+fn the_sync_does_not_write_or_remove_through_a_link() {
+    let copies = [
+        "CLAUDE.md",
+        ".claude",
+        ".claude/skills",
+        ".claude/skills/agent-files",
+        COPY,
+    ];
+    for copy in copies {
+        let space = project();
+        let root = space.path().join("demo");
+        // What was there is now somewhere else, with a file more.
+        let outside = space.path().join("outside");
+        fs::rename(root.join(copy), &outside).expect("moved");
+        if outside.is_dir() {
+            write(&outside, "mine.md", "mine\n");
+        } else {
+            write(space.path(), "outside", "mine\n");
+        }
+        std::os::unix::fs::symlink(&outside, root.join(copy)).expect("linked");
+        let before = support::picture(space.path());
+        for command in ["sync", "check"] {
+            let ran = node(&root, &["tools/agent-files.mjs", command]);
+            assert_eq!(ran.code, Some(1), "{copy}: {ran:?}");
+            assert!(
+                ran.stderr.contains(&format!("{copy}: is a link")),
+                "{ran:?}"
+            );
+            support::assert_same(&support::picture(space.path()), &before);
+        }
+    }
 }
 
 /// Scenario: generated-baseline: Every rule can fail

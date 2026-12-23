@@ -33,10 +33,17 @@ pub struct SyncReport {
 pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
     let mut findings = Vec::new();
     findings.extend(instructions::check_agents_md(root)?);
+    let (skills, invalid) = discover_skills(root)?;
+    let links = links(root, &skills)?;
+    if !links.is_empty() {
+        // What is behind a link says nothing about the copy.
+        findings.extend(invalid);
+        findings.extend(links);
+        return Ok(findings);
+    }
     findings.extend(instructions::claude_md_finding(
         &instructions::read_claude_md(root)?,
     ));
-    let (skills, invalid) = discover_skills(root)?;
     let invalid_names = invalid_skill_names(&invalid);
     findings.extend(invalid);
     for change in compare(root, &skills, &invalid_names)? {
@@ -54,10 +61,11 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
 ///
 /// # Errors
 ///
-/// Refuses to write anything when a skill source is invalid, and fails when a
-/// file cannot be read or written.
+/// Refuses to write anything when a skill source is invalid or a symbolic link
+/// stands where it writes, and fails when a file cannot be read or written.
 pub fn sync(root: &Path) -> Result<SyncReport, Error> {
-    let (skills, invalid) = discover_skills(root)?;
+    let (skills, mut invalid) = discover_skills(root)?;
+    invalid.extend(links(root, &skills)?);
     if !invalid.is_empty() {
         return Err(Error::InvalidSource { findings: invalid });
     }
@@ -91,6 +99,31 @@ pub fn sync(root: &Path) -> Result<SyncReport, Error> {
         }
     }
     Ok(report)
+}
+
+/// Every link on the way to a file the sync writes or removes.
+fn links(root: &Path, skills: &[Skill]) -> Result<Vec<Finding>, Error> {
+    let copy = Path::new(CLAUDE_SKILLS_DIR);
+    let mut paths = vec![PathBuf::from(CLAUDE_MD)];
+    // The outermost first: what is below a link is not looked at.
+    let above: Vec<&Path> = copy.ancestors().filter(|p| *p != Path::new("")).collect();
+    paths.extend(above.iter().rev().map(|path| path.to_path_buf()));
+    let is_link = |path: &Path| root.join(path).is_symlink();
+    if let Some(link) = above.iter().rev().find(|path| is_link(path)) {
+        paths.retain(|path| !path.starts_with(link) || path == link);
+    } else {
+        for skill in skills {
+            let directory = copy.join(&skill.name);
+            if !is_link(&directory) {
+                let files = list_files(root, &directory)?;
+                paths.extend(files.into_iter().map(|file| directory.join(file)));
+            }
+            paths.push(directory);
+        }
+    }
+    paths.retain(|path| is_link(path));
+    let links = paths.into_iter().map(|path| Finding::Link { path });
+    Ok(links.collect())
 }
 
 struct Change {

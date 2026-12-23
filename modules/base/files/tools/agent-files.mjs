@@ -30,6 +30,8 @@ const at = (path) => join(root, ...path.split("/"));
 const exists = (path) => existsSync(at(path));
 const read = (path) => readFileSync(at(path));
 
+const isLink = (path) => lstatSync(at(path), { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+
 /** Every file below `directory`, as paths relative to the repository. */
 function files(directory) {
   if (!exists(directory)) return [];
@@ -62,7 +64,7 @@ function field(text, key) {
 function skillProblems(name) {
   const directory = `${SOURCE}/${name}`;
   if (!lstatSync(at(directory)).isDirectory()) return [`${directory}: a skill is a directory`];
-  const links = files(directory).filter((path) => lstatSync(at(path)).isSymbolicLink());
+  const links = files(directory).filter(isLink);
   if (links.length > 0) return links.map((path) => `${path}: a skill holds plain files, not links`);
   const path = `${directory}/SKILL.md`;
   if (!exists(path)) return [`${directory}: SKILL.md is missing`];
@@ -90,12 +92,25 @@ function sourceProblems() {
   } else if (read("AGENTS.md").length > INSTRUCTIONS_MAX_BYTES) {
     problems.push("AGENTS.md: is larger than 32 KiB; move procedures into skills");
   }
-  if (exists("CLAUDE.md") && read("CLAUDE.md").toString("utf8") !== IMPORT) {
+  if (!isLink("CLAUDE.md") && exists("CLAUDE.md") && read("CLAUDE.md").toString("utf8") !== IMPORT) {
     problems.push("CLAUDE.md: must hold only `@AGENTS.md`; move its content into AGENTS.md");
   }
   const names = exists(SOURCE) ? readdirSync(at(SOURCE)) : [];
   const skills = names.filter((name) => !name.startsWith(".")).sort();
   return [...problems, ...skills.flatMap(skillProblems)];
+}
+
+/** Links where a sync writes. It would change what they lead to. */
+function links() {
+  const copies = [".claude", COPY];
+  if (!copies.some(isLink)) {
+    const names = exists(SOURCE) ? readdirSync(at(SOURCE)).sort() : [];
+    const skills = names.filter((name) => !name.startsWith(".")).map((name) => `${COPY}/${name}`);
+    copies.push(...skills, ...skills.filter((path) => !isLink(path)).flatMap(files));
+  }
+  return ["CLAUDE.md", ...copies]
+    .filter(isLink)
+    .map((path) => `${path}: is a link, and the sync writes only plain files; remove the link`);
 }
 
 /** What differs between the source and its copy. */
@@ -133,14 +148,19 @@ function fail(problems) {
 
 const command = process.argv[2];
 if (command === "check") {
-  const copies = differences().map(({ path, problem, bytes, known }) =>
-    bytes || known ? `${path}: ${problem}; ${REPAIR}` : `${path}: ${problem}; move it and sync`,
-  );
-  const problems = [...sourceProblems(), ...copies];
+  const problems = [...sourceProblems(), ...links()];
+  // What is behind a link says nothing about the copy.
+  if (links().length === 0) {
+    for (const { path, problem, bytes, known } of differences()) {
+      if (bytes) problems.push(`${path}: ${problem}; ${REPAIR}`);
+      else if (known) problems.push(`${path}: ${problem}; move it to ${SOURCE} to keep it, a sync removes it`);
+      else problems.push(`${path}: ${problem}; move it and sync`);
+    }
+  }
   if (problems.length > 0) fail(problems);
   console.log("Agent files are in step with their source.");
 } else if (command === "sync") {
-  const problems = sourceProblems();
+  const problems = [...sourceProblems(), ...links()];
   if (problems.length > 0) fail(["Nothing was written:", ...problems]);
   const left = [];
   for (const { path, bytes, known, problem } of differences()) {

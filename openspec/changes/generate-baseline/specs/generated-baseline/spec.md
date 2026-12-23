@@ -72,6 +72,11 @@ fails when the copy differs from the source. The command MUST run without the
 - **WHEN** any single rule of the agent check is broken on purpose
 - **THEN** the project's agent check fails and names the file
 
+#### Scenario: Link among the copies
+
+- **WHEN** a symbolic link stands where the sync of the agent files writes or removes a file
+- **THEN** check and sync fail and name the link, and nothing is changed behind it
+
 ### Requirement: OpenSpec initialised
 
 Every generated project SHALL contain an initialised `openspec/` directory
