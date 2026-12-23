@@ -1,6 +1,6 @@
 # 0028. The mobile app: layers in every feature, versions of its own
 
-- Status: Proposed, for the tech lead to confirm
+- Status: Accepted (tech lead)
 - Date: 2026-12-23
 
 ## Context
@@ -40,7 +40,10 @@ NativeWind 4 is made for Tailwind 3, and the web app has Tailwind 4.
 
 - The class names of Tailwind are the same in both apps, the version is not.
   Somebody who knows only Tailwind 4 meets a missing one. NativeWind 5, which is
-  made for Tailwind 4, is a release candidate; it ends this.
+  made for Tailwind 4, is a release candidate; when it is stable, the app moves to
+  it and the second version of Tailwind goes. The web app does not wait for that.
+- The second version of React goes when the renderer in React Native takes the
+  version the web app has. NativeWind has no part in that.
 - The documentation of NativeWind 4.2.7 names Expo SDK 57 as the newest it
   supports. With SDK 58 the types, the tests and the code for both systems are
   proven here, and an app on a device is not.

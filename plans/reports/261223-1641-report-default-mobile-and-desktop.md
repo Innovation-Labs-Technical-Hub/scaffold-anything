@@ -78,7 +78,7 @@ again. Each has a test, and the two about the window were tried in it.
 
 ## What changed in the design, and why
 
-Three decisions are **proposed** and need the confirmation of the tech lead.
+The tech lead has accepted the three decisions.
 
 - **0027, sign-in outside the browser.** The apps talk to the address of the web
   app, so the service gets no public address. The server plug-in of Better Auth
@@ -86,12 +86,15 @@ Three decisions are **proposed** and need the confirmation of the tech lead.
 - **0028, mobile app.** Four layers in each feature, as the owner asked. React and
   Tailwind have a second version for this app: React Native needs exactly React
   19.3.0, and NativeWind 4 needs Tailwind 3.
+  The catalog says when each goes: Tailwind when NativeWind 5 is stable, React when
+  React Native takes the version of the web app.
 - **0029, desktop app.** It is the web app, built a second time as pages that need
   no server. A shared package would have taken the screens out of the web app. The
   web app reads the chosen colors once more at its start; that is its only change
   for this.
 - **Held back.** An option can be in the catalog and in the tests without being
-  offered. It is offered when `platforms.yml` has passed.
+  offered. It is offered when `platforms.yml` has passed. Until then somebody starts
+  that workflow by hand; it gets its nightly schedule when the options open.
 - **No `libs/core/go/` and no `go.work` yet**, because there is one Go module and
   nothing to share.
 - **A change is always JSON**, also an empty one, and a session begins only with
@@ -100,11 +103,16 @@ Three decisions are **proposed** and need the confirmation of the tech lead.
 
 ## What the checks said
 
-The code is commit `0e4a94c`; only this report comes after it. On exactly that code
+The code of the apps is commit `0e4a94c`. On exactly that code
 every step of `cargo xtask check` passed: hygiene, fmt, clippy, test, deny, spec,
 scenarios, boundaries, catalog, matrix, golden, agents check and combinations. The
 steps ran one by one, with `test` and `combinations` side by side. The last step
 creates and checks the tested projects, 80 tests in all.
+
+A later commit accepts the decisions, starts `platforms.yml` by hand only, and
+writes the end of the second versions into the catalog. For it, the steps it touches
+ran again: hygiene, fmt, spec, scenarios, catalog, matrix, golden, agents check and
+test. No generated file changed, so the combinations were not run again.
 
 An earlier run failed in one of those tests, because golangci-lint refuses to run
 twice at once on one machine. The lint of the shell now waits for the other run.
@@ -153,10 +161,25 @@ Some documentation pages of Expo ask an agent to run a command of theirs and to 
 feedback, and those of Maestro to send the goal of the user to an address of theirs.
 Neither was done.
 
-## Questions
+## Development database
 
-1. Are the decisions 0027, 0028 and 0029 confirmed?
-2. May the branch be pushed, so that `platforms.yml` can run? Its macOS and Windows
-   jobs are the only way to close the open criteria.
-3. The second version of React and Tailwind stays until NativeWind 5 is stable. Is
-   that acceptable, or should the web app wait with its versions?
+Three things of another piece of work were in the development database of this task:
+the database `accounts`, the role `accounts` and the table `public.schema_migrations`.
+Nothing here had made them. The tables of the database had no rows, and the table
+held only the number of a migration. Exactly these three were removed, and a query
+afterwards found none of them. No test of this work was affected.
+
+The database, the forwarder on port 5432, Mailpit and the servers of the apps are
+stopped.
+
+## Answered
+
+1. Decisions 0027, 0028 and 0029 are accepted as written.
+2. The second versions for the mobile app stay for now, and the web app does not
+   wait.
+
+## Open
+
+The owner decides whether the branch is merged into `main`, with both options still
+held back. GitHub starts a workflow by hand only when it is on the default branch,
+so `platforms.yml` can run only after that.

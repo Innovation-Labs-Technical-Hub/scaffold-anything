@@ -53,7 +53,8 @@ itself and checks that it ends again, so nothing may run on ports 3000 and
 3001. CI runs both.
 
 The mobile and the desktop app are proven on their systems by
-`.github/workflows/platforms.yml`, every night and when somebody starts it.
+`.github/workflows/platforms.yml`, which somebody starts by hand until the two are
+offered, and which then runs every night.
 
 Some tests run only on Linux: those in a pseudo-terminal, and those that fill a
 small file system of their own.

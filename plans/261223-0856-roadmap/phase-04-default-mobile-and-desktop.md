@@ -1,7 +1,8 @@
 # Phase 04: Default mobile and desktop
 
 Depends on: phase 02. Status: built, and held back until
-`.github/workflows/platforms.yml` has passed.
+`.github/workflows/platforms.yml` has passed. Decisions 0027, 0028 and 0029 are
+accepted. The workflow is started by hand on `main` until the options are offered.
 
 ## Context
 

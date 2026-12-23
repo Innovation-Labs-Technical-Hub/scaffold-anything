@@ -4,13 +4,12 @@
 # workflows of that project do; a test compares the commands.
 #
 # An option that is held back in catalog/options.toml is offered after its jobs here
-# have passed.
+# have passed. Until then somebody starts this by hand; the change that offers the
+# options also adds a schedule for every night.
 name: platforms
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "17 2 * * *"
 
 permissions:
   contents: read

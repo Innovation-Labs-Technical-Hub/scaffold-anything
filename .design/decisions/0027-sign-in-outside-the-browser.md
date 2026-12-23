@@ -1,6 +1,6 @@
 # 0027. Apps outside the browser use the session of the web app
 
-- Status: Proposed, for the tech lead to confirm
+- Status: Accepted (tech lead)
 - Date: 2026-12-23
 
 ## Context

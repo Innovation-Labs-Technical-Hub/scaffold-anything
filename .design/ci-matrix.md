@@ -91,13 +91,15 @@ default project, follows its README with real containers, and uses it in a
 browser, first in development (`cargo xtask browser <project>`) and then from
 the built images (`cargo xtask images <project>`).
 
-`.github/workflows/platforms.yml` is tier 5. Every night it creates the
-combination with every app and uses it where `cargo xtask check` does not run:
-the mobile app on an emulator of Android with a flow of Maestro, its build for
-iOS, and the desktop app made and opened on Linux, macOS and Windows. The project
-has a workflow for each app that does the same, and a test here compares the
+`.github/workflows/platforms.yml` is tier 5. Somebody starts it by hand as long as
+the options it proves are held back, because nobody would watch it fail at night.
+It creates the combination with every app and uses it where `cargo xtask check` does
+not run: the mobile app on an emulator of Android with a flow of Maestro, its build
+for iOS, and the desktop app made and opened on Linux, macOS and Windows. The
+project has a workflow for each app that does the same, and a test here compares the
 commands of the two. An option is `held_back` until these jobs have passed, and a
-person then takes that line out of `catalog/options.toml`.
+person then takes that line out of `catalog/options.toml` and gives the workflow its
+schedule for every night.
 
 Selecting affected combinations and the images of other combinations arrive when
 the matrix is too large to run whole (tier 3) and with the release phase (4).

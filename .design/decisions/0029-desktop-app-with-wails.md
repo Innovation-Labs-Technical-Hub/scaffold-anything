@@ -1,6 +1,6 @@
 # 0029. The desktop app shows the web app, built a second time
 
-- Status: Proposed, for the tech lead to confirm
+- Status: Accepted (tech lead)
 - Date: 2026-12-23
 
 ## Context

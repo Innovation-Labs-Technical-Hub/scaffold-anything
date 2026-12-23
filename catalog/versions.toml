@@ -353,14 +353,14 @@ id = "npm:react"
 version = "19.3.0"
 license = "MIT"
 only_for = "stack.mobile.ts.expo"
-reason = "React Native brings a renderer that takes exactly this version."
+reason = "React Native brings a renderer that takes exactly this version. Remove this pin when that is the version of the web app."
 
 [[version]]
 id = "npm:react-dom"
 version = "19.3.0"
 license = "MIT"
 only_for = "stack.mobile.ts.expo"
-reason = "It has to be the version of React, and Expo Router uses a package that asks for it."
+reason = "It has to be the version of React, and Expo Router uses a package that asks for it. Remove this pin together with the one of React."
 
 [[version]]
 id = "npm:react-native"
@@ -397,7 +397,7 @@ id = "npm:tailwindcss"
 version = "3.4.19"
 license = "MIT"
 only_for = "stack.mobile.ts.expo"
-reason = "NativeWind 4 is made for Tailwind 3."
+reason = "NativeWind 4 is made for Tailwind 3. When NativeWind 5 is stable, move to it and remove this pin."
 
 [[version]]
 id = "npm:test-renderer"
