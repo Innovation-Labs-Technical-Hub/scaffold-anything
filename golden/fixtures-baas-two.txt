@@ -77,8 +77,6 @@
     # Order Desk
 
     A project.
-
-    ## Parts
 ==> compose.yaml (base)
     name: order-desk
 

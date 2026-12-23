@@ -22,7 +22,7 @@ fragments; mergers combine them by structure. Evidence:
 | --- | --- | --- | --- |
 | `json` | `package.json` | `serde_json` with `preserve_order` | No comments in the format |
 | `toml` | `Cargo.toml`, `pyproject.toml`, `mise.toml` | `toml_edit` | Comments kept; table positions offset per layer; arrays re-formatted only when appended |
-| `markdown-sections` | `AGENTS.md`, `README.md` | own, line based, fence aware | Level-two sections merge by heading; lists that meet stay one tight list |
+| `markdown-sections` | `AGENTS.md`, `README.md` | own, line based, fence aware | Level-two sections merge by heading; lists that meet stay one tight list, tables with the same columns become one table; a heading without text only gives a later section its place |
 | `lines` | `.gitignore`, `.dockerignore` | own | Blocks keyed by their comment; each line once |
 | `compose-include` | root `compose.yaml` | own, line based | Reads and writes only a name and the `include:` list; anything else is an error |
 

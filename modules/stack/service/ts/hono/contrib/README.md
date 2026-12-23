@@ -1,5 +1,12 @@
 ## Set up
 
+```sh
+node services/sample-service/scripts/local-settings.mjs
+```
+
+The last command writes the settings for development, with a secret of their
+own, into a file that Git ignores.
+
 The services need PostgreSQL and a mail server. For development both run in
 containers, reachable from this machine only:
 

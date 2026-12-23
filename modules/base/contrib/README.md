@@ -5,7 +5,7 @@ its rules, design, specs and instructions for coding agents.
 
 ## Set up
 
-With [mise](https://mise.jdx.dev), which installs the pinned Node.js:
+With [mise](https://mise.jdx.dev), which installs the pinned tools:
 
 ```sh
 mise trust
@@ -13,20 +13,23 @@ mise install
 mise run setup
 ```
 
-Without it, install the Node.js version named in `mise.toml`, then:
+Without mise, install the tools `mise.toml` names under `[tools]`, in the
+same versions, and run:
 
 ```sh
 npm ci --prefix tools --ignore-scripts
 ```
 
+## Develop
+
 ## Check
 
 ```sh
 mise run check                  # every check
-npm --prefix tools run check    # the same, without mise
 ```
 
-It fails when the agent files are out of step with their source, or a spec is
+Without mise, `npm --prefix tools run check` checks the documents for agents
+and the specs. It fails when the agent files are out of step with their source, or a spec is
 not valid.
 
 ## Where things are

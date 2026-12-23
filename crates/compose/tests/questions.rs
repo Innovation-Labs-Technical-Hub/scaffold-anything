@@ -75,15 +75,20 @@ fn parts(sources: &[SourceFile]) -> (Catalog, Library) {
 fn without_a_platform() -> (Catalog, Library) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut sources = scaffold_sources::read(&root).expect("sources are readable");
+    sources.retain(|file| !file.path.starts_with("catalog/locks/"));
     edit(&mut sources, "catalog/options.toml", |text| {
         let platforms = "[[option]]\nquestion = \"platforms\"";
         text[..text.find(platforms).expect("it is offered")].to_owned()
     });
     edit(&mut sources, "catalog/matrix.toml", |text| {
-        // What answers a question about a service has no place without one.
+        // A combination that chooses a platform, or answers a question about
+        // one, has no place without it.
+        let has_a_platform = |combination: &&str| {
+            combination.contains("\nservice.") || combination.contains("\nplatforms = [\"")
+        };
         let combinations: Vec<&str> = text
             .split_inclusive("\n\n")
-            .filter(|combination| !combination.contains("\nservice."))
+            .filter(|combination| !has_a_platform(combination))
             .collect();
         combinations.concat().replace("platforms = []\n", "")
     });

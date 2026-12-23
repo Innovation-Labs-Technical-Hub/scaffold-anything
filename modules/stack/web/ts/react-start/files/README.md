@@ -1,0 +1,61 @@
+# web
+
+The web app of Scaffold Sample: React with TanStack Start, Tailwind and the
+components of Astryx. The server makes the first page, and the browser goes on
+from there.
+
+## Run
+
+The app needs the API. `mise run dev`, or `bun run dev`, at the root of the
+repository starts both. Here:
+
+| Command | Does |
+| --- | --- |
+| `bun run dev` | Starts only the app at http://localhost:3000 |
+| `bun run test` | The tests of components and functions |
+| `bun run e2e` | Signs up, works and signs in with a real browser. Needs the containers of `docker compose up` and, once, `bun run e2e:install`, which downloads the browser |
+| `bun run stories` | Shows the components one by one at http://localhost:6006 |
+| `bun run build`, `bun run start` | Builds the app, and serves what was built |
+
+## Where things are
+
+| Path | Holds |
+| --- | --- |
+| `src/routes/` | The pages. The name of a file is the address of its page; `_signed-in/` needs a session and is not part of the address |
+| `src/features/<name>/` | What belongs to one subject: its queries, components and tests. `index.ts` says what the pages may use |
+| `src/components/`, `src/lib/` | What several features share |
+| `src/server.ts`, `src/lib/forward.ts` | Answers every request, and passes those for `/api/` on to the service, so that the browser talks to one origin only |
+| `src/serve.ts` | The process that serves the built app |
+| `src/styles/app.css` | The order of the styles, and the theme |
+| `e2e/` | Tests in a browser |
+
+## How sign-in works
+
+The service keeps the accounts and sessions. This app shows the forms, passes
+the requests on, and asks `/api/auth/get-session` who is signed in. The session
+is a cookie that no script can read. Pages below `src/routes/_signed-in/` lead
+to the sign-in without one; what a user may see is decided by the service, with
+every request.
+
+## Settings
+
+| Name | Is |
+| --- | --- |
+| `API_ORIGIN` | Where the server of this app reaches the service. Without it, `http://127.0.0.1:3001` |
+| `HOST`, `PORT` | Where the built app listens. Without them, `127.0.0.1` and 3000 |
+| `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client |
+
+The service gets the address of the client in `x-client-address`. Set its
+`CLIENT_IP_HEADER` to that name where only this app can reach it, so that it
+counts sign-in attempts by client.
+
+## Remove the sample
+
+1. Delete `src/features/projects/`, `src/features/tasks/` and
+   `src/routes/_signed-in/projects.*`.
+2. Lead somewhere else: `/projects` is in `src/routes/index.tsx`,
+   `sign-in.tsx` and `_signed-in.tsx`.
+3. Remove their sentences in `src/lib/explain.ts`, and their steps in
+   `e2e/sign-in.e2e.ts`.
+4. Run `bun run build`, which writes the list of routes again, and then
+   `bun run check` at the root.

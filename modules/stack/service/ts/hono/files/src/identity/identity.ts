@@ -1,6 +1,6 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import type { Connection, Scope } from '@repo/database/service';
-import { product } from '@repo/sample-service-contract';
+import { PASSWORD_LENGTH, product } from '@repo/sample-service-contract';
 import { betterAuth } from 'better-auth';
 import type { Log } from '../log.ts';
 import { aboutError } from '../log.ts';
@@ -45,7 +45,8 @@ export function createIdentity(needs: IdentityNeeds): Identity {
     database: drizzleAdapter(connection, { provider: 'pg', schema: tables, transaction: true }),
     emailAndPassword: {
       enabled: true,
-      minPasswordLength: 12,
+      minPasswordLength: PASSWORD_LENGTH.min,
+      maxPasswordLength: PASSWORD_LENGTH.max,
       // Without this, anybody can sign up with the address of somebody else,
       // and the answer tells who has an account.
       requireEmailVerification: true,
@@ -81,7 +82,9 @@ export function createIdentity(needs: IdentityNeeds): Identity {
   return {
     handle: (request) => auth.handler(request),
     async actorOf(headers) {
-      const session = await auth.api.getSession({ headers });
+      // Only the answer of `/api/auth/get-session` can carry a new cookie, so only
+      // that route extends a session.
+      const session = await auth.api.getSession({ headers, query: { disableRefresh: true } });
       if (!session) return undefined;
       return { userId: session.user.id, scope: await scopeOf(connection, session) };
     },

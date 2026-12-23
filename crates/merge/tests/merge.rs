@@ -125,6 +125,39 @@ fn a_heading_inside_a_code_block_is_not_a_section() {
     );
 }
 
+/// Scenario: composition: Tables that meet
+#[test]
+fn tables_with_the_same_columns_become_one_and_others_stay_apart() {
+    let table = "## Where\n\n| Path | Holds |\n| --- | --- |\n| `a/` | One |\n";
+    let same = "## Where\n\n| Path | Holds |\n| --- | --- |\n| `b/` | Two |\n\nMore.\n";
+    let merged = merge(Format::MarkdownSections, &two(table, same)).expect("valid");
+    assert_eq!(merged, format!("{table}| `b/` | Two |\n\nMore.\n"));
+
+    let other = "| Address | Is |\n| --- | --- |\n| `c` | Three |\n";
+    let given = format!("## Where\n\n{other}");
+    let merged = merge(Format::MarkdownSections, &two(table, &given)).expect("valid");
+    assert_eq!(merged, format!("{table}\n{other}"));
+}
+
+/// Scenario: composition: Place for a section
+#[test]
+fn a_heading_without_text_gives_a_later_section_its_place() {
+    let base = "# Title\n\n## Develop\n\n## License\n\nMIT.\n";
+    let merged = merge(Format::MarkdownSections, &two(base, "## Develop\n\nRun.\n"));
+    assert_eq!(
+        merged.expect("valid"),
+        "# Title\n\n## Develop\n\nRun.\n\n## License\n\nMIT.\n"
+    );
+    let merged = merge(
+        Format::MarkdownSections,
+        &two(base, "## License\n\nMore.\n"),
+    );
+    assert_eq!(
+        merged.expect("valid"),
+        "# Title\n\n## License\n\nMIT.\n\nMore.\n"
+    );
+}
+
 #[test]
 fn text_that_would_be_lost_is_refused() {
     let later = two("# Title\n", "Lost introduction.\n\n## Run\n");

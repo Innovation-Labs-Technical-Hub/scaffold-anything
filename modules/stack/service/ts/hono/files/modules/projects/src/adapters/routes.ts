@@ -16,6 +16,16 @@ const list = createRoute({
   responses: { 200: json('Your newest projects', ProjectList) },
 });
 
+const read = createRoute({
+  method: 'get',
+  path: '/api/projects/{id}',
+  request: { params: z.object({ id: z.uuid() }) },
+  responses: {
+    200: json('The project', Project),
+    ...refusals({ 404: 'You have no such project' }),
+  },
+});
+
 const start = createRoute({
   method: 'post',
   path: '/api/projects',
@@ -52,6 +62,10 @@ export function addProjectRoutes<E extends Env>(
     const { projects, userId } = open(c);
     const { items, more } = await projects.list(userId);
     return c.json({ items: items.map(view), more }, 200);
+  });
+  app.openapi(read, async (c) => {
+    const { projects, userId } = open(c);
+    return c.json(view(await projects.read(userId, c.req.valid('param').id)), 200);
   });
   app.openapi(start, async (c) => {
     const { projects, userId } = open(c);

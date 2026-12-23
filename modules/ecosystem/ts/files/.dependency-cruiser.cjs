@@ -15,7 +15,8 @@ module.exports = {
       comment: 'Two files that need each other are one file, or a third one is missing.',
       severity: 'error',
       from: {},
-      to: { circular: true },
+      // What a tool writes may name the types of the file that uses it.
+      to: { circular: true, viaOnly: { pathNot: '[.]gen[.]ts$' } },
     },
     {
       name: 'only-what-exists',
@@ -108,6 +109,27 @@ module.exports = {
       severity: 'error',
       from: { path: '^apps/' },
       to: { path: ['^services/(?![^/]+/contract/)', '^libs/core/ts/database/'] },
+    },
+    {
+      name: 'features-stay-apart',
+      comment: 'Features of an app meet in its pages. None knows another one, or a page.',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/src/features/([^/]+)/' },
+      to: { path: '^apps/$1/src/(features|routes)/', pathNot: '^apps/$1/src/features/$2/' },
+    },
+    {
+      name: 'feature-public-entry',
+      comment: 'A page uses a feature through its index.ts. Anything else in it may change on any day.',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/', pathNot: '^apps/[^/]+/src/features/' },
+      to: { path: '^apps/$1/src/features/[^/]+/', pathNot: '^apps/$1/src/features/[^/]+/index[.]ts$' },
+    },
+    {
+      name: 'shared-code-knows-no-feature',
+      comment: 'What several features share cannot depend on one of them, or on a page.',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/src/(components|lib)/' },
+      to: { path: '^apps/$1/src/(features|routes)/' },
     },
     {
       name: 'services-stay-apart',

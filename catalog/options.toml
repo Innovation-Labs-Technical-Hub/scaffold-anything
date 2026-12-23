@@ -26,6 +26,13 @@ rank = 1
 modules = ["infra.mailpit", "infra.postgres"]
 
 [[option]]
+question = "platforms"
+value = "web"
+rank = 2
+needs = ["backend"]
+modules = []
+
+[[option]]
 question = "service.language"
 value = "ts"
 rank = 1
@@ -48,3 +55,9 @@ question = "service.tenancy"
 value = "shared-schema"
 rank = 2
 modules = ["feature.tenancy.shared-schema", "library.tenancy.shared-schema"]
+
+[[option]]
+question = "web.framework"
+value = "react-start"
+rank = 1
+modules = ["stack.web.ts.react-start"]

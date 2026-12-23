@@ -28,6 +28,8 @@ test('an archived project says so to other modules', async () => {
 test('a project of somebody else does not exist', async () => {
   const projects = createProjects({ store: memory(), clock });
   const { id } = await projects.start('ann', 'Garden');
+  expect((await projects.read('ann', id)).name).toBe('Garden');
+  await expect(projects.read('bob', id)).rejects.toThrow('project-not-found');
   expect(await projects.stateOf('bob', id)).toBeUndefined();
   await expect(projects.archive('bob', id)).rejects.toThrow('project-not-found');
 });

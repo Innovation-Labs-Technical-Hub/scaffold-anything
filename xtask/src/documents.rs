@@ -135,7 +135,8 @@ impl<'a> Project<'a> {
             ["npm", "ci", rest @ ..] => {
                 self.has(&join(option(rest, "--prefix"), "package-lock.json"))
             }
-            ["npm", "--prefix", directory, "run", script, ..] => {
+            ["npm", "--prefix", directory, "run", script, ..]
+            | ["bun", "run", "--cwd", directory, script, ..] => {
                 has_script(directory, script).is_some()
             }
             ["npm", "run", script, ..] => has_script(here, script).is_some(),
@@ -275,8 +276,13 @@ mod tests {
             ("docs/guide.md", "Text.\n"),
             ("compose.yaml", "include:\n  - infra/gone.yaml\n"),
             (
+                "apps/web/package.json",
+                "{\"scripts\": {\"e2e\": \"playwright test\"}}",
+            ),
+            (
                 "README.md",
-                "[good](docs/guide.md) [out](https://example.com) [bad](docs/gone.md)\n\
+                "`bun run --cwd apps/web e2e` `bun run --cwd apps/web gone`\n\
+                 [good](docs/guide.md) [out](https://example.com) [bad](docs/gone.md)\n\
                  `docs/gone/` `apps/<name>/` `mise run check`\n\
                  ```sh\nmise run test  # comment\nnpm ci --prefix tools\nmake all\n```\n",
             ),
@@ -285,6 +291,7 @@ mod tests {
             problems(&tree(&files)),
             [
                 "README.md: the link `docs/gone.md` leads nowhere",
+                "README.md: `bun run --cwd apps/web gone`: it is not defined in the project",
                 "README.md: `mise run test`: it is not defined in the project",
                 "README.md: `npm ci --prefix tools`: it is not defined in the project",
                 "README.md: `make all`: no check knows this command",

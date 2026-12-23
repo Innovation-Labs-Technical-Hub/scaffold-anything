@@ -138,8 +138,8 @@ fn a_wrong_answer_ends_the_run_before_anything_is_written() {
             "choose from: mit, apache-2.0, proprietary",
         ),
         (
-            "schema = 1\nplatforms = [\"web\"]\n",
-            "`platforms`: `web` is not offered",
+            "schema = 1\nplatforms = [\"mobile\"]\n",
+            "`platforms`: `mobile` is not offered",
         ),
         (
             "schema = 1\nplatform = [\"web\"]\n",

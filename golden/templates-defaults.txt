@@ -84,11 +84,12 @@
     - **Short name** in packages and paths: `order-desk`
     - **Copyright:** 2026 Acme
     - **License:** MIT License. Short and permissive: anyone may use the code if they keep the notice.
-    - **Platforms:** Back end. A service with an HTTP API.
+    - **Platforms:** Back end. A service with an HTTP API. Web. An app for the browser, with sign-in. It needs the back end.
     - **Services:** `api`
     - **Language (api):** TypeScript. Runs on Bun, and shares types and tools with the web app.
     - **Framework (api):** Hono. Small, built on web standards, and runs on Bun and on Cloudflare Workers.
     - **Tenants (api):** No tenants. Every user has their own data. The simplest start.
+    - **Web framework:** React with TanStack Start. The server makes the first page. Comes with Tailwind and the components of Astryx.
 
     ## Consequences
 
@@ -101,6 +102,7 @@
     - A library with what every part of the domain needs.
     - Data access without tenants.
     - A service on Bun with Hono, built from modules.
+    - A web app with React, TanStack Start, Tailwind and Astryx.
     - Catches the mail of the services during development.
     - PostgreSQL for development and tests.
 
@@ -133,6 +135,7 @@
     .output/
     .wrangler/
     *.tsbuildinfo
+    .storybook/storybook.lock
 ==> .principles/README.md (base)
     # Principles
 
@@ -151,6 +154,7 @@
     - [security.md](security.md): secrets, dependencies, untrusted text
     - [typescript.md](typescript.md): layers, modules and what they may use
     - [back-end.md](back-end.md): data, sessions, rights and errors of a service
+    - [web.md](web.md): what the web app may use, and who can use it
 ==> .principles/back-end.md (stack.service.ts.hono)
     = modules/stack/service/ts/hono/principles/back-end.md
 ==> .principles/engineering.md (base)
@@ -163,6 +167,8 @@
     = modules/base/principles/spec-first.md
 ==> .principles/typescript.md (ecosystem.ts)
     = modules/ecosystem/ts/principles/typescript.md
+==> .principles/web.md (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/principles/web.md
 ==> .principles/working-here.md (base)
     = modules/base/principles/working-here.md
 ==> .scaffold/answers.toml (scaffold)
@@ -263,7 +269,7 @@
 
     ## Set up
 
-    With [mise](https://mise.jdx.dev), which installs the pinned Node.js:
+    With [mise](https://mise.jdx.dev), which installs the pinned tools:
 
     ```sh
     mise trust
@@ -271,11 +277,23 @@
     mise run setup
     ```
 
-    Without it, install the Node.js version named in `mise.toml`, then:
+    Without mise, install the tools `mise.toml` names under `[tools]`, in the
+    same versions, and run:
 
     ```sh
     npm ci --prefix tools --ignore-scripts
     ```
+
+    ```sh
+    bun install
+    ```
+
+    ```sh
+    node services/api/scripts/local-settings.mjs
+    ```
+
+    The last command writes the settings for development, with a secret of their
+    own, into a file that Git ignores.
 
     The services need PostgreSQL and a mail server. For development both run in
     containers, reachable from this machine only:
@@ -287,17 +305,35 @@
     Without Docker, name your own in the settings of the service, which the setup
     wrote. The tests read the address of theirs from `TEST_DATABASE_URL`.
 
+    ## Develop
+
+    ```sh
+    mise run dev      # every app and service; they restart when a file changes
+    mise run test     # the tests
+    bun run format    # formats the code and repairs what can be repaired
+    ```
+
+    Without mise, `bun run dev` and `bun run test` do the same. Bun manages the
+    packages, and Turborepo runs the scripts of all of them and remembers what did
+    not change.
+
+    | Address | Is |
+    | --- | --- |
+    | http://localhost:3001 | The API of `services/api/` |
+    | http://localhost:8025 | Every mail the services sent. None leaves this machine |
+    | http://localhost:3000 | The web app in `apps/web/`. Create an account there, and confirm it with the mail that was caught |
+
     ## Check
 
     ```sh
     mise run check                  # every check
-    npm --prefix tools run check    # the same, without mise
     ```
 
-    It fails when the agent files are out of step with their source, or a spec is
+    Without mise, `npm --prefix tools run check` checks the documents for agents
+    and the specs. It fails when the agent files are out of step with their source, or a spec is
     not valid.
 
-    For the TypeScript code this runs, in this order:
+    For the TypeScript code it runs `bun run check`, which is, in this order:
 
     | Script | Fails when |
     | --- | --- |
@@ -306,6 +342,14 @@
     | `bun run typecheck` | TypeScript finds an error |
     | `bun run test` | a test fails |
     | `bun run build` | something cannot be built |
+
+    The tests in a real browser are not part of it, because they need the
+    containers. The first command downloads the browser, once:
+
+    ```sh
+    bun run --cwd apps/web e2e:install
+    bun run --cwd apps/web e2e
+    ```
 
     ## Where things are
 
@@ -320,44 +364,836 @@
     | `.agents/skills/` | Skills for coding agents; `.claude/skills/` is a generated copy |
     | `tools/` | The project's own checks |
     | `.scaffold/` | The answers this project was generated from. The project does not need it |
-    | Path | Holds |
-    | --- | --- |
     | `libs/core/ts/` | Libraries of the TypeScript workspace |
     | `biome.jsonc`, `tools/lint/` | Format and lint rules |
     | `.dependency-cruiser.cjs` | Which part may import which |
-    | Path | Holds |
-    | --- | --- |
     | `services/api/` | The back end. Its [README](services/api/README.md) explains the layers, the settings, and how to remove the sample modules |
+    | `apps/web/` | The web app. Its [README](apps/web/README.md) explains the layout, the sign-in, and how to remove the sample pages |
 
     ## License
 
     See [LICENSE](LICENSE). Parts made by others are listed in
     [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-    ## Develop
-
-    ```sh
-    mise run dev      # every app and service; they restart when a file changes
-    mise run test     # the tests
-    bun run format    # formats the code and repairs what can be repaired
-    ```
-
-    Bun manages the packages, and Turborepo runs the scripts of all of them and
-    remembers what did not change. Without mise, install the Bun version named in
-    `mise.toml` and use the scripts of the root `package.json`:
-
-    ```sh
-    bun install
-    bun run dev
-    bun run check
-    ```
-
-    | Address | Is |
-    | --- | --- |
-    | http://localhost:3001 | The API of `services/api/` |
-    | http://localhost:8025 | Every mail the services sent. None leaves this machine |
 ==> THIRD_PARTY_NOTICES.md (base)
-    = modules/base/THIRD_PARTY.md
+    ## OpenSpec skills
+
+    The skills `openspec` and `openspec-*` in `.agents/skills/`, and their copies
+    in `.claude/skills/`, come from OpenSpec 2.4.2,
+    https://github.com/Fission-AI/OpenSpec.
+
+    ```text
+    MIT License
+
+    Copyright (c) 2025 FISSION AI INC
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+    ```
+
+    ## The font of the web app
+
+    The built web app serves the font Figtree, https://github.com/erikdkennedy/figtree.
+    It comes with the package `@astryxdesign/theme-neutral`.
+
+    ```text
+    Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree) Figtree-Italic[wght].ttf: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+
+    This Font Software is licensed under the SIL Open Font License, Version 1.1.
+    This license is copied below, and is also available with a FAQ at:
+    http://scripts.sil.org/OFL
+
+
+    -----------------------------------------------------------
+    SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+    -----------------------------------------------------------
+
+    PREAMBLE
+    The goals of the Open Font License (OFL) are to stimulate worldwide
+    development of collaborative font projects, to support the font creation
+    efforts of academic and linguistic communities, and to provide a free and
+    open framework in which fonts may be shared and improved in partnership
+    with others.
+
+    The OFL allows the licensed fonts to be used, studied, modified and
+    redistributed freely as long as they are not sold by themselves. The
+    fonts, including any derivative works, can be bundled, embedded,
+    redistributed and/or sold with any software provided that any reserved
+    names are not used by derivative works. The fonts and derivatives,
+    however, cannot be released under any other type of license. The
+    requirement for fonts to remain under this license does not apply
+    to any document created using the fonts or their derivatives.
+
+    DEFINITIONS
+    "Font Software" refers to the set of files released by the Copyright
+    Holder(s) under this license and clearly marked as such. This may
+    include source files, build scripts and documentation.
+
+    "Reserved Font Name" refers to any names specified as such after the
+    copyright statement(s).
+
+    "Original Version" refers to the collection of Font Software components as
+    distributed by the Copyright Holder(s).
+
+    "Modified Version" refers to any derivative made by adding to, deleting,
+    or substituting -- in part or in whole -- any of the components of the
+    Original Version, by changing formats or by porting the Font Software to a
+    new environment.
+
+    "Author" refers to any designer, engineer, programmer, technical
+    writer or other person who contributed to the Font Software.
+
+    PERMISSION & CONDITIONS
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of the Font Software, to use, study, copy, merge, embed, modify,
+    redistribute, and sell modified and unmodified copies of the Font
+    Software, subject to the following conditions:
+
+    1) Neither the Font Software nor any of its individual components,
+    in Original or Modified Versions, may be sold by itself.
+
+    2) Original or Modified Versions of the Font Software may be bundled,
+    redistributed and/or sold with any software, provided that each copy
+    contains the above copyright notice and this license. These can be
+    included either as stand-alone text files, human-readable headers or
+    in the appropriate machine-readable metadata fields within text or
+    binary files as long as those fields can be easily viewed by the user.
+
+    3) No Modified Version of the Font Software may use the Reserved Font
+    Name(s) unless explicit written permission is granted by the corresponding
+    Copyright Holder. This restriction only applies to the primary font name as
+    presented to the users.
+
+    4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+    Software shall not be used to promote, endorse or advertise any
+    Modified Version, except to acknowledge the contribution(s) of the
+    Copyright Holder(s) and the Author(s) or with their explicit written
+    permission.
+
+    5) The Font Software, modified or unmodified, in part or in whole,
+    must be distributed entirely under this license, and must not be
+    distributed under any other license. The requirement for fonts to
+    remain under this license does not apply to any document created
+    using the Font Software.
+
+    TERMINATION
+    This license becomes null and void if any of the above conditions are
+    not met.
+
+    DISCLAIMER
+    THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+    OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+    COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+    INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+    DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+    OTHER DEALINGS IN THE FONT SOFTWARE.
+    ```
+==> apps/web/.storybook/main.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/.storybook/main.ts
+==> apps/web/.storybook/preview.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/.storybook/preview.tsx
+==> apps/web/.storybook/vite.config.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/.storybook/vite.config.ts
+==> apps/web/AGENTS.md (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/AGENTS.md
+==> apps/web/CLAUDE.md (stack.web.ts.react-start)
+    = modules/stack/service/ts/hono/files/CLAUDE.md
+==> apps/web/README.md (stack.web.ts.react-start)
+    # web
+
+    The web app of Order Desk: React with TanStack Start, Tailwind and the
+    components of Astryx. The server makes the first page, and the browser goes on
+    from there.
+
+    ## Run
+
+    The app needs the API. `mise run dev`, or `bun run dev`, at the root of the
+    repository starts both. Here:
+
+    | Command | Does |
+    | --- | --- |
+    | `bun run dev` | Starts only the app at http://localhost:3000 |
+    | `bun run test` | The tests of components and functions |
+    | `bun run e2e` | Signs up, works and signs in with a real browser. Needs the containers of `docker compose up` and, once, `bun run e2e:install`, which downloads the browser |
+    | `bun run stories` | Shows the components one by one at http://localhost:6006 |
+    | `bun run build`, `bun run start` | Builds the app, and serves what was built |
+
+    ## Where things are
+
+    | Path | Holds |
+    | --- | --- |
+    | `src/routes/` | The pages. The name of a file is the address of its page; `_signed-in/` needs a session and is not part of the address |
+    | `src/features/<name>/` | What belongs to one subject: its queries, components and tests. `index.ts` says what the pages may use |
+    | `src/components/`, `src/lib/` | What several features share |
+    | `src/server.ts`, `src/lib/forward.ts` | Answers every request, and passes those for `/api/` on to the service, so that the browser talks to one origin only |
+    | `src/serve.ts` | The process that serves the built app |
+    | `src/styles/app.css` | The order of the styles, and the theme |
+    | `e2e/` | Tests in a browser |
+
+    ## How sign-in works
+
+    The service keeps the accounts and sessions. This app shows the forms, passes
+    the requests on, and asks `/api/auth/get-session` who is signed in. The session
+    is a cookie that no script can read. Pages below `src/routes/_signed-in/` lead
+    to the sign-in without one; what a user may see is decided by the service, with
+    every request.
+
+    ## Settings
+
+    | Name | Is |
+    | --- | --- |
+    | `API_ORIGIN` | Where the server of this app reaches the service. Without it, `http://127.0.0.1:3001` |
+    | `HOST`, `PORT` | Where the built app listens. Without them, `127.0.0.1` and 3000 |
+    | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client |
+
+    The service gets the address of the client in `x-client-address`. Set its
+    `CLIENT_IP_HEADER` to that name where only this app can reach it, so that it
+    counts sign-in attempts by client.
+
+    ## Remove the sample
+
+    1. Delete `src/features/projects/`, `src/features/tasks/` and
+       `src/routes/_signed-in/projects.*`.
+    2. Lead somewhere else: `/projects` is in `src/routes/index.tsx`,
+       `sign-in.tsx` and `_signed-in.tsx`.
+    3. Remove their sentences in `src/lib/explain.ts`, and their steps in
+       `e2e/sign-in.e2e.ts`.
+    4. Run `bun run build`, which writes the list of routes again, and then
+       `bun run check` at the root.
+==> apps/web/e2e/mail.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/e2e/mail.ts
+==> apps/web/e2e/sign-in.e2e.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/e2e/sign-in.e2e.ts
+==> apps/web/package.json (stack.web.ts.react-start)
+    {
+      "name": "@repo/web",
+      "private": true,
+      "type": "module",
+      "scripts": {
+        "dev": "vite dev",
+        "build": "vite build && bun build src/serve.ts --target=bun --outdir=dist",
+        "start": "bun run dist/serve.js",
+        "typecheck": "tsc",
+        "test": "vitest run --dir src",
+        "e2e": "playwright test",
+        "e2e:install": "playwright install chromium",
+        "stories": "storybook dev --port 6006 --no-open",
+        "stories:build": "storybook build --output-dir dist/stories"
+      },
+      "dependencies": {
+        "@astryxdesign/core": "0.7.29",
+        "@astryxdesign/theme-neutral": "0.7.29",
+        "@repo/api-contract": "workspace:*",
+        "@stylexjs/stylex": "0.19.2",
+        "@tanstack/react-form": "1.33.6",
+        "@tanstack/react-query": "5.108.9",
+        "@tanstack/react-router": "1.171.0",
+        "@tanstack/react-router-ssr-query": "1.167.3",
+        "@tanstack/react-start": "1.170.1",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "zod": "4.6.7",
+        "zustand": "5.1.0"
+      },
+      "devDependencies": {
+        "@playwright/test": "1.66.1",
+        "@storybook/addon-a11y": "11.0.7",
+        "@storybook/react-vite": "11.0.7",
+        "@tailwindcss/vite": "4.3.5",
+        "@testing-library/react": "16.3.3",
+        "@testing-library/user-event": "14.6.15",
+        "@types/bun": "1.4.4",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "@vitejs/plugin-react": "6.3.1",
+        "jsdom": "31.3.0",
+        "storybook": "11.0.7",
+        "tailwindcss": "4.3.5",
+        "vite": "8.4.4"
+      }
+    }
+==> apps/web/playwright.config.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/playwright.config.ts
+==> apps/web/public/icon.svg (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/public/icon.svg
+==> apps/web/src/components/app-link.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/components/app-link.tsx
+==> apps/web/src/components/form.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/components/form.tsx
+==> apps/web/src/components/problem-pages.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/components/problem-pages.tsx
+==> apps/web/src/features/account/account-page.tsx (stack.web.ts.react-start)
+    import { Card } from '@astryxdesign/core/Card';
+    import { Center } from '@astryxdesign/core/Center';
+    import { Heading } from '@astryxdesign/core/Heading';
+    import { Text } from '@astryxdesign/core/Text';
+    import { VStack } from '@astryxdesign/core/VStack';
+    import { product } from '@repo/api-contract';
+    import type { ReactNode } from 'react';
+
+    interface AccountPageProps {
+      title: string;
+      /** Links to the other pages about accounts. */
+      footer?: ReactNode;
+      children: ReactNode;
+    }
+
+    /** What the pages for people without a session have in common. */
+    export function AccountPage({ title, footer, children }: AccountPageProps) {
+      return (
+        <Center className="min-h-dvh" padding={4}>
+          <main className="w-full max-w-sm">
+            <Card padding={6}>
+              <VStack gap={5}>
+                <VStack gap={1}>
+                  <Text type="supporting">{product.name}</Text>
+                  <Heading level={1}>{title}</Heading>
+                </VStack>
+                {children}
+                {footer}
+              </VStack>
+            </Card>
+          </main>
+        </Center>
+      );
+    }
+==> apps/web/src/features/account/account.ts (stack.web.ts.react-start)
+    import type { NewAccount, SignIn } from '@repo/api-contract';
+    import { Session } from '@repo/api-contract';
+    import { queryOptions } from '@tanstack/react-query';
+    import { z } from 'zod';
+    import { request } from '../../lib/request.ts';
+
+    /** Who is signed in, or nobody. */
+    export const sessionQuery = queryOptions({
+      queryKey: ['session'],
+      queryFn: ({ signal }) => request(Session.nullable(), '/api/auth/get-session', { signal }),
+      staleTime: 60_000,
+    });
+
+    const done = z.unknown();
+
+    export const signIn = (body: SignIn) =>
+      request(done, '/api/auth/sign-in/email', { method: 'POST', body: { ...body, callbackURL: '/sign-in' } });
+
+    export const signUp = (body: NewAccount) =>
+      request(done, '/api/auth/sign-up/email', { method: 'POST', body: { ...body, callbackURL: '/sign-in' } });
+
+    export const signOut = () => request(done, '/api/auth/sign-out', { method: 'POST', body: {} });
+
+    export const askForNewPassword = (body: { email: string }) =>
+      request(done, '/api/auth/request-password-reset', {
+        method: 'POST',
+        body: { ...body, redirectTo: '/new-password' },
+      });
+
+    export const setNewPassword = (body: { token: string; newPassword: string }) =>
+      request(done, '/api/auth/reset-password', { method: 'POST', body });
+==> apps/web/src/features/account/check-your-mail.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/account/check-your-mail.tsx
+==> apps/web/src/features/account/forgot-password-form.tsx (stack.web.ts.react-start)
+    import { SignIn } from '@repo/api-contract';
+    import { useMutation } from '@tanstack/react-query';
+    import { Form, useAppForm, whenSent } from '../../components/form.tsx';
+    import { askForNewPassword } from './account.ts';
+    import { CheckYourMail } from './check-your-mail.tsx';
+
+    export function ForgotPasswordForm() {
+      const attempt = useMutation({ mutationFn: askForNewPassword });
+      const form = useAppForm({
+        defaultValues: { email: '' },
+        validationLogic: whenSent,
+        validators: { onDynamic: SignIn.pick({ email: true }) },
+        onSubmit: ({ value }) => attempt.mutateAsync(value).catch(() => undefined),
+      });
+      if (attempt.isSuccess) return <CheckYourMail address={attempt.variables.email} />;
+      return (
+        <Form form={form} label="Ask for a new password" error={attempt.error}>
+          <form.AppField name="email">
+            {(field) => <field.TextField label="E-mail" type="email" autoComplete="username" />}
+          </form.AppField>
+          <form.SubmitButton label="Send me a link" />
+        </Form>
+      );
+    }
+==> apps/web/src/features/account/index.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/account/index.ts
+==> apps/web/src/features/account/new-password-form.tsx (stack.web.ts.react-start)
+    import { NewAccount } from '@repo/api-contract';
+    import { useMutation } from '@tanstack/react-query';
+    import { Form, useAppForm, whenSent } from '../../components/form.tsx';
+    import { setNewPassword } from './account.ts';
+
+    export function NewPasswordForm({ token, onChanged }: { token: string; onChanged: () => Promise<void> }) {
+      const attempt = useMutation({ mutationFn: setNewPassword, onSuccess: onChanged });
+      const form = useAppForm({
+        defaultValues: { password: '' },
+        validationLogic: whenSent,
+        validators: { onDynamic: NewAccount.pick({ password: true }) },
+        onSubmit: ({ value }) =>
+          attempt.mutateAsync({ token, newPassword: value.password }).catch(() => undefined),
+      });
+      return (
+        <Form form={form} label="Choose a new password" error={attempt.error}>
+          <form.AppField name="password">
+            {(field) => (
+              <field.TextField
+                label="New password"
+                type="password"
+                autoComplete="new-password"
+                description={`${NewAccount.shape.password.minLength} characters or more`}
+              />
+            )}
+          </form.AppField>
+          <form.SubmitButton label="Save the password" />
+        </Form>
+      );
+    }
+==> apps/web/src/features/account/sign-in-form.test.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/account/sign-in-form.test.tsx
+==> apps/web/src/features/account/sign-in-form.tsx (stack.web.ts.react-start)
+    import { SignIn } from '@repo/api-contract';
+    import { useMutation } from '@tanstack/react-query';
+    import { Form, useAppForm, whenSent } from '../../components/form.tsx';
+    import { signIn } from './account.ts';
+
+    export function SignInForm({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
+      const attempt = useMutation({ mutationFn: signIn, onSuccess: onSignedIn });
+      const form = useAppForm({
+        defaultValues: { email: '', password: '' },
+        validationLogic: whenSent,
+        validators: { onDynamic: SignIn },
+        onSubmit: ({ value }) => attempt.mutateAsync(value).catch(() => undefined),
+      });
+      return (
+        <Form form={form} label="Sign in" error={attempt.error}>
+          <form.AppField name="email">
+            {(field) => <field.TextField label="E-mail" type="email" autoComplete="username" />}
+          </form.AppField>
+          <form.AppField name="password">
+            {(field) => <field.TextField label="Password" type="password" autoComplete="current-password" />}
+          </form.AppField>
+          <form.SubmitButton label="Sign in" />
+        </Form>
+      );
+    }
+==> apps/web/src/features/account/sign-up-form.tsx (stack.web.ts.react-start)
+    import { NewAccount } from '@repo/api-contract';
+    import { useMutation } from '@tanstack/react-query';
+    import { Form, useAppForm, whenSent } from '../../components/form.tsx';
+    import { signUp } from './account.ts';
+    import { CheckYourMail } from './check-your-mail.tsx';
+
+    export function SignUpForm() {
+      const attempt = useMutation({ mutationFn: signUp });
+      const form = useAppForm({
+        defaultValues: { name: '', email: '', password: '' },
+        validationLogic: whenSent,
+        validators: { onDynamic: NewAccount },
+        onSubmit: ({ value }) => attempt.mutateAsync(value).catch(() => undefined),
+      });
+      if (attempt.isSuccess) return <CheckYourMail address={attempt.variables.email} />;
+      return (
+        <Form form={form} label="Create an account" error={attempt.error}>
+          <form.AppField name="name">
+            {(field) => <field.TextField label="Name" autoComplete="name" />}
+          </form.AppField>
+          <form.AppField name="email">
+            {(field) => <field.TextField label="E-mail" type="email" autoComplete="username" />}
+          </form.AppField>
+          <form.AppField name="password">
+            {(field) => (
+              <field.TextField
+                label="Password"
+                type="password"
+                autoComplete="new-password"
+                description={`${NewAccount.shape.password.minLength} characters or more`}
+              />
+            )}
+          </form.AppField>
+          <form.SubmitButton label="Create the account" />
+        </Form>
+      );
+    }
+==> apps/web/src/features/appearance/appearance-provider.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/appearance/appearance-provider.tsx
+==> apps/web/src/features/appearance/appearance-switch.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/appearance/appearance-switch.tsx
+==> apps/web/src/features/appearance/appearance.test.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/appearance/appearance.test.ts
+==> apps/web/src/features/appearance/appearance.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/appearance/appearance.ts
+==> apps/web/src/features/appearance/index.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/appearance/index.ts
+==> apps/web/src/features/projects/archive-button.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/projects/archive-button.tsx
+==> apps/web/src/features/projects/index.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/projects/index.ts
+==> apps/web/src/features/projects/new-project-form.tsx (stack.web.ts.react-start)
+    import { NewProject } from '@repo/api-contract';
+    import { useMutation } from '@tanstack/react-query';
+    import { Form, useAppForm, whenSent } from '../../components/form.tsx';
+    import { startProject } from './projects.ts';
+
+    export function NewProjectForm() {
+      const attempt = useMutation(startProject);
+      const form = useAppForm({
+        defaultValues: { name: '' },
+        validationLogic: whenSent,
+        validators: { onDynamic: NewProject },
+        onSubmit: ({ value }) =>
+          attempt.mutateAsync(value).then(
+            () => form.reset(),
+            () => undefined,
+          ),
+      });
+      return (
+        <Form form={form} label="New project" error={attempt.error}>
+          <form.AppField name="name">{(field) => <field.TextField label="Name of the project" />}</form.AppField>
+          <form.SubmitButton label="Start the project" />
+        </Form>
+      );
+    }
+==> apps/web/src/features/projects/project-list.tsx (stack.web.ts.react-start)
+    import { Badge } from '@astryxdesign/core/Badge';
+    import { EmptyState } from '@astryxdesign/core/EmptyState';
+    import { List, ListItem } from '@astryxdesign/core/List';
+    import { Text } from '@astryxdesign/core/Text';
+    import type { ProjectList as Projects } from '@repo/api-contract';
+
+    export function ProjectList({ projects: { items, more } }: { projects: Projects }) {
+      if (items.length === 0)
+        return <EmptyState title="No projects yet" description="Give the first one a name above." />;
+      return (
+        <>
+          <List hasDividers>
+            {items.map(({ id, name, archivedAt }) => (
+              <ListItem
+                key={id}
+                label={name}
+                href={`/projects/${id}`}
+                endContent={archivedAt && <Badge label="Archived" />}
+              />
+            ))}
+          </List>
+          {more && <Text type="supporting">These are the newest ones. Older ones are not shown.</Text>}
+        </>
+      );
+    }
+==> apps/web/src/features/projects/projects.ts (stack.web.ts.react-start)
+    import type { NewProject } from '@repo/api-contract';
+    import { Project, ProjectList } from '@repo/api-contract';
+    import { mutationOptions, queryOptions } from '@tanstack/react-query';
+    import { request } from '../../lib/request.ts';
+
+    const path = (id: string) => `/api/projects/${encodeURIComponent(id)}`;
+
+    export const projectsQuery = queryOptions({
+      queryKey: ['projects'],
+      queryFn: ({ signal }) => request(ProjectList, '/api/projects', { signal }),
+    });
+
+    export const projectQuery = (id: string) =>
+      queryOptions({
+        queryKey: ['projects', id],
+        queryFn: ({ signal }) => request(Project, path(id), { signal }),
+      });
+
+    export const startProject = mutationOptions({
+      mutationFn: (body: NewProject) => request(Project, '/api/projects', { method: 'POST', body }),
+      onSuccess: (_project, _body, _before, { client }) => client.invalidateQueries({ queryKey: ['projects'] }),
+    });
+
+    export const archiveProject = (id: string) =>
+      mutationOptions({
+        mutationFn: () => request(Project, `${path(id)}/archive`, { method: 'POST' }),
+        onSuccess: (_project, _none, _before, { client }) => client.invalidateQueries({ queryKey: ['projects'] }),
+      });
+==> apps/web/src/features/tasks/index.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/tasks/index.ts
+==> apps/web/src/features/tasks/new-task-form.tsx (stack.web.ts.react-start)
+    import { NewTask } from '@repo/api-contract';
+    import { useMutation } from '@tanstack/react-query';
+    import { Form, useAppForm, whenSent } from '../../components/form.tsx';
+    import { planTask } from './tasks.ts';
+
+    export function NewTaskForm({ projectId }: { projectId: string }) {
+      const attempt = useMutation(planTask(projectId));
+      const form = useAppForm({
+        defaultValues: { title: '' },
+        validationLogic: whenSent,
+        validators: { onDynamic: NewTask },
+        onSubmit: ({ value }) =>
+          attempt.mutateAsync(value).then(
+            () => form.reset(),
+            () => undefined,
+          ),
+      });
+      return (
+        <Form form={form} label="New task" error={attempt.error}>
+          <form.AppField name="title">{(field) => <field.TextField label="What is to do?" />}</form.AppField>
+          <form.SubmitButton label="Add the task" />
+        </Form>
+      );
+    }
+==> apps/web/src/features/tasks/project-tasks.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/tasks/project-tasks.tsx
+==> apps/web/src/features/tasks/task-list.stories.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/features/tasks/task-list.stories.tsx
+==> apps/web/src/features/tasks/task-list.test.tsx (stack.web.ts.react-start)
+    import type { Task } from '@repo/api-contract';
+    import { render, screen } from '@testing-library/react';
+    import userEvent from '@testing-library/user-event';
+    import { expect, test, vi } from 'vitest';
+    import { TaskList } from './task-list.tsx';
+
+    const task = (title: string, done: boolean): Task => ({
+      id: crypto.randomUUID(),
+      projectId: crypto.randomUUID(),
+      title,
+      done,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    test('a task is marked with a click', async () => {
+      const [water, dig] = [task('Water the trees', false), task('Dig', true)];
+      const onMark = vi.fn();
+      render(<TaskList tasks={[water, dig]} onMark={onMark} />);
+      expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Dig' }).checked).toBe(true);
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Water the trees' }));
+      expect(onMark).toHaveBeenCalledExactlyOnceWith(water, true);
+    });
+
+    test('an empty list says so', () => {
+      render(<TaskList tasks={[]} onMark={() => undefined} />);
+      expect(screen.getByRole('heading', { name: 'Nothing to do yet' })).toBeDefined();
+    });
+==> apps/web/src/features/tasks/task-list.tsx (stack.web.ts.react-start)
+    import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+    import { EmptyState } from '@astryxdesign/core/EmptyState';
+    import type { Task } from '@repo/api-contract';
+
+    interface TaskListProps {
+      tasks: Task[];
+      onMark: (task: Task, done: boolean) => void;
+    }
+
+    export function TaskList({ tasks, onMark }: TaskListProps) {
+      if (tasks.length === 0) return <EmptyState title="Nothing to do yet" />;
+      return (
+        <ul aria-label="Tasks" className="flex flex-col gap-3">
+          {tasks.map((task) => (
+            <li key={task.id}>
+              <CheckboxInput label={task.title} value={task.done} onChange={(done) => onMark(task, done)} />
+            </li>
+          ))}
+        </ul>
+      );
+    }
+==> apps/web/src/features/tasks/tasks.ts (stack.web.ts.react-start)
+    import type { NewTask } from '@repo/api-contract';
+    import { Task, TaskList } from '@repo/api-contract';
+    import { mutationOptions, queryOptions } from '@tanstack/react-query';
+    import { request } from '../../lib/request.ts';
+
+    const path = (projectId: string) => `/api/projects/${encodeURIComponent(projectId)}/tasks`;
+
+    export const tasksQuery = (projectId: string) =>
+      queryOptions({
+        queryKey: ['tasks', projectId],
+        queryFn: ({ signal }) => request(TaskList, path(projectId), { signal }),
+      });
+
+    export const planTask = (projectId: string) =>
+      mutationOptions({
+        mutationFn: (body: NewTask) => request(Task, path(projectId), { method: 'POST', body }),
+        onSuccess: (_task, _body, _before, { client }) => client.invalidateQueries(tasksQuery(projectId)),
+      });
+
+    export const markTask = (projectId: string) =>
+      mutationOptions({
+        mutationFn: ({ id, done }: { id: string; done: boolean }) =>
+          request(Task, `/api/tasks/${encodeURIComponent(id)}`, { method: 'PATCH', body: { done } }),
+        onSettled: (_task, _error, _change, _before, { client }) =>
+          client.invalidateQueries(tasksQuery(projectId)),
+      });
+==> apps/web/src/lib/api-origin.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/lib/api-origin.ts
+==> apps/web/src/lib/explain.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/lib/explain.ts
+==> apps/web/src/lib/field-messages.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/lib/field-messages.ts
+==> apps/web/src/lib/forward.test.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/lib/forward.test.ts
+==> apps/web/src/lib/forward.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/lib/forward.ts
+==> apps/web/src/lib/own-page.test.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/lib/own-page.test.ts
+==> apps/web/src/lib/own-page.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/lib/own-page.ts
+==> apps/web/src/lib/request.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/lib/request.ts
+==> apps/web/src/routeTree.gen.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/routeTree.gen.ts
+==> apps/web/src/router.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/router.tsx
+==> apps/web/src/routes/__root.tsx (stack.web.ts.react-start)
+    import { LinkProvider } from '@astryxdesign/core/Link';
+    import { Theme } from '@astryxdesign/core/theme';
+    import { neutralTheme } from '@astryxdesign/theme-neutral/built';
+    import { product } from '@repo/api-contract';
+    import type { QueryClient } from '@tanstack/react-query';
+    import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+    import type { ReactNode } from 'react';
+    import { AppLink } from '../components/app-link.tsx';
+    import { AppearanceProvider, chosenMode, useAppearance } from '../features/appearance/index.ts';
+    import styles from '../styles/app.css?url';
+
+    export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+      head: () => ({
+        meta: [
+          { charSet: 'utf-8' },
+          { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+          { title: product.name },
+        ],
+        links: [
+          { rel: 'stylesheet', href: styles },
+          { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' },
+        ],
+      }),
+      loader: () => ({ mode: chosenMode() }),
+      component: Root,
+    });
+
+    function Root() {
+      const { mode } = Route.useLoaderData();
+      return (
+        <AppearanceProvider initial={mode}>
+          <Page>
+            <Outlet />
+          </Page>
+        </AppearanceProvider>
+      );
+    }
+
+    function Page({ children }: { children: ReactNode }) {
+      const { mode } = useAppearance();
+      return (
+        <html lang="en" data-theme={mode} data-astryx-theme={neutralTheme.name}>
+          <head>
+            <HeadContent />
+          </head>
+          <body>
+            <Theme theme={neutralTheme} mode={mode}>
+              <LinkProvider component={AppLink}>{children}</LinkProvider>
+            </Theme>
+            <Scripts />
+          </body>
+        </html>
+      );
+    }
+==> apps/web/src/routes/_signed-in.tsx (stack.web.ts.react-start)
+    import { AppShell } from '@astryxdesign/core/AppShell';
+    import { Button } from '@astryxdesign/core/Button';
+    import { TopNav, TopNavHeading } from '@astryxdesign/core/TopNav';
+    import { product } from '@repo/api-contract';
+    import { useMutation } from '@tanstack/react-query';
+    import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+    import { sessionQuery, signOut } from '../features/account/index.ts';
+    import { AppearanceSwitch } from '../features/appearance/index.ts';
+
+    // Every page below this one needs a session. This is for the comfort of the
+    // user: what they may see is decided by the API, with every request.
+    export const Route = createFileRoute('/_signed-in')({
+      beforeLoad: async ({ context, location }) => {
+        const session = await context.queryClient.query(sessionQuery);
+        if (!session) throw redirect({ to: '/sign-in', search: { from: location.href } });
+        return { user: session.user };
+      },
+      component: SignedIn,
+    });
+
+    function SignedIn() {
+      const navigate = Route.useNavigate();
+      const leave = useMutation({
+        mutationFn: signOut,
+        // Loads the page anew, so that nothing of this user stays in memory for the next one.
+        onSuccess: () => navigate({ to: '/sign-in', reloadDocument: true }),
+      });
+      return (
+        <AppShell
+          height="auto"
+          variant="section"
+          contentPadding={4}
+          topNav={
+            <TopNav
+              label="Main"
+              heading={<TopNavHeading heading={product.name} headingHref="/projects" />}
+              endContent={
+                <>
+                  <AppearanceSwitch />
+                  <Button
+                    label="Sign out"
+                    variant="ghost"
+                    isLoading={leave.isPending}
+                    onClick={() => leave.mutate()}
+                  />
+                </>
+              }
+            />
+          }
+        >
+          <div className="mx-auto w-full max-w-2xl">
+            <Outlet />
+          </div>
+        </AppShell>
+      );
+    }
+==> apps/web/src/routes/_signed-in/projects.$id.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/routes/_signed-in/projects.$id.tsx
+==> apps/web/src/routes/_signed-in/projects.index.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/routes/_signed-in/projects.index.tsx
+==> apps/web/src/routes/forgot-password.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/routes/forgot-password.tsx
+==> apps/web/src/routes/index.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/routes/index.tsx
+==> apps/web/src/routes/new-password.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/routes/new-password.tsx
+==> apps/web/src/routes/sign-in.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/routes/sign-in.tsx
+==> apps/web/src/routes/sign-up.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/routes/sign-up.tsx
+==> apps/web/src/serve.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/serve.ts
+==> apps/web/src/server.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/server.ts
+==> apps/web/src/styles/app.css (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/styles/app.css
+==> apps/web/src/testing.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/testing.ts
+==> apps/web/tsconfig.json (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/tsconfig.json
+==> apps/web/vite.config.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/vite.config.ts
+==> apps/web/vitest.config.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/vitest.config.ts
 ==> biome.jsonc (ecosystem.ts)
     = modules/ecosystem/ts/files/biome.jsonc
 ==> bun.lock (ecosystem.ts)
@@ -370,7 +1206,7 @@
           "devDependencies": {
             "@biomejs/biome": "2.6.11",
             "@types/node": "24.19.5",
-    ... 653 lines
+    ... 1205 lines
 ==> bunfig.toml (ecosystem.ts)
     = modules/ecosystem/ts/files/bunfig.toml
 ==> compose.yaml (base)
@@ -566,6 +1402,43 @@
               },
               "409": {
                 "description": "You already use this name",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/projects/{id}": {
+          "get": {
+            "parameters": [
+              {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "required": true,
+                "name": "id",
+                "in": "path"
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "The project",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Project"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "You have no such project",
                 "content": {
                   "application/problem+json": {
                     "schema": {
@@ -884,6 +1757,7 @@
     # Makes the pinned `openspec` command available.
     _.path = ["tools/node_modules/.bin"]
     TURBO_TELEMETRY_DISABLED = "1"
+    STORYBOOK_DISABLE_TELEMETRY = "1"
 
     [tools]
     node = "24.23.0"
@@ -1114,6 +1988,8 @@
         "zod": "4.6.7"
       }
     }
+==> services/api/contract/src/accounts.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/contract/src/accounts.ts
 ==> services/api/contract/src/index.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/contract/src/index.ts
 ==> services/api/contract/src/problem.ts (stack.service.ts.hono)
@@ -1183,6 +2059,16 @@
       responses: { 200: json('Your newest projects', ProjectList) },
     });
 
+    const read = createRoute({
+      method: 'get',
+      path: '/api/projects/{id}',
+      request: { params: z.object({ id: z.uuid() }) },
+      responses: {
+        200: json('The project', Project),
+        ...refusals({ 404: 'You have no such project' }),
+      },
+    });
+
     const start = createRoute({
       method: 'post',
       path: '/api/projects',
@@ -1219,6 +2105,10 @@
         const { projects, userId } = open(c);
         const { items, more } = await projects.list(userId);
         return c.json({ items: items.map(view), more }, 200);
+      });
+      app.openapi(read, async (c) => {
+        const { projects, userId } = open(c);
+        return c.json(view(await projects.read(userId, c.req.valid('param').id)), 200);
       });
       app.openapi(start, async (c) => {
         const { projects, userId } = open(c);
@@ -1547,7 +2437,7 @@
 ==> services/api/src/identity/identity.ts (stack.service.ts.hono)
     import { drizzleAdapter } from '@better-auth/drizzle-adapter';
     import type { Connection, Scope } from '@repo/database/service';
-    import { product } from '@repo/api-contract';
+    import { PASSWORD_LENGTH, product } from '@repo/api-contract';
     import { betterAuth } from 'better-auth';
     import type { Log } from '../log.ts';
     import { aboutError } from '../log.ts';
@@ -1592,7 +2482,8 @@
         database: drizzleAdapter(connection, { provider: 'pg', schema: tables, transaction: true }),
         emailAndPassword: {
           enabled: true,
-          minPasswordLength: 12,
+          minPasswordLength: PASSWORD_LENGTH.min,
+          maxPasswordLength: PASSWORD_LENGTH.max,
           // Without this, anybody can sign up with the address of somebody else,
           // and the answer tells who has an account.
           requireEmailVerification: true,
@@ -1628,7 +2519,9 @@
       return {
         handle: (request) => auth.handler(request),
         async actorOf(headers) {
-          const session = await auth.api.getSession({ headers });
+          // Only the answer of `/api/auth/get-session` can carry a new cookie, so only
+          // that route extends a session.
+          const session = await auth.api.getSession({ headers, query: { disableRefresh: true } });
           if (!session) return undefined;
           return { userId: session.user.id, scope: await scopeOf(connection, session) };
         },

@@ -10,7 +10,7 @@ under 32 KiB; `cargo xtask agents check` fails above that.
 `scaffold` is a Rust command line tool that asks what a user wants to build
 and writes a monorepo for it: back end, web, desktop and mobile apps, shared
 libraries, containers, infrastructure, principles, design records, OpenSpec
-and agent files. Today it creates the baseline, without an app or service;
+and agent files. Today it creates a TypeScript back end and a web app;
 every stack is added as modules and catalog entries, not as engine code.
 
 ## Map

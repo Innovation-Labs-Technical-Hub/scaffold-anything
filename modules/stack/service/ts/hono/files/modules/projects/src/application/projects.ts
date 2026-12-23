@@ -22,6 +22,7 @@ export interface ProjectDirectory {
 
 export interface Projects extends ProjectDirectory {
   list(ownerId: string): Promise<{ items: Project[]; more: boolean }>;
+  read(ownerId: string, projectId: string): Promise<Project>;
   start(ownerId: string, name: string): Promise<Project>;
   archive(ownerId: string, projectId: string): Promise<Project>;
 }
@@ -29,7 +30,13 @@ export interface Projects extends ProjectDirectory {
 const PAGE = 100;
 
 export function createProjects({ store, clock }: { store: ProjectStore; clock: Clock }): Projects {
+  async function read(ownerId: string, projectId: string) {
+    const project = await store.find(ownerId, projectId);
+    if (!project) throw new Refusal('not-found', 'project-not-found');
+    return project;
+  }
   return {
+    read,
     async list(ownerId) {
       const found = await store.newest(ownerId, PAGE + 1);
       return { items: found.slice(0, PAGE), more: found.length > PAGE };
@@ -40,9 +47,7 @@ export function createProjects({ store, clock }: { store: ProjectStore; clock: C
       return project;
     },
     async archive(ownerId, projectId) {
-      const project = await store.find(ownerId, projectId);
-      if (!project) throw new Refusal('not-found', 'project-not-found');
-      const archived = archive(project, clock());
+      const archived = archive(await read(ownerId, projectId), clock());
       await store.save(archived);
       return archived;
     },

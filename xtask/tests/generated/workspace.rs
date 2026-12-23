@@ -96,7 +96,7 @@ fn a_fresh_project_passes_its_own_check() {
 }
 
 /// Checks that an import added to a project breaks the rule `name`.
-fn assert_border(file: &str, import: &str, name: &str) {
+pub fn assert_border(file: &str, import: &str, name: &str) {
     let broken = Broken::new("defaults").add(file, &format!("{import}\n"));
     let output = broken.refused_by("boundaries");
     assert!(output.contains(name), "`{import}` in {file}:\n{output}");

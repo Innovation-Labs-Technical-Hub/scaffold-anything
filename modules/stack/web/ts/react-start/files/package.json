@@ -1,0 +1,47 @@
+{
+  "name": "@repo/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build && bun build src/serve.ts --target=bun --outdir=dist",
+    "start": "bun run dist/serve.js",
+    "typecheck": "tsc",
+    "test": "vitest run --dir src",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install chromium",
+    "stories": "storybook dev --port 6006 --no-open",
+    "stories:build": "storybook build --output-dir dist/stories"
+  },
+  "dependencies": {
+    "@astryxdesign/core": "0.7.29",
+    "@astryxdesign/theme-neutral": "0.7.29",
+    "@repo/sample-service-contract": "workspace:*",
+    "@stylexjs/stylex": "0.19.2",
+    "@tanstack/react-form": "1.33.6",
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-router-ssr-query": "1.167.3",
+    "@tanstack/react-start": "1.170.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@storybook/addon-a11y": "11.0.7",
+    "@storybook/react-vite": "11.0.7",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/bun": "1.4.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.3.0",
+    "storybook": "11.0.7",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4"
+  }
+}

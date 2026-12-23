@@ -90,6 +90,7 @@ impl Drop for Broken {
 }
 
 pub const SERVICE: &str = "services/api";
+pub const WEB: &str = "apps/web";
 
 /// Breaks one line of a project (`file`, `from`, `to`) and expects the named
 /// test to notice.
@@ -104,7 +105,14 @@ pub fn assert_noticed_in(
     assert!(output.contains(noticed_by), "{noticed_by}:\n{output}");
 }
 
-/// The same in the project with every default.
+/// Breaks one line of the web app and expects the named test to notice.
+pub fn assert_noticed_by_web(file: &str, from: &str, to: &str, tests: &str, noticed_by: &str) {
+    let broken = Broken::new("defaults").edit(&format!("{WEB}/{file}"), from, to);
+    let output = broken.refused(WEB, &["run", "test", tests]);
+    assert!(output.contains(noticed_by), "{noticed_by}:\n{output}");
+}
+
+/// The same as [`assert_noticed_in`] in the project with every default.
 pub fn assert_noticed(file: &str, from: &str, to: &str, tests: &str, noticed_by: &str) {
     assert_noticed_in("defaults", (file, from, to), tests, noticed_by);
 }

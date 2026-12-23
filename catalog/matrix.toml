@@ -10,6 +10,11 @@ id = "tenants"
 service.api.tenancy = "shared-schema"
 
 [[combination]]
+id = "back-end"
+[combination.answers]
+platforms = ["backend"]
+
+[[combination]]
 id = "baseline"
 [combination.answers]
 platforms = []

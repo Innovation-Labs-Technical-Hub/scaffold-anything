@@ -11,7 +11,7 @@ kind = "one"
 id = "platforms"
 stage = "platforms"
 kind = "several"
-default = ["backend"]
+default = ["backend", "web"]
 
 # One name until a project with several services is tested.
 [[question]]
@@ -41,3 +41,9 @@ stage = "stack"
 kind = "one"
 each = "services"
 when = ["service.language=ts"]
+
+[[question]]
+id = "web.framework"
+stage = "stack"
+kind = "one"
+when = ["platforms=web"]

@@ -37,7 +37,9 @@ Decision record: [0015](decisions/0015-licensing.md).
   each library's license ([stack-catalog.md](stack-catalog.md)) and the CI
   matrix runs a license check on every tested combination (*example*:
   `cargo deny` for Rust, a license checker per package manager), with an
-  allow list of permissive licenses plus MPL-2.0 and EPL-2.0. Copyleft
+  allow list of permissive licenses plus MPL-2.0 and EPL-2.0. A font inside a
+  package may be under OFL-1.1; the built app serves it, so its module brings
+  the notice. Copyleft
   services that run as separate, unmodified containers (Grafana, Loki under
   AGPL-3.0) are allowed and named in the generated README.
 

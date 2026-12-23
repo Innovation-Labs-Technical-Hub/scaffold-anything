@@ -90,7 +90,11 @@ test('a task goes from the request to the database and back, across both modules
   expect([task.status, task.body.done]).toEqual([201, false]);
   const done = await visit('PATCH', `/api/tasks/${task.body.id}`, { done: true });
   expect((await visit('GET', tasks)).body.items).toEqual([done.body]);
-  expect((await visit('POST', `/api/projects/${project.id}/archive`)).status).toBe(200);
+  const archived = await visit('POST', `/api/projects/${project.id}/archive`);
+  expect([archived.status, (await visit('GET', `/api/projects/${project.id}`)).body]).toEqual([
+    200,
+    archived.body,
+  ]);
   const late = await visit('POST', tasks, { title: 'Too late' });
   expect([late.status, late.body.code]).toEqual([409, 'project-archived']);
 });
@@ -102,6 +106,7 @@ test('the project of somebody else looks like one that does not exist', async ()
   const none = await bob.visit('POST', `/api/projects/${randomUUID()}/archive`);
   expect(theirs).toEqual(none);
   expect(theirs.status).toBe(404);
+  expect((await bob.visit('GET', `/api/projects/${id}`)).status).toBe(404);
   expect((await bob.visit('GET', '/api/projects')).body.items).toEqual([]);
 });
 

@@ -41,6 +41,9 @@ Tasks:
   sample <combination> <directory>
                  Write the project the modules are the source of, to work in
   combinations   Create the tested combinations and run their own checks
+  browser <project>
+                 Use the web app of an installed project in a real browser;
+                 needs its containers, so `check` leaves it to CI
   catalog propose [--major]
                  Look for newer versions and write them into the catalog";
 
@@ -77,6 +80,7 @@ fn main() -> ExitCode {
         ["golden", "update"] => golden::update(&root),
         ["locks", "update"] => locks::update(&root),
         ["sample", combination, directory] => locks::sample(&root, combination, directory),
+        ["browser", project] => browser(&root, Path::new(project)),
         ["catalog", "propose"] => propose::run(&root, false),
         ["catalog", "propose", "--major"] => propose::run(&root, true),
         [name] => match CHECKS.iter().find(|(step, _)| step == name) {
@@ -92,6 +96,13 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn browser(root: &Path, project: &Path) -> Result<(), String> {
+    let project = project
+        .canonicalize()
+        .map_err(|error| format!("{}: {error}", project.display()))?;
+    tools::ignored_tests(root, "browser", ("SCAFFOLD_PROJECT", &project))
 }
 
 fn check_all(root: &Path) -> Result<(), String> {

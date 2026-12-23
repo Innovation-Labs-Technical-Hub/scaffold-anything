@@ -81,8 +81,6 @@
     # Order Desk
 
     A project.
-
-    ## Parts
 ==> THIRD_PARTY_NOTICES.md (feature.observability)
     = modules/feature/observability/THIRD_PARTY.md
 ==> compose.yaml (base)

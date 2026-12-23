@@ -8,10 +8,12 @@ web, desktop and mobile apps, containers, infrastructure code, and the
 principles, design records, specs and agent files that keep the project
 coherent.
 
-**Status:** early. The engine works, and it creates a baseline: a repository
-with principles, design records, specs, agent files, a license and its own
-checks, but no app or service yet. Those arrive one tested stack at a time;
-what is not tested is not offered. Nothing is released: build it from source.
+**Status:** early. Today it creates a back end in TypeScript (Hono on Bun,
+PostgreSQL, Drizzle, Better Auth) and a web app (React, TanStack Start,
+Tailwind, Astryx) where a user can sign in, in a repository with principles,
+design records, specs, agent files and its own checks. The other stacks arrive
+one tested stack at a time; what is not tested is not offered. Nothing is
+released: build it from source.
 
 ## Try it
 

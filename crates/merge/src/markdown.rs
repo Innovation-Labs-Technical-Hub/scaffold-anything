@@ -1,5 +1,6 @@
 //! Markdown merges by level-two sections: a section with the same heading
-//! gets the later text appended, new sections follow in module order.
+//! gets the later text appended, new sections follow in module order. A
+//! heading without text only gives a later section its place.
 
 use crate::{Fragment, MergeError, invalid};
 
@@ -30,6 +31,9 @@ pub(crate) fn merge(fragments: &[Fragment<'_>]) -> Result<String, MergeError> {
     }
     let mut blocks = vec![introduction.trim_end().to_owned()];
     for section in sections {
+        if section.body.trim().is_empty() {
+            continue;
+        }
         blocks.push(section.heading);
         blocks.push(section.body.trim().to_owned());
     }
@@ -37,10 +41,16 @@ pub(crate) fn merge(fragments: &[Fragment<'_>]) -> Result<String, MergeError> {
     Ok(blocks.join("\n\n") + "\n")
 }
 
-/// Joins two section bodies; two lists that meet become one tight list.
+/// Joins two section bodies. Two lists that meet become one tight list, and
+/// two tables with the same columns one table.
 fn join(existing: &str, added: &str) -> String {
-    let (existing, added) = (existing.trim_end(), added.trim());
-    let is_item = |line: &str| line.starts_with("- ") || line.starts_with("| ");
+    let (existing, added) = (existing.trim(), added.trim());
+    if let (Some(columns), Some((same, rows))) = (columns_at_the_end(existing), table(added))
+        && columns == same
+    {
+        return format!("{existing}\n{rows}");
+    }
+    let is_item = |line: &str| line.starts_with("- ");
     // A wrapped list item ends in an indented line.
     let ends_in_list = existing
         .lines()
@@ -50,6 +60,21 @@ fn join(existing: &str, added: &str) -> String {
     let lists_meet = ends_in_list && added.lines().next().is_some_and(is_item);
     let separator = if lists_meet { "\n" } else { "\n\n" };
     format!("{existing}{separator}{added}")
+}
+
+/// The line with the columns of the table a text ends with.
+fn columns_at_the_end(text: &str) -> Option<&str> {
+    let start = text.rfind("\n\n").map_or(0, |end| end + 2);
+    table(&text[start..]).map(|(columns, _)| columns)
+}
+
+/// The line with the columns of the table a text begins with, and what
+/// follows the line below it.
+fn table(text: &str) -> Option<(&str, &str)> {
+    let (columns, rest) = text.split_once('\n')?;
+    let (rule, rows) = rest.split_once('\n')?;
+    let is_rule = rule.starts_with('|') && rule.chars().all(|c| "|-: ".contains(c));
+    (columns.starts_with('|') && is_rule).then_some((columns, rows))
 }
 
 fn split(text: &str) -> (String, Vec<Section>) {

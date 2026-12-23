@@ -118,8 +118,19 @@ This is the most expensive change.
 
 - The router and query code carry over; Start adds server functions and
   server rendering. The web app's entry and build config change. Medium cost,
-  no effect on tenancy or boundaries beyond adding a rule that server
-  functions call the API, not the database.
+  no effect on tenancy or boundaries.
+- The web app has no server functions of its own for data. Its server makes
+  the first page and passes `/api/` on to the service, so that the browser
+  knows one origin: the session cookie stays on it, no rules for other origins
+  are needed, and the same API serves mobile and desktop apps later.
+- Pages read through one function that checks every answer against the
+  contract of the service. The contract is a TypeScript package, so no client
+  is generated for the web app; other languages use the OpenAPI file.
+- Astryx is beta and pinned. About half of the 376 kB (compressed) the browser
+  loads first is Astryx, because its entry points import more than a page
+  uses. Accepted for now; look at it again with its next version.
+- The boundary check knows apps: features meet in pages only, and no app
+  reaches the database or the inside of a service.
 
 ### Inversify → wiring by hand
 

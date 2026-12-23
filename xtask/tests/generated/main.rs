@@ -4,4 +4,5 @@
 mod broken;
 mod service;
 mod tenancy;
+mod web;
 mod workspace;

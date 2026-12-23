@@ -53,13 +53,14 @@ Answers (*example*): back end TypeScript with two services, web React.
 order-desk/
   apps/web/                     React app (package @repo/web)
   services/api/                 HTTP API (package @repo/api)
+    contract/                   shapes of its requests and answers, for apps (package @repo/api-contract)
     modules/orders/             business module, its own package
     modules/billing/
   services/worker/              background jobs (package @repo/worker)
   libs/core/ts/kernel/          shared domain types (package @repo/kernel)
   libs/core/ts/database/        tenant-scoped data access
   libs/utils/ts/date-format/    one helper library, named for what it does
-  contracts/openapi/api.yaml
+  contracts/openapi/api.json    written from the contract, for clients in other languages
   infra/docker/compose/{api,worker,web,postgres}.yaml
   package.json                  workspaces: apps/*, services/*, services/*/modules/*, libs/*/ts/*
   turbo.jsonc
