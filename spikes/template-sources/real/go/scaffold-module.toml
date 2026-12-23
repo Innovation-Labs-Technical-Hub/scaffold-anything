@@ -1,0 +1,13 @@
+# The sample identity this project is written with, and what replaces it.
+# Longer samples are replaced first.
+[[rename]]
+sample = "example.com/scaffold-sample"
+answer = "{go_module}"
+
+[[rename]]
+sample = "scaffold-sample"
+answer = "{slug}"
+
+[[rename]]
+sample = "ScaffoldSample"
+answer = "{pascal}"

@@ -1,0 +1,17 @@
+# The sample identity this project is written with, and what replaces it.
+# Paths are renamed with the same table, so the package directory moves too.
+[[rename]]
+sample = "org/example/scaffoldsample"
+answer = "{java_package_path}"
+
+[[rename]]
+sample = "org.example.scaffoldsample"
+answer = "{java_package}"
+
+[[rename]]
+sample = "scaffold-sample"
+answer = "{slug}"
+
+[[rename]]
+sample = "ScaffoldSample"
+answer = "{pascal}"

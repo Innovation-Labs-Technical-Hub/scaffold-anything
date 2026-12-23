@@ -1,0 +1,12 @@
+# The sample identity this project is written with, and what replaces it.
+[[rename]]
+sample = "@scaffold-sample/"
+answer = "@{slug}/"
+
+[[rename]]
+sample = "scaffold-sample"
+answer = "{slug}"
+
+[[rename]]
+sample = "ScaffoldSample"
+answer = "{pascal}"

@@ -1,0 +1,6 @@
+{
+  "name": "@{{ slug }}/cli",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@{{ slug }}/greeting": "*" }
+}

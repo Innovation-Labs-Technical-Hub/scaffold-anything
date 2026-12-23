@@ -1,0 +1,4 @@
+# Answers used for every render in this spike.
+name = "Order Desk"
+go_module = "github.com/acme/order-desk"
+java_group = "com.acme"

@@ -1,0 +1,6 @@
+{
+  "name": "@scaffold-sample/cli",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@scaffold-sample/greeting": "*" }
+}
