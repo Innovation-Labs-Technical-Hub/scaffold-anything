@@ -72,11 +72,29 @@ fn package_json(text: &str) -> Result<Vec<Declared>, String> {
             }
         }
     }
+    if let Some(overrides) = json.get("overrides").and_then(Value::as_object) {
+        overridden(overrides, &mut found);
+    }
     if let Some(manager) = json.get("packageManager").and_then(Value::as_str) {
         let (name, version) = manager.split_once('@').unwrap_or((manager, ""));
         found.push(declared(format!("tool:{name}"), version));
     }
     Ok(found)
+}
+
+/// npm nests an override under the package whose dependency it replaces.
+fn overridden(overrides: &serde_json::Map<String, Value>, found: &mut Vec<Declared>) {
+    for (name, version) in overrides {
+        match version {
+            Value::Object(inner) => overridden(inner, found),
+            // `$name` repeats the version the file declares for that package.
+            Value::String(version) if version.starts_with('$') => {}
+            version => found.push(declared(
+                format!("npm:{name}"),
+                version.as_str().unwrap_or_default(),
+            )),
+        }
+    }
 }
 
 fn mise_toml(text: &str) -> Result<Vec<Declared>, String> {
@@ -186,6 +204,17 @@ mod tests {
                 "[tools]\nnode = \"24.1.0\"\n\"npm:x\" = { version = \"latest\" }\n"
             ),
             [pair("tool:node", "24.1.0"), pair("npm:x", "latest")]
+        );
+    }
+
+    #[test]
+    fn reads_npm_overrides_at_any_depth() {
+        assert_eq!(
+            pairs(
+                "package.json",
+                r#"{"overrides":{"a":{"b":"1.0.0","c":{"d":"^2.0.0"}},"e":"$e"}}"#
+            ),
+            [pair("npm:b", "1.0.0"), pair("npm:d", "^2.0.0")]
         );
     }
 

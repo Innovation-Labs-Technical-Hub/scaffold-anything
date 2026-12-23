@@ -13,3 +13,11 @@ license = "MIT"
 id = "npm:@fission-ai/openspec"
 version = "2.4.2"
 license = "MIT"
+
+# A dependency of OpenSpec, raised above the version OpenSpec asks for: that
+# one brings a tar with known vulnerabilities. Remove it once OpenSpec asks
+# for this version or a newer one.
+[[version]]
+id = "npm:skills"
+version = "1.12.2"
+license = "MIT"
