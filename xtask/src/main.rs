@@ -4,7 +4,14 @@
 #![allow(clippy::print_stdout, clippy::print_stderr)] // A task runner reports to the terminal.
 
 mod agents;
+mod boundaries;
+mod combinations;
+mod documents;
+mod golden;
 mod hygiene;
+mod propose;
+mod scenarios;
+mod templates;
 mod tools;
 
 use std::path::{Path, PathBuf};
@@ -22,7 +29,16 @@ Tasks:
   deny           Check dependencies: advisories, licenses, sources
   agents check   Check that agent files match their source
   agents sync    Regenerate agent files from their source
-  spec           Validate OpenSpec specs and changes, strictly";
+  spec           Validate OpenSpec specs and changes, strictly
+  scenarios      Check that a test names every scenario of the specs
+  boundaries     Check what the crates may depend on and use
+  catalog        Check the modules, the versions and the tested combinations
+  matrix         Compose every possible combination and check its documents
+  golden         Compare the tested combinations with their stored output
+  golden update  Store their output anew, to be reviewed as a diff
+  combinations   Create the tested combinations and run their own checks
+  catalog propose [--major]
+                 Look for newer versions and write them into the catalog";
 
 type Step = fn(&Path) -> Result<(), String>;
 
@@ -34,6 +50,12 @@ const CHECKS: &[(&str, Step)] = &[
     ("deny", tools::deny),
     ("agents check", agents::check),
     ("spec", tools::spec),
+    ("scenarios", scenarios::run),
+    ("boundaries", boundaries::run),
+    ("catalog", templates::catalog),
+    ("matrix", templates::matrix),
+    ("golden", golden::check),
+    ("combinations", combinations::run),
 ];
 
 fn main() -> ExitCode {
@@ -48,6 +70,9 @@ fn main() -> ExitCode {
         ["check"] => check_all(&root),
         ["agents", "sync"] => agents::sync(&root),
         ["agents", "check"] => agents::check(&root),
+        ["golden", "update"] => golden::update(&root),
+        ["catalog", "propose"] => propose::run(&root, false),
+        ["catalog", "propose", "--major"] => propose::run(&root, true),
         [name] => match CHECKS.iter().find(|(step, _)| step == name) {
             Some((_, step)) => step(&root),
             None => Err(format!("unknown task `{name}`\n\n{USAGE}")),

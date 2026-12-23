@@ -1,0 +1,143 @@
+==> .agents/skills/check-work/SKILL.md (base)
+    = modules/base/skills/check-work/SKILL.md
+==> .claude/skills/check-work/SKILL.md (base)
+    = modules/base/skills/check-work/SKILL.md
+==> .design/README.md (base)
+    = modules/base/files/.design/README.md
+==> .design/decisions/0001-starting-choices.md (scaffold)
+    # 0001. Starting choices
+
+    - Status: Accepted
+
+    ## Context
+
+    Order Desk was generated from a set of answers. They decide which parts the
+    repository started with.
+
+    ## Decision
+
+    - **Project name:** Order Desk
+    - **Short name** in packages and paths: `order-desk`
+    - **Copyright:** 2026 Acme
+    - **Which license:** MIT License. Short and permissive.
+    - **Use a backend as a service:** No. Your own back end.
+    - **Which platforms:** Back end. Services with an API. Web. A web app.
+    - **Names of the services:** `api`
+    - **Which language (api):** TypeScript. One language with the web app.
+    - **Which framework (api):** Alpha. The first fixture framework.
+    - **Which web framework:** Gamma. The only fixture web framework.
+    - **Background jobs:** None. Nothing runs in the background.
+    - **Which services run next to it:** Database. Most services store something.
+
+    ## Consequences
+
+    The repository started with these parts:
+
+    - The shared root of the project.
+    - The MIT License.
+    - The TypeScript workspace.
+    - The rules of the back end.
+    - The rules of the web app.
+    - A shared TypeScript library.
+    - A TypeScript service.
+    - A web app.
+    - A database for development.
+
+    A later choice gets a record of its own that says which one it replaces.
+==> .gitignore (base)
+    = modules/base/contrib/gitignore
+==> .principles/backend.md (platform.backend)
+    = modules/platform/backend/principles/backend.md
+==> .principles/web.md (platform.web)
+    = modules/platform/web/principles/web.md
+==> .principles/working-here.md (base)
+    = modules/base/principles/working-here.md
+==> .scaffold/answers.toml (scaffold)
+    # The answers this project was generated from. scaffold reads them to add to
+    # or update the project; the project itself does not need them.
+
+    schema = 1
+
+    [generator]
+    catalog = "<hash of the templates>"
+    version = "0.0.0"
+
+    [project]
+    copyright_holder = "Acme"
+    name = "Order Desk"
+    slug = "order-desk"
+    year = 2026
+==> AGENTS.md (base)
+    # Order Desk
+
+    Instructions for agents.
+
+    ## Commands
+
+    - `mise run check`: every check
+==> CLAUDE.md (scaffold)
+    @AGENTS.md
+==> LICENSE (license.mit)
+    MIT License
+
+    Copyright (c) 2026 Acme
+==> README.md (base)
+    # Order Desk
+
+    A project.
+
+    ## Parts
+
+    - [`services/api`](services/api/README.md): a service
+    - [`apps/web`](apps/web/README.md): the web app
+==> apps/web/Dockerfile (stack.web.gamma)
+    = modules/stack/service/alpha/files/Dockerfile
+==> apps/web/README.md (stack.web.gamma)
+    # Web app of Order Desk
+
+    Nothing to install. Run with `node src/main.ts`, test with `node --test`, build with `docker build .`.
+==> apps/web/src/main.ts (stack.web.gamma)
+    export const title = "order-desk";
+==> compose.yaml (base)
+    name: order-desk
+
+    include:
+      - infra/docker/compose/api.yaml
+      - infra/docker/compose/database.yaml
+==> infra/docker/compose/api.yaml (stack.service.alpha)
+    services:
+      api:
+        build: ../../../services/api
+==> infra/docker/compose/database.yaml (infra.database)
+    = modules/infra/database/files/infra/docker/compose/database.yaml
+==> libs/core/ts/kernel/src/index.ts (library.kernel)
+    // Shared types of @order-desk.
+    export type Id = string;
+==> mise.toml (base)
+    = modules/base/contrib/mise.toml
+==> package.json (ecosystem.ts)
+    {
+      "name": "order-desk",
+      "private": true,
+      "workspaces": [
+        "services/*",
+        "apps/*",
+        "libs/*/ts/*"
+      ],
+      "devDependencies": {
+        "alpha-framework": "2.0.1",
+        "gamma-framework": "3.1.0"
+      }
+    }
+==> run.sh (base, executable)
+    #!/bin/sh
+    echo order-desk
+==> services/api/Dockerfile (stack.service.alpha)
+    = modules/stack/service/alpha/files/Dockerfile
+==> services/api/README.md (stack.service.alpha)
+    # Api
+
+    Nothing to install. Run with `node src/api.ts`, test with `node --test`, build with `docker build .`.
+==> services/api/src/api.ts (stack.service.alpha)
+    export class ApiApp {}
+    export const name = "@order-desk/api";

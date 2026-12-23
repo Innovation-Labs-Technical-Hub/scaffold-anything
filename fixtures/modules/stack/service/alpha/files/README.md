@@ -1,3 +1,3 @@
 # Sample Service
 
-Install with `npm install`, run with `npm start`, test with `npm test`, build with `docker build .`.
+Nothing to install. Run with `node src/sample_service.ts`, test with `node --test`, build with `docker build .`.

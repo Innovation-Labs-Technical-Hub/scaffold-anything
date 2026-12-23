@@ -1,3 +1,3 @@
 # Web app of Scaffold Sample
 
-Run with `npm start`, test with `npm test`.
+Nothing to install. Run with `node src/main.ts`, test with `node --test`, build with `docker build .`.

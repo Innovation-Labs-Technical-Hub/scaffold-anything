@@ -1,0 +1,104 @@
+==> .agents/skills/check-work/SKILL.md (base)
+    = modules/base/skills/check-work/SKILL.md
+==> .claude/skills/check-work/SKILL.md (base)
+    = modules/base/skills/check-work/SKILL.md
+==> .design/README.md (base)
+    = modules/base/files/.design/README.md
+==> .design/decisions/0001-starting-choices.md (scaffold)
+    # 0001. Starting choices
+
+    - Status: Accepted
+
+    ## Context
+
+    Order Desk was generated from a set of answers. They decide which parts the
+    repository started with.
+
+    ## Decision
+
+    - **Project name:** Order Desk
+    - **Short name** in packages and paths: `order-desk`
+    - **Copyright:** 2026 Acme
+    - **Which license:** MIT License. Short and permissive.
+    - **Use a backend as a service:** Yes. A hosted service is the back end.
+    - **Which provider:** Provider One. First fixture provider.
+    - **How do users sign in:** External sign-in. One account for several products.
+    - **Take payments:** Cards. Most users pay by card.
+    - **How is it observed:** Basic. Errors and logs.
+
+    ## Consequences
+
+    The repository started with these parts:
+
+    - The shared root of the project.
+    - The MIT License.
+    - External sign-in.
+    - Observability.
+    - Payments.
+    - Provider One.
+
+    A later choice gets a record of its own that says which one it replaces.
+==> .gitignore (base)
+    = modules/base/contrib/gitignore
+==> .principles/working-here.md (base)
+    = modules/base/principles/working-here.md
+==> .scaffold/answers.toml (scaffold)
+    # The answers this project was generated from. scaffold reads them to add to
+    # or update the project; the project itself does not need them.
+
+    schema = 1
+
+    [baas]
+    payments = "cards"
+    provider = "one"
+    sign-in = "external"
+    use = "yes"
+
+    [generator]
+    catalog = "<hash of the templates>"
+    version = "0.0.0"
+
+    [project]
+    copyright_holder = "Acme"
+    name = "Order Desk"
+    slug = "order-desk"
+    year = 2026
+==> AGENTS.md (base)
+    # Order Desk
+
+    Instructions for agents.
+
+    ## Commands
+
+    - `mise run check`: every check
+==> CLAUDE.md (scaffold)
+    @AGENTS.md
+==> LICENSE (license.mit)
+    MIT License
+
+    Copyright (c) 2026 Acme
+==> README.md (base)
+    # Order Desk
+
+    A project.
+
+    ## Parts
+==> THIRD_PARTY_NOTICES.md (feature.observability)
+    = modules/feature/observability/THIRD_PARTY.md
+==> compose.yaml (base)
+    name: order-desk
+
+    include: []
+==> contracts/payments.toml (feature.payments)
+    = modules/feature/payments/files/contracts/payments.toml
+==> contracts/sign-in.toml (feature.external-sign-in)
+    = modules/feature/external-sign-in/files/contracts/sign-in.toml
+==> infra/baas.toml (provider.baas.one)
+    = modules/provider/baas/one/files/infra/baas.toml
+==> infra/observability.toml (feature.observability)
+    = modules/feature/observability/files/infra/observability.toml
+==> mise.toml (base)
+    = modules/base/contrib/mise.toml
+==> run.sh (base, executable)
+    #!/bin/sh
+    echo order-desk

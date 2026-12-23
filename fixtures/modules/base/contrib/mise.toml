@@ -2,4 +2,4 @@
 node = "24.23.0"
 
 [tasks.check]
-run = "true"
+run = "node --test"
