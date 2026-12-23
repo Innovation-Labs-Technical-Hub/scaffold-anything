@@ -1,0 +1,42 @@
+# Third-party notices
+
+This repository is licensed under the MIT License (see `LICENSE`). It
+contains the third-party material listed below, each under its own license.
+
+Dependencies that are installed by a package manager and not committed
+(Rust crates in `Cargo.lock`, npm packages in `package-lock.json` files)
+are not listed here; their licenses are checked by `cargo deny` for Rust and
+recorded in [`.design/stack-catalog.md`](.design/stack-catalog.md) for the
+stacks the tool generates.
+
+## OpenSpec skills and configuration
+
+- Source: OpenSpec, https://github.com/Fission-AI/OpenSpec, npm package
+  `@fission-ai/openspec` version 2.4.2, written by its `init` command.
+- Paths: `.agents/skills/openspec*/`, their generated copies in
+  `.claude/skills/openspec*/`, and `openspec/config.yaml`.
+- License: MIT.
+
+```text
+MIT License
+
+Copyright (c) 2025 FISSION AI INC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
