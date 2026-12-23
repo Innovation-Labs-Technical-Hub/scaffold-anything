@@ -11,6 +11,8 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+crossterm = { version = "0.29", default-features = false, features = ["bracketed-paste", "events", "windows"] }
+rustix = { version = "1", features = ["pty", "termios", "process"] }
 scaffold-agent-files = { path = "crates/agent-files" }
 scaffold-answers = { path = "crates/answers" }
 scaffold-catalog = { path = "crates/catalog" }
@@ -19,6 +21,8 @@ scaffold-compose = { path = "crates/compose" }
 scaffold-manifest = { path = "crates/manifest" }
 scaffold-merge = { path = "crates/merge" }
 scaffold-plan = { path = "crates/plan" }
+scaffold-prompt = { path = "crates/prompt" }
+scaffold-pty-session = { path = "crates/pty-session" }
 scaffold-questions = { path = "crates/questions" }
 scaffold-render = { path = "crates/render" }
 scaffold-sources = { path = "crates/sources" }
@@ -26,9 +30,12 @@ scaffold-tree = { path = "crates/tree" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.11"
+signal-hook = { version = "0.4", default-features = false }
 tempfile = "3"
 toml = { version = "1", default-features = false, features = ["std", "serde", "parse", "display"] }
 toml_edit = "0.25"
+unicode-width = "0.2"
+vt100 = "0.18"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
