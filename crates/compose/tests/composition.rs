@@ -233,7 +233,7 @@ fn a_service_has_a_readme_that_names_its_commands() {
     let tree = fixture_engine().generate(&answers(&[])).expect("composes");
     let readme = text(&tree, "services/api/README.md");
     assert!(readme.starts_with("# Api\n"));
-    assert!(readme.contains("`npm start`") && readme.contains("`npm test`"));
+    assert!(readme.contains("`node src/api.ts`") && readme.contains("`node --test`"));
 }
 
 /// Scenario: generated-baseline: Principles from modules
@@ -285,7 +285,7 @@ fn the_record_of_the_answers_lists_every_choice_and_part() {
         .expect("composes");
     let record = text(&tree, ".design/decisions/0001-starting-choices.md");
     assert!(record.contains("- **Which license:** MIT License. Short and permissive.\n"));
-    assert!(record.contains("- **Which language (`worker`):** TypeScript."));
+    assert!(record.contains("- **Which language (worker):** TypeScript."));
     assert!(record.contains("- **Names of the services:** `api`, `worker`\n"));
     assert_eq!(record.matches("- A TypeScript service.\n").count(), 1);
 }
