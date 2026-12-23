@@ -27,6 +27,16 @@ all produce the same answers structure, validated by the same rules.
 - **WHEN** `scaffold.toml` contains a key the tool does not know
 - **THEN** the tool exits non-zero and names the key
 
+#### Scenario: Key for a question that was not asked
+
+- **WHEN** `scaffold.toml` answers a question that the other answers make irrelevant
+- **THEN** the tool exits non-zero and names the key
+
+#### Scenario: Newer format
+
+- **WHEN** `scaffold.toml` has a `schema` number the tool does not know
+- **THEN** the tool exits non-zero and names the number it can read
+
 ### Requirement: Answers stored in the project
 
 Every generated project SHALL contain `.scaffold/answers.toml` with the full
@@ -36,6 +46,11 @@ answers, defaults included, and the tool version and catalog version used.
 
 - **WHEN** a user runs the same tool version with the project's `.scaffold/answers.toml`
 - **THEN** the output equals the files the tool originally wrote
+
+#### Scenario: Other answers for an existing project
+
+- **WHEN** the target is a generated project and the given answers differ from its stored ones
+- **THEN** the tool exits non-zero, names the keys that differ and writes nothing
 
 ### Requirement: File hashes stored
 
@@ -56,3 +71,30 @@ names or absolute paths; the copyright year is an answer.
 
 - **WHEN** a project is generated in a later year from the same answers
 - **THEN** the `LICENSE` file shows the year stored in the answers
+
+### Requirement: Names safe to write
+
+The project name and copyright holder MUST be one line of printable text. The
+short name used in packages and paths SHALL be derived from the project name
+as lowercase letters, digits and single hyphens, starting with a letter, and
+MUST NOT be a name Windows reserves.
+
+#### Scenario: Vietnamese project name
+
+- **WHEN** the project is named `Đơn hàng Việt`
+- **THEN** the short name is `don-hang-viet` and the documents show the name as typed
+
+#### Scenario: Name reserved on Windows
+
+- **WHEN** the short name would be `con`, `nul` or another name Windows reserves
+- **THEN** the tool exits non-zero and says why
+
+#### Scenario: No short name can be derived
+
+- **WHEN** the project name has no letter the tool can turn into a short name
+- **THEN** the tool asks for a short name in the terminal, and otherwise exits non-zero and names the `slug` key
+
+#### Scenario: Line break in a name
+
+- **WHEN** an answers file has a project name with a line break or control character
+- **THEN** the tool exits non-zero and names the key

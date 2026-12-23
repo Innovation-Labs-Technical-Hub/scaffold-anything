@@ -12,6 +12,7 @@ answers are limited to tested combinations. Design: `.design/question-flow.md`.
 The tool SHALL ask its questions in the order of one tree: project identity,
 then whether a backend-as-a-service is used, then platforms, then per-platform
 stack choices, then cross-cutting choices, then infrastructure, then a review.
+Questions about a service SHALL be asked once for each service named.
 
 #### Scenario: Order of the first questions
 
@@ -23,10 +24,15 @@ stack choices, then cross-cutting choices, then infrastructure, then a review.
 - **WHEN** the user answers yes to the backend-as-a-service question
 - **THEN** the tool asks the provider, sign-in, payments and observability questions of that branch and does not ask the back-end language or framework questions
 
+#### Scenario: Questions per service
+
+- **WHEN** the user names two services
+- **THEN** the tool asks the language question for each of them by name
+
 ### Requirement: Only tested options are offered
 
 A question MUST offer only options that the catalog lists as tested together
-with the answers already given.
+with the answers already given. A question with no option MUST NOT be shown.
 
 #### Scenario: Untested option hidden
 
@@ -35,8 +41,13 @@ with the answers already given.
 
 #### Scenario: Single remaining option
 
-- **WHEN** filtering leaves exactly one option for a question
+- **WHEN** filtering leaves exactly one option for a question that takes one option
 - **THEN** the question is skipped and the choice is shown in the review
+
+#### Scenario: Nothing to offer yet
+
+- **WHEN** no platform has a tested option
+- **THEN** no platform question is shown and the tool says that it creates the baseline only
 
 ### Requirement: Defaults on every question
 
@@ -58,6 +69,11 @@ anything, and MUST write nothing if the user does not confirm.
 - **WHEN** the user declines at the review step
 - **THEN** no file or directory is created and the exit code is non-zero
 
+#### Scenario: Back from the review
+
+- **WHEN** the user goes back at the review step
+- **THEN** the last question is shown again with the answer given before
+
 ### Requirement: Texts kept apart from logic
 
 Every question, option label and message shown to the user SHALL come from a
@@ -67,3 +83,48 @@ message catalog keyed by id, in English first.
 
 - **WHEN** a module manifest names a message id that the catalog does not contain
 - **THEN** validation of the module fails and names the id
+
+### Requirement: Questions usable in any terminal
+
+The questions SHALL be answerable with arrow keys and by typing, SHALL offer a
+way back one step that keeps the earlier answers, and MUST be readable without
+color and in a terminal 40 columns wide.
+
+#### Scenario: Back one step
+
+- **WHEN** the user presses Esc at a question
+- **THEN** the previous question is shown with the answer given before
+
+#### Scenario: Typing selects
+
+- **WHEN** the user types the beginning of an option's label in a list
+- **THEN** that option is highlighted
+
+#### Scenario: Narrow terminal
+
+- **WHEN** the terminal is 40 columns wide
+- **THEN** no text is cut off and the highlighted option is visible
+
+#### Scenario: Without color
+
+- **WHEN** `NO_COLOR` is set
+- **THEN** no color code is written and the highlighted and default options are marked with characters
+
+### Requirement: Leaving at any time
+
+Ctrl+C SHALL end the command at any question with a non-zero exit code, and
+MUST leave no file behind and the terminal in its normal mode.
+
+#### Scenario: Ctrl+C at a question
+
+- **WHEN** the user presses Ctrl+C at any question
+- **THEN** the command ends, nothing was created and typed text is visible again
+
+### Requirement: No terminal
+
+Without a terminal the tool MUST NOT wait for input.
+
+#### Scenario: No terminal and no answers
+
+- **WHEN** `scaffold new` runs without a terminal and without `--default` or `--answers`
+- **THEN** it exits non-zero at once and names both options

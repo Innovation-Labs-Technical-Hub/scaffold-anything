@@ -12,23 +12,40 @@ principles, agent files, OpenSpec and containers. Design:
 
 Every generated project SHALL use the top-level layout `apps/`, `services/`,
 `libs/core/`, `libs/utils/`, `contracts/`, `infra/docker/`,
-`infra/terraform/`, `.principles/`, `.design/` and `openspec/`, omitting
-directories for platforms that were not chosen.
+`infra/terraform/`, `tools/`, `.principles/`, `.design/` and `openspec/`,
+omitting `apps/` and `services/` when no platform needs them. Libraries SHALL
+sit one level deeper, in a directory named for their ecosystem.
 
 #### Scenario: Back end only
 
 - **WHEN** the user chooses only a back end
 - **THEN** the project has `services/` and no `apps/`
 
+#### Scenario: Baseline only
+
+- **WHEN** no platform is chosen
+- **THEN** the project has neither `apps/` nor `services/`, and every other directory explains what belongs in it
+
+#### Scenario: Library of a single ecosystem
+
+- **WHEN** a project has one ecosystem and a shared library
+- **THEN** the library is in `libs/core/<ecosystem>/`
+
 ### Requirement: Documentation
 
 Every generated project SHALL contain a `README.md` at the root and in each
-app and service, explaining how to install, run, test and build it.
+app and service, explaining how to install, run, test and build it. The
+documents MUST name only files and commands that exist in the project.
 
 #### Scenario: Service README
 
 - **WHEN** a project with a service named `api` is generated
 - **THEN** `services/api/README.md` exists and names the commands to run and test it
+
+#### Scenario: Documents are truthful
+
+- **WHEN** a project is generated
+- **THEN** every relative link in its documents leads to a file, and every command they name is defined in the project
 
 ### Requirement: Principles and design
 
@@ -40,27 +57,44 @@ selected module and `.design/` with a record of the answers chosen.
 - **WHEN** a selected module provides principles
 - **THEN** they appear in `.principles/` with how each is checked
 
+#### Scenario: Record of the answers
+
+- **WHEN** a project is generated
+- **THEN** `.design/` holds a decision record that lists every answer chosen
+
 ### Requirement: Agent files from one source
 
 Every generated project SHALL contain `AGENTS.md` with all agent
 instructions, `CLAUDE.md` containing only an import of `AGENTS.md`, skills in
 `.agents/skills/`, a generated copy in `.claude/skills/`, and a command that
-fails when the copy differs from the source.
+fails when the copy differs from the source. The command MUST run without the
+`scaffold` binary.
 
 #### Scenario: Drift detected
 
 - **WHEN** a user edits a skill in `.agents/skills/` without syncing
 - **THEN** the project's agent check fails and names the skill
 
+#### Scenario: Every rule can fail
+
+- **WHEN** any single rule of the agent check is broken on purpose
+- **THEN** the project's agent check fails and names the file
+
+#### Scenario: Link among the copies
+
+- **WHEN** a symbolic link stands where the sync of the agent files writes or removes a file
+- **THEN** check and sync fail and name the link, and nothing is changed behind it
+
 ### Requirement: OpenSpec initialised
 
 Every generated project SHALL contain an initialised `openspec/` directory
-with a pinned OpenSpec version, and its strict validation MUST pass.
+with a pinned OpenSpec version and at least one spec, and its strict
+validation MUST pass.
 
 #### Scenario: Validation passes
 
 - **WHEN** a fresh project runs OpenSpec strict validation
-- **THEN** it exits with success
+- **THEN** it exits with success and has validated at least one spec
 
 ### Requirement: Containers
 
@@ -72,6 +106,11 @@ development stack.
 
 - **WHEN** a project with a back end and a database is generated
 - **THEN** `compose.yaml` includes the files for both from `infra/docker/compose/`
+
+#### Scenario: Nothing to run yet
+
+- **WHEN** a project has no service
+- **THEN** `compose.yaml` is valid and the README does not tell the user to start it
 
 ### Requirement: Independent of the tool
 

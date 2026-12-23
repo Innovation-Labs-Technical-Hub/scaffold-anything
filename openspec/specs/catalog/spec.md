@@ -12,7 +12,8 @@ and the command that updates it. Design: `.design/engine/catalog.md`,
 
 Every tool, library, image and action version used by a module SHALL be an
 exact version from the catalog; a floating version such as `latest` or a
-range MUST be refused.
+range MUST be refused. A file that declares versions in a format the check
+cannot read MUST be refused as well.
 
 #### Scenario: Floating version
 
@@ -24,22 +25,45 @@ range MUST be refused.
 - **WHEN** a module source pins a version different from the catalog's
 - **THEN** the catalog check fails and names both versions
 
+#### Scenario: Version file the check cannot read
+
+- **WHEN** a module contains a dependency manifest of an ecosystem the check has no reader for
+- **THEN** the catalog check fails and names the file
+
 ### Requirement: Tested combinations listed
 
-The catalog SHALL list the combinations the CI matrix tests, and an option
-MUST NOT appear in the questions unless it appears in at least one tested
-combination.
+The catalog SHALL list the combinations the CI matrix tests. An option counts
+as tested when it is in at least one combination, is together in one
+combination with every other option it can affect, and one combination is the
+exact set of defaults. An option that is not
+tested MUST NOT appear in the questions.
 
 #### Scenario: Option without a combination
 
 - **WHEN** a module is added to the catalog but to no tested combination
 - **THEN** the catalog check fails and names the module
 
+#### Scenario: Interacting pair without a combination
+
+- **WHEN** two options can affect each other and no combination holds both
+- **THEN** the catalog check fails and names the pair
+
+#### Scenario: Defaults without a combination
+
+- **WHEN** no combination is exactly the default of every question
+- **THEN** the catalog check fails and says so
+
+#### Scenario: Every combination composes
+
+- **WHEN** the matrix task runs
+- **THEN** it composes every possible combination of the modules without building them and names each one that fails
+
 ### Requirement: Update command
 
 The tool's maintainers SHALL have an update command that proposes newer
 versions as a diff to the catalog, and a proposed version MUST be accepted
-only after the CI matrix passed with it.
+only after the CI matrix passed with it. A new major version MUST be reported
+and not proposed unless the maintainer asks for major versions.
 
 #### Scenario: Update proposed
 
@@ -51,6 +75,11 @@ only after the CI matrix passed with it.
 - **WHEN** the newest published version is a prerelease
 - **THEN** the update command does not propose it
 
+#### Scenario: Major version held back
+
+- **WHEN** the newest stable version has a higher major number
+- **THEN** the update command names it and leaves the catalog at the newest version of the current major
+
 ### Requirement: License recorded
 
 Each catalog entry SHALL record the license of the library or tool, and a
@@ -61,3 +90,13 @@ records an accepted exception with its reason.
 
 - **WHEN** an entry's license is not on the allow list and has no exception
 - **THEN** the catalog check fails and names the entry
+
+### Requirement: Lock files in step
+
+A module that carries a dependency manifest SHALL carry its lock file, and
+the check MUST fail when the two do not agree.
+
+#### Scenario: Lock file out of step
+
+- **WHEN** a module's dependency manifest and its lock file name different versions
+- **THEN** the catalog check fails and names the module and the dependency
