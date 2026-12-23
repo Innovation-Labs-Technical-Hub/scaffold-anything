@@ -1,0 +1,30 @@
+# Pinned tools and the commands of this repository: https://mise.jdx.dev
+
+[env]
+# The checks need no telemetry.
+OPENSPEC_TELEMETRY = "0"
+# Makes the pinned `openspec` command available.
+_.path = ["tools/node_modules/.bin"]
+
+[tools]
+node = "24.23.0"
+
+[tasks.setup]
+description = "Install the pinned tools of the checks"
+run = "npm ci --prefix tools --ignore-scripts"
+
+[tasks.check]
+description = "Run every check"
+depends = ["check:agents", "check:specs"]
+
+[tasks."check:agents"]
+description = "Compare the agent files with their source"
+run = "npm --prefix tools run check:agents"
+
+[tasks."check:specs"]
+description = "Validate the specs and proposed changes"
+run = "npm --prefix tools run check:specs"
+
+[tasks."agents:sync"]
+description = "Copy the skills to where Claude Code reads them"
+run = "npm --prefix tools run sync:agents"

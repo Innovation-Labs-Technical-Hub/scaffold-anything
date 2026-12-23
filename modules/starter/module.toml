@@ -1,0 +1,10 @@
+[module]
+id = "starter"
+kind = "base"
+summary = "module.starter"
+only_without = "stack"
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"

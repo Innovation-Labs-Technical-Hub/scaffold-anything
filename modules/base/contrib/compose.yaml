@@ -1,0 +1,5 @@
+# Services for development. Each part of the project has its own file in
+# infra/docker/compose/; this file only lists them.
+name: scaffold-sample
+
+include: []

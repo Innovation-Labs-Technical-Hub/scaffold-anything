@@ -1,0 +1,144 @@
+//! The catalog refuses what is not pinned, licensed and tested.
+
+mod support;
+
+use support::{edit, fixture_sources, problems};
+
+const MATRIX: &str = "catalog/matrix.toml";
+const PACKAGE: &str = "modules/stack/web/gamma/contrib/package.json";
+
+fn only(found: &[String]) -> &str {
+    assert_eq!(found.len(), 1, "{found:#?}");
+    &found[0]
+}
+
+/// Scenario: catalog: Floating version
+#[test]
+fn a_range_or_a_floating_tag_is_refused_with_module_file_and_dependency() {
+    for version in ["^3.1.0", "latest", "3.x"] {
+        let mut sources = fixture_sources();
+        edit(&mut sources, PACKAGE, |text| text.replace("3.1.0", version));
+        assert_eq!(
+            only(&problems(&sources)),
+            format!(
+                "modules/stack/web/gamma/contrib/package.json: `stack.web.gamma` uses `npm:gamma-framework` at `{version}`, which is not an exact version"
+            )
+        );
+    }
+}
+
+/// Scenario: catalog: Version differs from catalog
+#[test]
+fn another_version_than_the_catalogs_is_refused_with_both_versions() {
+    let mut sources = fixture_sources();
+    edit(&mut sources, PACKAGE, |text| text.replace("3.1.0", "3.2.0"));
+    let found = problems(&sources);
+    assert!(only(&found).contains("3.2.0, but the catalog pins 3.1.0"));
+}
+
+/// Scenario: catalog: Version file the check cannot read
+#[test]
+fn a_dependency_manifest_without_a_reader_is_refused() {
+    let mut sources = fixture_sources();
+    edit(
+        &mut sources,
+        "modules/stack/service/beta/files/go.mod",
+        |_| "module example.com/x\n".to_owned(),
+    );
+    assert!(
+        only(&problems(&sources))
+            .starts_with("modules/stack/service/beta/files/go.mod: declares versions")
+    );
+}
+
+/// Scenario: catalog: Lock file out of step
+#[test]
+fn a_lock_file_with_another_version_is_refused() {
+    let mut sources = fixture_sources();
+    let manifest = r#"{"devDependencies":{"gamma-framework":"3.1.0"}}"#;
+    let lock = r#"{"packages":{"":{"devDependencies":{"gamma-framework":"3.1.0"}},"node_modules/gamma-framework":{"version":"3.0.0"}}}"#;
+    let directory = "modules/base/files/tools";
+    edit(&mut sources, &format!("{directory}/package.json"), |_| {
+        manifest.to_owned()
+    });
+    assert!(only(&problems(&sources)).contains("without its lock file"));
+    let lock_path = format!("{directory}/package-lock.json");
+    edit(&mut sources, &lock_path, |_| lock.to_owned());
+    let found = problems(&sources);
+    assert!(only(&found).contains("`base` has `gamma-framework` at another version"));
+    edit(&mut sources, &lock_path, |_| lock.replace("3.0.0", "3.1.0"));
+    assert_eq!(problems(&sources), Vec::<String>::new());
+}
+
+/// Scenario: catalog: Disallowed license
+#[test]
+fn a_license_outside_the_list_needs_an_exception_with_a_reason() {
+    let mut sources = fixture_sources();
+    edit(&mut sources, "catalog/versions.toml", |text| {
+        text.replace(
+            "exception = \"Runs as a separate, unmodified service.\"\n",
+            "",
+        )
+    });
+    assert_eq!(
+        only(&problems(&sources)),
+        "catalog/versions.toml: `image:database` has the license `Database-License`, which is not allowed and has no exception"
+    );
+}
+
+/// Scenario: catalog: Option without a combination
+#[test]
+fn an_option_no_combination_holds_is_refused_with_its_module() {
+    let mut sources = fixture_sources();
+    edit(&mut sources, MATRIX, |text| {
+        text.replace("baas.payments = \"cards\"\n", "")
+    });
+    assert_eq!(
+        only(&problems(&sources)),
+        "catalog/matrix.toml: no combination holds `baas.payments=cards`, so its module `feature.payments` is not tested"
+    );
+}
+
+/// Scenario: catalog: Interacting pair without a combination
+#[test]
+fn a_pair_that_can_affect_each_other_needs_a_combination() {
+    let mut sources = fixture_sources();
+    edit(&mut sources, "modules/infra/cache/module.toml", |text| {
+        format!("{text}\n[interaction]\ninteracts_with = [\"feature.queue\"]\n")
+    });
+    assert_eq!(
+        only(&problems(&sources)),
+        "catalog/matrix.toml: `backend.jobs=queue` and `infrastructure.services=cache` can affect each other and no combination holds both"
+    );
+}
+
+/// Scenario: catalog: Defaults without a combination
+#[test]
+fn the_defaults_need_a_combination_of_their_own() {
+    let mut sources = fixture_sources();
+    edit(&mut sources, MATRIX, |text| {
+        text.replacen(
+            "id = \"defaults\"\n",
+            "id = \"defaults\"\n[combination.answers]\nproject.license = \"apache-2.0\"\n",
+            1,
+        )
+        .replacen("project.license = \"apache-2.0\"\nservice", "service", 1)
+    });
+    assert_eq!(
+        only(&problems(&sources)),
+        "catalog/matrix.toml: no combination is exactly the default of every question"
+    );
+}
+
+/// Scenario: question-flow: Missing message id
+#[test]
+fn a_text_id_the_messages_do_not_have_is_refused() {
+    let mut sources = fixture_sources();
+    edit(&mut sources, "catalog/messages/en.toml", |text| {
+        text.replace("gamma = \"A web app.\"\n", "")
+    });
+    assert_eq!(
+        only(&problems(&sources)),
+        "modules/stack/web/gamma/module.toml: the text `module.gamma` is not in catalog/messages/en.toml"
+    );
+}

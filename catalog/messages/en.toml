@@ -1,0 +1,20 @@
+[question]
+"project.license.label" = "Which license does the project have?"
+"project.license.record" = "License"
+"platforms.label" = "Which platforms does the project have?"
+"platforms.record" = "Platforms"
+
+[option]
+"project.license.mit.label" = "MIT License"
+"project.license.mit.reason" = "Short and permissive: anyone may use the code if they keep the notice."
+"project.license.apache-2.0.label" = "Apache License 2.0"
+"project.license.apache-2.0.reason" = "Permissive like MIT, and contributors also grant their patents."
+"project.license.proprietary.label" = "No license, all rights reserved"
+"project.license.proprietary.reason" = "For code that is not shared: nobody else may use it."
+
+[module]
+base = "The root of the project: rules, design, specs, agent files and checks."
+starter = "What to know while the project has no app or service."
+license-mit = "The MIT License."
+license-apache = "The Apache License 2.0."
+license-proprietary = "All rights reserved."

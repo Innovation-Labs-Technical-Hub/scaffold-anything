@@ -1,0 +1,12 @@
+# Values that belong to one machine, secrets included
+.env
+.env.*
+!.env.example
+mise.local.toml
+
+# Installed dependencies
+node_modules/
+
+# Files of the operating system
+.DS_Store
+Thumbs.db

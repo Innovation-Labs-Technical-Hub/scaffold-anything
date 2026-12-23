@@ -1,0 +1,13 @@
+# The questions of `scaffold new`, in the order they are asked. A question is
+# asked only when a tested option for it exists, so what is not built yet is
+# not here as a promise: see `.design/engine/catalog.md`.
+
+[[question]]
+id = "project.license"
+stage = "project"
+kind = "one"
+
+[[question]]
+id = "platforms"
+stage = "platforms"
+kind = "several"

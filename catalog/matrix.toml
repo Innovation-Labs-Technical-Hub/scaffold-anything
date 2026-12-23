@@ -1,0 +1,15 @@
+# The combinations that are generated and checked end to end. An option that is
+# in none of them is not offered.
+
+[[combination]]
+id = "defaults"
+
+[[combination]]
+id = "apache"
+[combination.answers]
+project.license = "apache-2.0"
+
+[[combination]]
+id = "proprietary"
+[combination.answers]
+project.license = "proprietary"

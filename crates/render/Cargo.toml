@@ -1,0 +1,16 @@
+[package]
+name = "scaffold-render"
+description = "Module files rewritten from the sample identity to the user's"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+scaffold-answers.workspace = true
+scaffold-tree.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+# Every version a generated project uses, exact, with its license.
+# `cargo xtask catalog propose` looks for newer ones.
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD"]
+
+[[version]]
+id = "tool:node"
+version = "24.23.0"
+license = "MIT"
+
+[[version]]
+id = "npm:@fission-ai/openspec"
+version = "2.4.2"
+license = "MIT"

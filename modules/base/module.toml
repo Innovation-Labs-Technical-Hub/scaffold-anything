@@ -1,0 +1,42 @@
+[module]
+id = "base"
+kind = "base"
+summary = "module.base"
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"
+
+[[contribute]]
+file = "AGENTS.md"
+format = "markdown-sections"
+fragment = "contrib/AGENTS.md"
+
+[[contribute]]
+file = ".principles/README.md"
+format = "markdown-sections"
+fragment = "contrib/principles.md"
+
+[[contribute]]
+file = "mise.toml"
+format = "toml"
+fragment = "contrib/mise.toml"
+
+[[contribute]]
+file = "compose.yaml"
+format = "compose-include"
+fragment = "contrib/compose.yaml"
+
+[[contribute]]
+file = ".gitignore"
+format = "lines"
+fragment = "contrib/gitignore"
+
+[[checks]]
+name = "install"
+run = ["npm", "ci", "--prefix", "tools", "--ignore-scripts"]
+
+[[checks]]
+name = "check"
+run = ["npm", "--prefix", "tools", "run", "check"]

@@ -1,0 +1,15 @@
+[package]
+name = "scaffold-sources"
+description = "The catalog and the modules, embedded in the binary or read from a directory"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+scaffold-manifest.workspace = true
+
+[lints]
+workspace = true

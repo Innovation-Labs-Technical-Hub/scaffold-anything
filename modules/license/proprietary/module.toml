@@ -1,0 +1,4 @@
+[module]
+id = "license.proprietary"
+kind = "license"
+summary = "module.license-proprietary"

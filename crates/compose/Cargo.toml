@@ -1,0 +1,26 @@
+[package]
+name = "scaffold-compose"
+description = "Answers and modules composed into one file tree"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+scaffold-agent-files.workspace = true
+scaffold-answers.workspace = true
+scaffold-catalog.workspace = true
+scaffold-manifest.workspace = true
+scaffold-merge.workspace = true
+scaffold-questions.workspace = true
+scaffold-render.workspace = true
+scaffold-tree.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+scaffold-sources.workspace = true
+
+[lints]
+workspace = true

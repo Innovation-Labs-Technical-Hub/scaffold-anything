@@ -1,0 +1,14 @@
+{
+  "name": "scaffold-sample-tools",
+  "private": true,
+  "description": "The checks of this repository, apart from the code of its apps and services",
+  "scripts": {
+    "check": "npm run check:agents && npm run check:specs",
+    "check:agents": "node agent-files.mjs check",
+    "check:specs": "node specs.mjs",
+    "sync:agents": "node agent-files.mjs sync"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "2.4.2"
+  }
+}

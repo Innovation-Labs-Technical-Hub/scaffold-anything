@@ -1,0 +1,20 @@
+# What each question offers, best first. The reason shown to the user is in
+# `messages/`, and `matrix.toml` says where each option is tested.
+
+[[option]]
+question = "project.license"
+value = "mit"
+rank = 1
+modules = ["license.mit"]
+
+[[option]]
+question = "project.license"
+value = "apache-2.0"
+rank = 2
+modules = ["license.apache"]
+
+[[option]]
+question = "project.license"
+value = "proprietary"
+rank = 3
+modules = ["license.proprietary"]
