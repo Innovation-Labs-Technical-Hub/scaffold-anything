@@ -1,0 +1,31 @@
+# Boundary enforcement
+
+Principles that can be checked are checked by a tool that fails the build.
+Two boundaries matter in every back end: the **layer** boundary (domain does
+not import infrastructure or frameworks) and the **module** boundary (one
+module does not reach inside another; it uses the other's public API).
+
+Tools named here come from the [stack catalog](stack-catalog.md) where the
+owner chose one; the others are proposals, marked *proposal*, to be confirmed
+when that language's phase starts.
+
+| Ecosystem | Layer boundary | Module boundary | Notes |
+| --- | --- | --- | --- |
+| TypeScript | dependency-cruiser rules: `domain` may not import `infrastructure`, `http`, framework or ORM packages | each module is a workspace package whose `exports` expose only its public entry; dependency-cruiser forbids deep imports and relative paths across packages | Syntax rules the default template enforces with ESLint (no `process`, `eval`, `globalThis` in modules) need a Biome GritQL plugin or a small ESLint config: see [default-typescript-template.md](default-typescript-template.md) |
+| Go | `depguard` (in golangci-lint) denies infrastructure and framework imports in `domain` packages | Go `internal/` directories: the compiler refuses imports from outside the module's tree | Both run in `golangci-lint run` |
+| Rust | each layer is a crate; a domain crate has no infrastructure dependency (*proposal*: `cargo-deny` `bans` with `wrappers` so only infrastructure crates may depend on `sqlx`, `axum`) | each module is a crate; only its `pub` API is visible | The owner's table: "each module is a crate" |
+| Java | ArchUnit layer rules | Spring Modulith `verify()` (module API in the base package, internals in sub-packages) | Both run as JUnit tests |
+| Python | import-linter `layers` contract | import-linter `independence` and `forbidden` contracts between modules | `lint-imports` in CI |
+| Kotlin (KMP, Android) | *proposal*: Konsist tests, or Gradle module dependencies (domain module without Android or Ktor dependencies) | Gradle modules with `implementation` (not `api`) dependencies | Confirm in the mobile phase |
+| Swift | Swift Package targets per layer: a domain target without dependencies | targets per feature; `internal` access by default | No common lint for imports: the package graph is the check |
+| Dart (Flutter) | *proposal*: packages per layer in a Melos/pub workspace, plus a custom lint rule | packages per feature | Confirm in the Flutter phase |
+
+Every back-end or mobile module declares a `boundaries` check in its manifest;
+a module without one is not accepted. The CI matrix runs it on every
+combination, and the generated project runs it in its own CI and in
+`mise run check`.
+
+Each of these checks has a negative test in this repository (planned with the
+first template of each language): a fixture that crosses the boundary on
+purpose and must fail, so a misconfigured rule that passes everything is
+caught.
