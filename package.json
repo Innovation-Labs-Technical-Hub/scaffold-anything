@@ -1,0 +1,9 @@
+{
+  "name": "scaffold-anything-tooling",
+  "private": true,
+  "description": "Pinned tooling for this repository. The tool itself is Rust; see Cargo.toml.",
+  "license": "MIT",
+  "devDependencies": {
+    "@fission-ai/openspec": "2.4.2"
+  }
+}
