@@ -34,7 +34,7 @@ with the answers already given. A question with no option MUST NOT be shown.
 
 #### Scenario: Single remaining option
 
-- **WHEN** filtering leaves exactly one option for a question
+- **WHEN** filtering leaves exactly one option for a question that takes one option
 - **THEN** the question is skipped and the choice is shown in the review
 
 #### Scenario: Nothing to offer yet
