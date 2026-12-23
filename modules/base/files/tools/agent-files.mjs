@@ -12,6 +12,7 @@ import {
   readdirSync,
   rmSync,
   rmdirSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,17 +31,25 @@ const at = (path) => join(root, ...path.split("/"));
 const exists = (path) => existsSync(at(path));
 const read = (path) => readFileSync(at(path));
 
+const isFile = (path) => statSync(at(path), { throwIfNoEntry: false })?.isFile() ?? false;
+const isDirectory = (path) => statSync(at(path), { throwIfNoEntry: false })?.isDirectory() ?? false;
 const isLink = (path) => lstatSync(at(path), { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
 
 /** Every file below `directory`, as paths relative to the repository. */
 function files(directory) {
-  if (!exists(directory)) return [];
+  if (!isDirectory(directory)) return [];
   return readdirSync(at(directory))
     .sort()
     .flatMap((name) => {
       const path = `${directory}/${name}`;
       return lstatSync(at(path)).isDirectory() ? files(path) : [path];
     });
+}
+
+/** The names of the skills in the source. */
+function skillNames() {
+  const names = isDirectory(SOURCE) ? readdirSync(at(SOURCE)) : [];
+  return names.filter((name) => !name.startsWith(".")).sort();
 }
 
 /** The value of a top-level key in the front matter of a skill. */
@@ -67,7 +76,7 @@ function skillProblems(name) {
   const links = files(directory).filter(isLink);
   if (links.length > 0) return links.map((path) => `${path}: a skill holds plain files, not links`);
   const path = `${directory}/SKILL.md`;
-  if (!exists(path)) return [`${directory}: SKILL.md is missing`];
+  if (!isFile(path)) return [`${directory}: SKILL.md is missing`];
   const text = read(path).toString("utf8");
   const problems = [];
   if (field(text, "name") !== name) {
@@ -87,37 +96,41 @@ function skillProblems(name) {
 /** What is wrong with the sources themselves. No sync can repair it. */
 function sourceProblems() {
   const problems = [];
-  if (!exists("AGENTS.md")) {
+  if (!isFile("AGENTS.md")) {
     problems.push("AGENTS.md: is missing; it is the only instruction file");
   } else if (read("AGENTS.md").length > INSTRUCTIONS_MAX_BYTES) {
     problems.push("AGENTS.md: is larger than 32 KiB; move procedures into skills");
   }
-  if (!isLink("CLAUDE.md") && exists("CLAUDE.md") && read("CLAUDE.md").toString("utf8") !== IMPORT) {
+  if (!isLink("CLAUDE.md") && isFile("CLAUDE.md") && read("CLAUDE.md").toString("utf8") !== IMPORT) {
     problems.push("CLAUDE.md: must hold only `@AGENTS.md`; move its content into AGENTS.md");
   }
-  const names = exists(SOURCE) ? readdirSync(at(SOURCE)) : [];
-  const skills = names.filter((name) => !name.startsWith(".")).sort();
-  return [...problems, ...skills.flatMap(skillProblems)];
+  return [...problems, ...skillNames().flatMap(skillProblems)];
 }
 
-/** What stands where a sync writes: links, which lead elsewhere, and files. */
+/** What stands where a sync writes: links, which lead elsewhere, files where
+ * directories belong, and directories where files belong. */
 function obstacles() {
-  const isFile = (path) => exists(path) && !lstatSync(at(path)).isDirectory() && !isLink(path);
   const directories = [".claude", COPY];
-  const copies = [];
-  if (!directories.some((path) => isLink(path) || isFile(path))) {
-    const names = exists(SOURCE) ? readdirSync(at(SOURCE)).sort() : [];
-    const skills = names.filter((name) => !name.startsWith(".")).map((name) => `${COPY}/${name}`);
-    directories.push(...skills);
-    copies.push(...skills.filter((path) => !isLink(path) && !isFile(path)).flatMap(files));
+  const written = ["CLAUDE.md"];
+  const present = [];
+  if (directories.every((path) => !exists(path) || (isDirectory(path) && !isLink(path)))) {
+    for (const name of skillNames()) {
+      const copy = `${COPY}/${name}`;
+      directories.push(copy);
+      if (isLink(copy) || !isDirectory(copy)) continue;
+      present.push(...files(copy));
+      written.push(...files(`${SOURCE}/${name}`).map((path) => COPY + path.slice(SOURCE.length)));
+    }
   }
+  const links = new Set([...directories, ...written, ...present].filter(isLink));
   return [
-    ...["CLAUDE.md", ...directories, ...copies]
-      .filter(isLink)
-      .map((path) => `${path}: is a link, and the sync writes only plain files; remove the link`),
+    ...[...links].map((path) => `${path}: is a link, and the sync writes only plain files; remove the link`),
     ...directories
-      .filter(isFile)
+      .filter((path) => isFile(path) && !links.has(path))
       .map((path) => `${path}: is a file where a directory belongs; move it away`),
+    ...written
+      .filter((path) => isDirectory(path) && !links.has(path))
+      .map((path) => `${path}: is a directory where a file belongs; move it away`),
   ];
 }
 

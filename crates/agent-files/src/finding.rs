@@ -21,6 +21,12 @@ pub enum Finding {
         /// The link, relative to the root.
         path: PathBuf,
     },
+    /// A file stands where the sync needs a directory, or a directory where it
+    /// writes a file.
+    InTheWay {
+        /// What stands there, relative to the root.
+        path: PathBuf,
+    },
     /// A skill in the source is not valid.
     InvalidSkill {
         /// The skill directory, relative to the root.
@@ -72,6 +78,11 @@ impl fmt::Display for Finding {
             Self::Link { path } => write!(
                 f,
                 "{} is a symbolic link, and the sync writes only plain files: remove the link, then run the sync",
+                path.display()
+            ),
+            Self::InTheWay { path } => write!(
+                f,
+                "{} is a file where a directory belongs, or the other way around: move it away, then run the sync",
                 path.display()
             ),
             Self::InvalidSkill { dir, reason } => {

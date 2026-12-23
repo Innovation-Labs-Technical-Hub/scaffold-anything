@@ -34,11 +34,11 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
     let mut findings = Vec::new();
     findings.extend(instructions::check_agents_md(root)?);
     let (skills, invalid) = discover_skills(root)?;
-    let links = links(root, &skills)?;
-    if !links.is_empty() {
+    let obstacles = obstacles(root, &skills)?;
+    if !obstacles.is_empty() {
         // What is behind a link says nothing about the copy.
         findings.extend(invalid);
-        findings.extend(links);
+        findings.extend(obstacles);
         return Ok(findings);
     }
     findings.extend(instructions::claude_md_finding(
@@ -61,11 +61,11 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, Error> {
 ///
 /// # Errors
 ///
-/// Refuses to write anything when a skill source is invalid or a symbolic link
-/// stands where it writes, and fails when a file cannot be read or written.
+/// Refuses to write anything when a skill source is invalid or something else
+/// stands where it writes, a symbolic link for example, and fails when a file cannot be read or written.
 pub fn sync(root: &Path) -> Result<SyncReport, Error> {
     let (skills, mut invalid) = discover_skills(root)?;
-    invalid.extend(links(root, &skills)?);
+    invalid.extend(obstacles(root, &skills)?);
     if !invalid.is_empty() {
         return Err(Error::InvalidSource { findings: invalid });
     }
@@ -101,29 +101,46 @@ pub fn sync(root: &Path) -> Result<SyncReport, Error> {
     Ok(report)
 }
 
-/// Every link on the way to a file the sync writes or removes.
-fn links(root: &Path, skills: &[Skill]) -> Result<Vec<Finding>, Error> {
+/// What stands in the way of the sync: every link on the way to a file it
+/// writes or removes, and everything that is a file instead of a directory or
+/// the other way around.
+fn obstacles(root: &Path, skills: &[Skill]) -> Result<Vec<Finding>, Error> {
     let copy = Path::new(CLAUDE_SKILLS_DIR);
-    let mut paths = vec![PathBuf::from(CLAUDE_MD)];
+    let mut found = Vec::new();
+    // Returns whether there is a directory whose content can be looked at.
+    let mut look = |path: PathBuf, wants_directory: bool| {
+        let Ok(about) = fs::symlink_metadata(root.join(&path)) else {
+            return false;
+        };
+        if about.is_symlink() {
+            found.push(Finding::Link { path });
+        } else if about.is_dir() != wants_directory {
+            found.push(Finding::InTheWay { path });
+        } else {
+            return wants_directory;
+        }
+        false
+    };
+    look(PathBuf::from(CLAUDE_MD), false);
     // The outermost first: what is below a link is not looked at.
     let above: Vec<&Path> = copy.ancestors().filter(|p| *p != Path::new("")).collect();
-    paths.extend(above.iter().rev().map(|path| path.to_path_buf()));
-    let is_link = |path: &Path| root.join(path).is_symlink();
-    if let Some(link) = above.iter().rev().find(|path| is_link(path)) {
-        paths.retain(|path| !path.starts_with(link) || path == link);
-    } else {
+    if above
+        .iter()
+        .rev()
+        .all(|path| look(path.to_path_buf(), true))
+    {
         for skill in skills {
             let directory = copy.join(&skill.name);
-            if !is_link(&directory) {
-                let files = list_files(root, &directory)?;
-                paths.extend(files.into_iter().map(|file| directory.join(file)));
+            if look(directory.clone(), true) {
+                let mut files: BTreeSet<PathBuf> = skill.files.iter().cloned().collect();
+                files.extend(list_files(root, &directory)?);
+                for file in files {
+                    look(directory.join(file), false);
+                }
             }
-            paths.push(directory);
         }
     }
-    paths.retain(|path| is_link(path));
-    let links = paths.into_iter().map(|path| Finding::Link { path });
-    Ok(links.collect())
+    Ok(found)
 }
 
 struct Change {

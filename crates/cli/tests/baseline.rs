@@ -254,6 +254,38 @@ const RULES: &[Broken] = &[
         ".claude/skills/agent-files/old.md",
     ),
     (
+        "a directory stands where a copy has a file",
+        |r| {
+            remove(r, COPY);
+            fs::create_dir(r.join(COPY)).expect("created");
+        },
+        COPY,
+    ),
+    (
+        "a directory stands where CLAUDE.md belongs",
+        |r| {
+            remove(r, "CLAUDE.md");
+            fs::create_dir(r.join("CLAUDE.md")).expect("created");
+        },
+        "CLAUDE.md",
+    ),
+    (
+        "a directory stands where AGENTS.md belongs",
+        |r| {
+            remove(r, "AGENTS.md");
+            fs::create_dir(r.join("AGENTS.md")).expect("created");
+        },
+        "AGENTS.md",
+    ),
+    (
+        "a file stands where the copies have their directory",
+        |r| {
+            fs::remove_dir_all(r.join(".claude")).expect("removed");
+            write(r, ".claude", "mine");
+        },
+        ".claude",
+    ),
+    (
         "a skill is written in the source",
         |r| {
             fs::create_dir(r.join(".claude/skills/mine")).expect("created");
