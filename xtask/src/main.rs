@@ -40,6 +40,9 @@ Tasks:
   locks update   Make the stored lock files anew, for changed manifests
   sample <combination> <directory>
                  Write the project the modules are the source of, to work in
+  project <combination> <directory>
+                 Write a tested combination as a user gets it, also with
+                 options that are held back
   combinations   Create the tested combinations and run their own checks
   browser <project>
                  Use the web app of an installed project in a real browser;
@@ -82,6 +85,7 @@ fn main() -> ExitCode {
         ["golden", "update"] => golden::update(&root),
         ["locks", "update"] => locks::update(&root),
         ["sample", combination, directory] => locks::sample(&root, combination, directory),
+        ["project", combination, directory] => locks::project(&root, combination, directory),
         [name @ ("browser" | "images"), project] => used(&root, name, Path::new(project)),
         ["catalog", "propose"] => propose::run(&root, false),
         ["catalog", "propose", "--major"] => propose::run(&root, true),

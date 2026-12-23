@@ -231,6 +231,13 @@ impl Catalog {
                     "`{option}` has the rank or value of another option"
                 ));
             }
+            if option
+                .held_back
+                .as_ref()
+                .is_some_and(|why| why.trim().is_empty())
+            {
+                problem(format!("`{option}` is held back without a reason"));
+            }
             for name in ["label", "reason"] {
                 let text = format!("option.{}.{}.{name}", option.question, option.value);
                 if self.messages.get(&text).is_none() {

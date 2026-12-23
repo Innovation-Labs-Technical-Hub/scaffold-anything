@@ -77,6 +77,13 @@ impl Engine {
         })
     }
 
+    /// Offers options held back, too. Only the checks that prove them do so.
+    #[must_use]
+    pub fn with_held_back(mut self) -> Self {
+        self.coverage = self.coverage.with_held_back();
+        self
+    }
+
     /// The catalog.
     #[must_use]
     pub fn catalog(&self) -> &Catalog {

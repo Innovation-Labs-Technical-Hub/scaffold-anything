@@ -8,7 +8,16 @@ use crate::{Versions, lock_files, readers};
 /// Compares the versions in every module's files with the catalog.
 #[must_use]
 pub fn check_versions(versions: &Versions, library: &Library) -> Vec<Problem> {
-    let mut problems = Vec::new();
+    let mut problems: Vec<Problem> = versions
+        .pins
+        .iter()
+        .filter_map(|pin| Some((pin, pin.only_for.as_ref()?)))
+        .filter(|(_, module)| library.get(module).is_none())
+        .map(|(pin, module)| {
+            let message = format!("`{}` is for `{module}`, which does not exist", pin.id);
+            Problem::new("catalog/versions.toml", message)
+        })
+        .collect();
     let locked = |module: &Module| {
         let ecosystem = &module.manifest.module.ecosystem;
         ecosystem.is_some()
@@ -39,7 +48,7 @@ fn compare(versions: &Versions, module: &str, id: &str, version: &str) -> Option
             "`{module}` uses `{id}` at `{version}`, which is not an exact version"
         ));
     }
-    match versions.get(id) {
+    match versions.get(id, module) {
         None => Some(format!(
             "`{module}` uses `{id}` {version}, which the catalog does not pin"
         )),

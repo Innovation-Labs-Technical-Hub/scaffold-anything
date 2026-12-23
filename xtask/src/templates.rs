@@ -34,7 +34,10 @@ pub fn load(root: &Path) -> Result<Vec<Templates>, String> {
                     problems.iter().map(|p| format!("{name}: {p}")).collect();
                 problems.join("\n")
             })?;
-            Ok(Templates { name, engine })
+            Ok(Templates {
+                name,
+                engine: engine.with_held_back(),
+            })
         })
         .collect()
 }

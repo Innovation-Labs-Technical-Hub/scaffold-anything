@@ -43,12 +43,17 @@ dated figure.
 
 A question may be listed before it has an option. It is then never asked.
 
-Two rules keep answers out that would not work:
+Three rules keep answers out that would not work, or that nobody has proven:
 
 - `needs = ["backend"]` on an option of a question that takes several
   answers: it is refused without the other option of the same question.
 - `fixed = true` on a question for names: it is answered with its default and
   not shown, until a combination with other names is tested.
+- `held_back = "<why>"` on an option: its combinations are generated and
+  checked, and nobody is offered it. This is for what only a system proves
+  that the checks here do not run on, such as an app on macOS
+  ([ci-matrix.md](../ci-matrix.md), tier 5). `cargo xtask project
+  <combination> <directory>` writes such a project for the jobs that prove it.
 
 ## Versions
 
@@ -75,6 +80,19 @@ overrides, `mise.toml`, Dockerfiles, Compose files, workflows) and fails when
 a version differs from the catalog, floats, or is not listed. Nothing is
 substituted at generation time. A dependency manifest of an ecosystem without
 a reader is refused, so a module cannot bring versions nobody checks.
+
+One version holds for all modules. Where a package has to exist twice, a
+second pin names the module it is for, and why; `propose` leaves it to a person:
+
+```toml
+# versions.toml (example)
+[[version]]
+id = "npm:react"
+version = "19.3.0"
+license = "MIT"
+only_for = "stack.mobile.ts.expo"
+reason = "React Native brings a renderer that takes exactly this version."
+```
 
 A license outside the allowed list needs an `exception` that says why it is
 acceptable.

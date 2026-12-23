@@ -52,6 +52,10 @@ fn propose(text: &str, with_major: bool, published: Published<'_>) -> Result<Str
                 .unwrap_or_default()
         };
         let (id, current) = (read("id").to_owned(), read("version").to_owned());
+        if pin.contains_key("only_for") {
+            println!("{id} {current}: kept as it is. {}", read("reason"));
+            continue;
+        }
         let Some(versions) = published(&id)? else {
             println!("{id} {current}: look for newer versions by hand");
             continue;
@@ -161,6 +165,13 @@ license = \"MIT\"
 id = \"image:two\"
 version = \"18.1\"
 license = \"MIT\"
+
+[[version]]
+id = \"npm:one\"
+version = \"0.9.0\"
+license = \"MIT\"
+only_for = \"stack.old\"
+reason = \"It is made for 0.9.\"
 ";
 
     fn propose_from(published: &[&str], with_major: bool) -> String {
@@ -179,6 +190,13 @@ license = \"MIT\"
             TEXT.replace("1.4.0", "1.10.0")
         );
         assert_eq!(propose_from(&["1.4.0", "1.3.0"], false), TEXT);
+    }
+
+    /// Scenario: catalog: Update of a version for one module
+    #[test]
+    fn a_version_for_one_module_is_left_to_a_person() {
+        let changed = propose_from(&["0.9.0", "0.9.5", "1.4.0", "1.5.0"], true);
+        assert_eq!(changed, TEXT.replace("1.4.0", "1.5.0"));
     }
 
     /// Scenario: catalog: Prerelease ignored

@@ -35,13 +35,21 @@ pub struct Pin {
     pub license: String,
     /// Why a license outside the allow list is accepted.
     pub exception: Option<String>,
+    /// The one module this version is for, next to the pin for all others.
+    pub only_for: Option<String>,
+    /// Why that module needs a version of its own.
+    pub reason: Option<String>,
 }
 
 impl Versions {
-    /// The pin with this id.
+    /// The pin with this id that holds for `module`.
     #[must_use]
-    pub fn get(&self, id: &str) -> Option<&Pin> {
-        self.pins.iter().find(|pin| pin.id == id)
+    pub fn get(&self, id: &str, module: &str) -> Option<&Pin> {
+        let with = |only_for| {
+            let mut pins = self.pins.iter();
+            pins.find(|pin| pin.id == id && pin.only_for.as_deref() == only_for)
+        };
+        with(Some(module)).or_else(|| with(None))
     }
 
     /// Checks the pins on their own: exact, once each, with a license.
@@ -51,8 +59,18 @@ impl Versions {
         for pin in &self.pins {
             let id = &pin.id;
             let mut problem = |message| problems.push(Problem::new(place, message));
-            if !seen.insert(id) {
+            if !seen.insert((id, &pin.only_for)) {
                 problem(format!("`{id}` is pinned twice"));
+            }
+            let has_reason = pin
+                .reason
+                .as_ref()
+                .is_some_and(|why| !why.trim().is_empty());
+            if pin.only_for.is_some() != has_reason {
+                problem(format!(
+                    "`{id}` {}: `only_for` and `reason` go together",
+                    pin.version
+                ));
             }
             if !is_exact(id, &pin.version) {
                 problem(format!(

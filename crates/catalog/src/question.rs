@@ -107,6 +107,8 @@ pub struct CatalogOption {
     /// Values of the same question this one is of no use without.
     #[serde(default)]
     pub needs: Vec<String>,
+    /// Why it is tested and not offered yet: what still has to prove it.
+    pub held_back: Option<String>,
 }
 
 impl fmt::Display for CatalogOption {

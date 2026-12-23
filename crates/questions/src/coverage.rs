@@ -20,6 +20,8 @@ pub struct Coverage {
     conflicts: BTreeSet<(OptionId, OptionId)>,
     /// Pairs that must be tested together.
     interactions: BTreeSet<(OptionId, OptionId)>,
+    /// Whether options held back are offered, too.
+    with_held_back: bool,
 }
 
 fn id(option: &CatalogOption) -> OptionId {
@@ -102,11 +104,20 @@ impl Coverage {
             .any(|set| set.contains(&a) && set.contains(&b))
     }
 
+    /// Offers options held back, too: for the checks that prove them.
+    #[must_use]
+    pub fn with_held_back(mut self) -> Self {
+        self.with_held_back = true;
+        self
+    }
+
     /// Whether the option may be offered next to those already chosen: it is
-    /// tested, fits all of them, and is tested with each it can affect.
+    /// tested and not held back, fits all of them, and is tested with each it
+    /// can affect.
     #[must_use]
     pub fn offers(&self, option: &CatalogOption, chosen: &[&CatalogOption]) -> bool {
-        self.is_tested(option)
+        (self.with_held_back || option.held_back.is_none())
+            && self.is_tested(option)
             && chosen.iter().all(|other| {
                 self.fit(option, other)
                     && (!self.interactions.contains(&pair(option, other))

@@ -2,7 +2,7 @@
 
 mod support;
 
-use support::{edit, fixture_sources, problems};
+use support::{edit, engine, fixture_sources, problems};
 
 const MATRIX: &str = "catalog/matrix.toml";
 const PACKAGE: &str = "modules/stack/web/gamma/contrib/package.json";
@@ -34,6 +34,55 @@ fn another_version_than_the_catalogs_is_refused_with_both_versions() {
     edit(&mut sources, PACKAGE, |text| text.replace("3.1.0", "3.2.0"));
     let found = problems(&sources);
     assert!(only(&found).contains("3.2.0, but the catalog pins 3.1.0"));
+}
+
+/// Scenario: catalog: Version for one module
+#[test]
+fn a_version_for_one_module_holds_for_nobody_else() {
+    let pin = |module: &str, reason: &str| {
+        let mut sources = fixture_sources();
+        edit(&mut sources, "catalog/versions.toml", |text| {
+            format!(
+                "{text}\n[[version]]\nid = \"npm:gamma-framework\"\nversion = \"2.0.0\"\nlicense = \"MIT\"\nonly_for = \"{module}\"\n{reason}"
+            )
+        });
+        sources
+    };
+    let reason = "reason = \"Its renderer needs it.\"\n";
+    let own = pin("stack.web.gamma", reason);
+    assert!(only(&problems(&own)).contains("3.1.0, but the catalog pins 2.0.0"));
+    let mut changed = own;
+    edit(&mut changed, PACKAGE, |text| text.replace("3.1.0", "2.0.0"));
+    assert_eq!(problems(&changed), Vec::<String>::new());
+
+    // Every other module keeps the version for all.
+    assert_eq!(problems(&pin("base", reason)), Vec::<String>::new());
+    assert!(only(&problems(&pin("base", ""))).contains("`only_for` and `reason` go together"));
+    assert!(only(&problems(&pin("nobody", reason))).contains("`nobody`, which does not exist"));
+}
+
+/// Scenario: catalog: Option held back
+#[test]
+fn a_combination_with_an_option_held_back_is_created_by_the_checks() {
+    let held_back = |reason: &str| {
+        let mut sources = fixture_sources();
+        edit(&mut sources, "catalog/options.toml", |text| {
+            let value = "value = \"queue\"\n";
+            text.replace(value, &format!("{value}held_back = \"{reason}\"\n"))
+        });
+        sources
+    };
+    assert_eq!(
+        only(&problems(&held_back(" "))),
+        "catalog/options.toml: `backend.jobs=queue` is held back without a reason"
+    );
+    let engine = engine(&held_back("Not proven.")).with_held_back();
+    let combinations = engine.combinations().expect("readable");
+    let (_, jobs) = combinations
+        .iter()
+        .find(|(id, _)| id == "jobs")
+        .expect("it is tested");
+    assert!(engine.sample(jobs).is_ok());
 }
 
 /// Scenario: catalog: Version file the check cannot read

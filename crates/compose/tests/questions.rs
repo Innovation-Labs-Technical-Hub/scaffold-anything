@@ -124,6 +124,28 @@ fn an_option_that_was_not_tested_with_an_earlier_answer_is_hidden() {
     assert_eq!(infrastructure("queue"), ["database"]);
 }
 
+/// Scenario: question-flow: Option held back hidden
+#[test]
+fn an_option_that_is_held_back_is_neither_shown_nor_taken() {
+    let mut sources = fixture_sources();
+    edit(&mut sources, "catalog/options.toml", |text| {
+        text.replace(
+            "value = \"cache\"\n",
+            "value = \"cache\"\nheld_back = \"Not proven.\"\n",
+        )
+    });
+    let with_cache = choices(&[("infrastructure.services", &["cache"])]);
+    let engine = engine(&sources);
+    let error = engine.questions().resolve(&with_cache).expect_err("hidden");
+    assert_eq!(
+        error.to_string(),
+        "`infrastructure.services`: `cache` is not offered with the other answers; choose from: database"
+    );
+    // The checks of the repository prove it like every other one.
+    let engine = engine.with_held_back();
+    assert!(engine.questions().resolve(&with_cache).is_ok());
+}
+
 #[test]
 fn an_option_that_refuses_an_earlier_answer_is_hidden() {
     let engine = fixture_engine();

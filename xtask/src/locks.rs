@@ -36,6 +36,19 @@ pub fn sample(root: &Path, combination: &str, directory: &str) -> Result<(), Str
     write(&tree, &root.join(directory))
 }
 
+/// Writes a combination into a new directory, as somebody who gave these
+/// answers would get it.
+pub fn project(root: &Path, combination: &str, directory: &str) -> Result<(), String> {
+    let templates = real(root)?;
+    let (_, answers) = templates::combinations(&templates)?
+        .into_iter()
+        .find(|(id, _)| id == combination)
+        .ok_or_else(|| format!("no combination is called `{combination}`"))?;
+    let tree = templates.engine.generate(&answers);
+    let tree = tree.map_err(|error| error.to_string())?;
+    write(&tree, &root.join(directory))
+}
+
 /// Makes the stored lock files anew. What a stored one holds is kept as long
 /// as the manifests still ask for it.
 pub fn update(root: &Path) -> Result<(), String> {
