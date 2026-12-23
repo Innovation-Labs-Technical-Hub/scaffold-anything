@@ -70,6 +70,8 @@ test('a forgotten password is replaced with the link from the mail', async ({ pa
   await page.context().clearCookies();
   await page.goto('/sign-in');
   await page.getByRole('link', { name: 'Forgot your password?' }).click();
+  // The page before has a field with the same label, and stays until the next one is there.
+  await expect(heading(page, 'Forgot your password?')).toBeVisible();
   await page.getByLabel('E-mail').fill(email);
   await send(page, 'Send me a link', page.getByText('Look into your mail'));
   await page.goto(await linkMailedTo(email, 'Choose a new password'));
