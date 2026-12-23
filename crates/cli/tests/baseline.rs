@@ -8,7 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use support::{Ran, done, edit, project, read, space, write};
+use support::{Ran, done, edit, project, project_without_a_platform, read, space, write};
 
 const SKILL: &str = ".agents/skills/agent-files/SKILL.md";
 const COPY: &str = ".claude/skills/agent-files/SKILL.md";
@@ -39,7 +39,7 @@ fn agent_check(root: &Path) -> Ran {
 /// Scenario: generated-baseline: Baseline only
 #[test]
 fn without_a_platform_every_directory_says_what_belongs_in_it() {
-    let space = project();
+    let space = project_without_a_platform();
     let root = space.path().join("demo");
     assert!(!root.join("apps").exists());
     assert!(!root.join("services").exists());
@@ -82,7 +82,7 @@ fn a_decision_record_lists_every_answer() {
 /// Scenario: generated-baseline: Nothing to run yet
 #[test]
 fn a_project_without_a_service_does_not_ask_to_start_one() {
-    let space = project();
+    let space = project_without_a_platform();
     let root = space.path().join("demo");
     let compose = read(&root, "compose.yaml");
     let settings: Vec<&str> = compose

@@ -5,11 +5,18 @@
 id = "defaults"
 
 [[combination]]
+id = "baseline"
+[combination.answers]
+platforms = []
+
+[[combination]]
 id = "apache"
 [combination.answers]
+platforms = []
 project.license = "apache-2.0"
 
 [[combination]]
 id = "proprietary"
 [combination.answers]
+platforms = []
 project.license = "proprietary"

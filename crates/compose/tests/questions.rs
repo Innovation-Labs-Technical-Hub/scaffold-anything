@@ -12,7 +12,10 @@ use support::{choices, edit, engine, fixture_engine, fixture_sources};
 /// The keys that are shown one after another, answering with `given` and with
 /// the default where it has none.
 fn shown(engine: &Engine, given: &Choices) -> Vec<String> {
-    let questions = engine.questions();
+    shown_by(&engine.questions(), given)
+}
+
+fn shown_by(questions: &QuestionTree, given: &Choices) -> Vec<String> {
     let mut answers = Choices::new();
     let mut keys = Vec::new();
     while let Some(step) = questions.next(&answers).expect("answers fit") {
@@ -52,15 +55,8 @@ fn every_service_has_its_own_language_question() {
     );
 }
 
-/// Scenario: question-flow: Untested option hidden
-#[test]
-fn an_option_that_was_not_tested_with_an_earlier_answer_is_hidden() {
-    // The queue and the cache now affect each other, and no combination has
-    // both. Loading the engine refuses such a catalog, so its parts are used.
-    let mut sources = fixture_sources();
-    edit(&mut sources, "modules/infra/cache/module.toml", |text| {
-        format!("{text}\n[interaction]\ninteracts_with = [\"feature.queue\"]\n")
-    });
+/// The catalog and the modules, without the checks that need both.
+fn parts(sources: &[SourceFile]) -> (Catalog, Library) {
     let below = |directory: &str| -> Vec<SourceFile> {
         let files = sources.iter().filter_map(|file| {
             Some(SourceFile {
@@ -72,6 +68,33 @@ fn an_option_that_was_not_tested_with_an_earlier_answer_is_hidden() {
     };
     let catalog = Catalog::from_files(&below("catalog/")).expect("a catalog");
     let library = Library::from_files(&below("modules/")).expect("modules");
+    (catalog, library)
+}
+
+/// The real questions at a time when no platform is built yet.
+fn without_a_platform() -> (Catalog, Library) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut sources = scaffold_sources::read(&root).expect("sources are readable");
+    edit(&mut sources, "catalog/options.toml", |text| {
+        let platforms = "[[option]]\nquestion = \"platforms\"";
+        text[..text.find(platforms).expect("it is offered")].to_owned()
+    });
+    edit(&mut sources, "catalog/matrix.toml", |text| {
+        text.replace("platforms = []\n", "")
+    });
+    parts(&sources)
+}
+
+/// Scenario: question-flow: Untested option hidden
+#[test]
+fn an_option_that_was_not_tested_with_an_earlier_answer_is_hidden() {
+    // The queue and the cache now affect each other, and no combination has
+    // both. Loading the engine refuses such a catalog, so its parts are used.
+    let mut sources = fixture_sources();
+    edit(&mut sources, "modules/infra/cache/module.toml", |text| {
+        format!("{text}\n[interaction]\ninteracts_with = [\"feature.queue\"]\n")
+    });
+    let (catalog, library) = parts(&sources);
     let coverage = Coverage::new(&catalog, &library).expect("combinations");
     let questions = QuestionTree::new(&catalog, &coverage);
     let infrastructure = |jobs: &str| -> Vec<String> {
@@ -128,10 +151,11 @@ fn a_question_with_one_option_is_answered_without_being_shown() {
 /// Scenario: question-flow: Nothing to offer yet
 #[test]
 fn a_question_without_tested_options_is_not_shown() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let engine = engine(&scaffold_sources::read(&root).expect("sources are readable"));
-    assert!(!engine.questions().offers_a_stack());
-    assert_eq!(shown(&engine, &Choices::new()), ["project.license"]);
+    let (catalog, library) = without_a_platform();
+    let coverage = Coverage::new(&catalog, &library).expect("combinations");
+    let questions = QuestionTree::new(&catalog, &coverage);
+    assert!(!questions.offers_a_stack());
+    assert_eq!(shown_by(&questions, &Choices::new()), ["project.license"]);
     assert!(fixture_engine().questions().offers_a_stack());
 }
 
@@ -183,14 +207,74 @@ fn an_answer_to_a_question_that_does_not_apply_is_refused() {
 
 #[test]
 fn a_platform_nobody_built_yet_is_refused_honestly() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let engine = engine(&scaffold_sources::read(&root).expect("sources are readable"));
-    let error = engine
-        .questions()
+    let (catalog, library) = without_a_platform();
+    let coverage = Coverage::new(&catalog, &library).expect("combinations");
+    let error = QuestionTree::new(&catalog, &coverage)
         .resolve(&choices(&[("platforms", &["web"])]))
         .expect_err("nothing is offered");
     assert_eq!(
         error.to_string(),
         "`platforms`: `web` is not offered; this version has no tested option here yet"
+    );
+}
+
+/// Scenario: question-flow: Needed option left out
+#[test]
+fn an_option_without_the_one_it_needs_is_refused_with_both_names() {
+    let mut sources = fixture_sources();
+    edit(&mut sources, "catalog/options.toml", |text| {
+        let web = "question = \"platforms\"\nvalue = \"web\"\n";
+        assert!(text.contains(web));
+        text.replace(web, &format!("{web}needs = [\"backend\"]\n"))
+    });
+    let engine = engine(&sources);
+    let refused = engine
+        .questions()
+        .resolve(&choices(&[("platforms", &["web"])]));
+    assert_eq!(
+        refused.expect_err("web alone").to_string(),
+        "`platforms`: `web` needs `backend`; add it, or leave `web` out"
+    );
+    for fine in [&["backend"][..], &["backend", "web"], &[]] {
+        assert!(
+            engine
+                .questions()
+                .resolve(&choices(&[("platforms", fine)]))
+                .is_ok()
+        );
+    }
+    let every = engine.questions().every_combination().expect("answers fit");
+    assert!(
+        every
+            .iter()
+            .all(|c| c.get("platforms").is_none_or(|p| p.values() != ["web"]))
+    );
+}
+
+/// Scenario: question-flow: Another name than the tested one
+#[test]
+fn a_fixed_name_is_not_asked_and_another_one_is_refused() {
+    let mut sources = fixture_sources();
+    edit(&mut sources, "catalog/questions.toml", |text| {
+        text.replace(
+            "default = [\"api\"]\n",
+            "default = [\"api\"]\nfixed = true\n",
+        )
+    });
+    edit(&mut sources, "catalog/matrix.toml", |text| {
+        text.replace("services = [\"api\", \"worker\"]\n", "")
+            .replace(
+                "service.api.language = \"ts\"\nservice.worker",
+                "service.api",
+            )
+    });
+    let engine = engine(&sources);
+    assert!(!shown(&engine, &Choices::new()).contains(&"services".to_owned()));
+    let refused = engine
+        .questions()
+        .resolve(&choices(&[("services", &["orders"])]));
+    assert_eq!(
+        refused.expect_err("another name").to_string(),
+        "`services`: `orders` is not offered with the other answers; choose from: api"
     );
 }

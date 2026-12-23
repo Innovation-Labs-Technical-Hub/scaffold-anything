@@ -1,0 +1,28 @@
+[env]
+# Turborepo sends no usage data from this project.
+TURBO_TELEMETRY_DISABLED = "1"
+
+[tools]
+bun = "1.4.4"
+
+[tasks.setup]
+depends = ["setup:code"]
+
+[tasks."setup:code"]
+description = "Install the packages of the TypeScript workspace"
+run = "bun install"
+
+[tasks.dev]
+description = "Start every app and service, and restart them on a change"
+run = "bun run dev"
+
+[tasks.check]
+depends = ["check:code"]
+
+[tasks."check:code"]
+description = "Format, lint, boundaries, types, tests and builds"
+run = "bun run check"
+
+[tasks.test]
+description = "Run the tests"
+run = "bun run test"

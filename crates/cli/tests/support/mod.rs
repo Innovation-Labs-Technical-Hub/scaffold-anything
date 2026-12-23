@@ -59,6 +59,14 @@ pub fn project() -> TempDir {
     space
 }
 
+/// A directory with a fresh project `demo` that has no app and no service.
+pub fn project_without_a_platform() -> TempDir {
+    let space = space();
+    write(space.path(), "answers.toml", "schema = 1\nplatforms = []\n");
+    done(space.path(), &["new", "demo", "--answers", "answers.toml"]);
+    space
+}
+
 pub fn read(root: &Path, path: &str) -> String {
     fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("{path}: {error}"))
 }

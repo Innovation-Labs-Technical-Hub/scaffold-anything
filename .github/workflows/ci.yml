@@ -18,8 +18,11 @@ env:
   CARGO_TERM_COLOR: never
   CARGO_DENY_VERSION: 0.22.3
   CARGO_DENY_SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
+  BUN_VERSION: 1.4.4
+  BUN_SHA256: bf8ccbfb2b0b80159e0f9a6d15c55317add8077534dbc6130a3edb52fccb395c
   OPENSPEC_TELEMETRY: "0"
   DO_NOT_TRACK: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
 
 jobs:
   check:
@@ -51,6 +54,14 @@ jobs:
           echo "${CARGO_DENY_SHA256}  ${RUNNER_TEMP}/${archive}.tar.gz" | sha256sum --check --strict
           tar -xzf "${RUNNER_TEMP}/${archive}.tar.gz" -C "${RUNNER_TEMP}"
           install -m 0755 "${RUNNER_TEMP}/${archive}/cargo-deny" "${HOME}/.cargo/bin/cargo-deny"
+
+      - name: Install Bun
+        run: |
+          curl --fail --silent --show-error --location --output "${RUNNER_TEMP}/bun.zip" \
+            "https://github.com/oven-sh/bun/releases/download/bun-v${BUN_VERSION}/bun-linux-x64.zip"
+          echo "${BUN_SHA256}  ${RUNNER_TEMP}/bun.zip" | sha256sum --check --strict
+          unzip -q "${RUNNER_TEMP}/bun.zip" -d "${RUNNER_TEMP}"
+          install -m 0755 "${RUNNER_TEMP}/bun-linux-x64/bun" "${HOME}/.cargo/bin/bun"
 
       - name: Run every check
         run: cargo xtask check

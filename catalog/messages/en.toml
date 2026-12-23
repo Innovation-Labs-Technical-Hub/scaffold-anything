@@ -3,6 +3,12 @@
 "project.license.record" = "License"
 "platforms.label" = "Which platforms does the project have?"
 "platforms.record" = "Platforms"
+"services.label" = "What are the services called?"
+"services.record" = "Services"
+"service.language.label" = "Which language is the service written in?"
+"service.language.record" = "Language"
+"service.framework.label" = "Which framework does the service use?"
+"service.framework.record" = "Framework"
 
 [option]
 "project.license.mit.label" = "MIT License"
@@ -11,6 +17,12 @@
 "project.license.apache-2.0.reason" = "Permissive like MIT, and contributors also grant their patents."
 "project.license.proprietary.label" = "No license, all rights reserved"
 "project.license.proprietary.reason" = "For code that is not shared: nobody else may use it."
+"platforms.backend.label" = "Back end"
+"platforms.backend.reason" = "A service with an HTTP API."
+"service.language.ts.label" = "TypeScript"
+"service.language.ts.reason" = "Runs on Bun, and shares types and tools with the web app."
+"service.framework.hono.label" = "Hono"
+"service.framework.hono.reason" = "Small, built on web standards, and runs on Bun and on Cloudflare Workers."
 
 [module]
 base = "The root of the project: rules, design, specs, agent files and checks."
@@ -18,3 +30,6 @@ starter = "What to know while the project has no app or service."
 license-mit = "The MIT License."
 license-apache = "The Apache License 2.0."
 license-proprietary = "All rights reserved."
+ecosystem-ts = "The TypeScript workspace: Bun, Turborepo, Biome, dependency-cruiser and Vitest."
+kernel = "A library with what every part of the domain needs."
+service-ts-hono = "A service on Bun with Hono, built from modules."

@@ -18,3 +18,20 @@ question = "project.license"
 value = "proprietary"
 rank = 3
 modules = ["license.proprietary"]
+
+[[option]]
+question = "platforms"
+value = "backend"
+rank = 1
+
+[[option]]
+question = "service.language"
+value = "ts"
+rank = 1
+modules = ["ecosystem.ts"]
+
+[[option]]
+question = "service.framework"
+value = "hono"
+rank = 1
+modules = ["stack.service.ts.hono"]

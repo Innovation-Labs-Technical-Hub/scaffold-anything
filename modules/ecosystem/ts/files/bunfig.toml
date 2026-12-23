@@ -1,0 +1,7 @@
+[install]
+# A package can import only what its own package.json names.
+linker = "isolated"
+exact = true
+# A version is three days old before it is installed, so that a release that
+# turns out to be malicious has time to be found and withdrawn.
+minimumReleaseAge = 259200

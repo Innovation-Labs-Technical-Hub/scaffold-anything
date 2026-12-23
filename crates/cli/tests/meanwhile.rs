@@ -30,6 +30,7 @@ fn files_that_appear_while_it_asks_are_found_before_anything_is_written() {
             "What is the project called?",
             "Which license does the project have?",
             "Who holds the copyright?",
+            "Which platforms does the project have?",
             "Write the project?",
         ] {
             if has_appeared && question == "Write the project?" {

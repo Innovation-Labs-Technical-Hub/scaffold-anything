@@ -1,0 +1,31 @@
+// Syntax that leads around the borders of a module, or around the checks
+// that keep them. The rules of Biome in biome.jsonc cover the rest.
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsImportCallExpression() as $found where {
+    $why = "A module names what it imports at the top, where the boundary check sees it."
+  },
+  JsImportMetaExpression() as $found where {
+    $why = "A module does not know where it is stored or what it runs on."
+  },
+  or {
+    `$_.constructor` as $found,
+    `$_["constructor"]` as $found,
+    JsObjectBindingPatternProperty(member = r"constructor") as $found
+  } where {
+    $why = "The constructor of a value leads to code made from text."
+  },
+  TsDeclareStatement() as $found where {
+    $why = "Declaring a name claims that it exists without importing it."
+  },
+  TsImportEqualsDeclaration() as $found where {
+    $why = "Use an import statement, which the boundary check reads."
+  },
+  JsImportAssertion() as $found where {
+    $why = "A module imports code only."
+  }
+} where {
+  register_diagnostic(span = $found, message = $why, severity = "error")
+}

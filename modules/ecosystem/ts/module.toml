@@ -1,0 +1,47 @@
+[module]
+id = "ecosystem.ts"
+kind = "ecosystem"
+summary = "module.ecosystem-ts"
+ecosystem = "ts"
+
+[lock]
+file = "bun.lock"
+without = "contrib/README-without-lock.md"
+
+[[contribute]]
+file = "package.json"
+format = "json"
+fragment = "contrib/package.json"
+
+[[contribute]]
+file = "mise.toml"
+format = "toml"
+fragment = "contrib/mise.toml"
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"
+
+[[contribute]]
+file = "AGENTS.md"
+format = "markdown-sections"
+fragment = "contrib/AGENTS.md"
+
+[[contribute]]
+file = ".principles/README.md"
+format = "markdown-sections"
+fragment = "contrib/principles.md"
+
+[[contribute]]
+file = ".gitignore"
+format = "lines"
+fragment = "contrib/gitignore"
+
+[[checks]]
+name = "install"
+run = ["bun", "install", "--frozen-lockfile"]
+
+[[checks]]
+name = "check"
+run = ["bun", "run", "check"]

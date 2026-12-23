@@ -11,3 +11,26 @@ kind = "one"
 id = "platforms"
 stage = "platforms"
 kind = "several"
+default = ["backend"]
+
+# One name until a project with several services is tested.
+[[question]]
+id = "services"
+stage = "platforms"
+kind = "names"
+when = ["platforms=backend"]
+default = ["api"]
+fixed = true
+
+[[question]]
+id = "service.language"
+stage = "stack"
+kind = "one"
+each = "services"
+
+[[question]]
+id = "service.framework"
+stage = "stack"
+kind = "one"
+each = "services"
+when = ["service.language=ts"]

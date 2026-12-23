@@ -1,0 +1,14 @@
+[module]
+id = "stack.service.ts.hono"
+kind = "stack"
+summary = "module.service-ts-hono"
+ecosystem = "ts"
+
+[placement]
+root = "services/{service}"
+
+[requires]
+modules = ["ecosystem.ts", "library.kernel"]
+
+[interaction]
+provides = ["openapi:api"]

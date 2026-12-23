@@ -1,0 +1,10 @@
+# An image is built from the sources and the lock file, and never holds a
+# value that belongs to one machine.
+**/.env
+**/.env.*
+**/node_modules
+**/.turbo
+**/.wrangler
+**/dist
+**/.output
+.git

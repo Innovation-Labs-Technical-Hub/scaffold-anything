@@ -10,6 +10,10 @@ _.path = ["tools/node_modules/.bin"]
 node = "24.23.0"
 
 [tasks.setup]
+description = "Install everything this repository needs"
+depends = ["setup:tools"]
+
+[tasks."setup:tools"]
 description = "Install the pinned tools of the checks"
 run = "npm ci --prefix tools --ignore-scripts"
 

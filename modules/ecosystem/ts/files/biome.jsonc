@@ -1,0 +1,72 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    // The files of the agents and of the checks have checks of their own.
+    "includes": ["**", "!.agents", "!.claude", "!.scaffold", "!openspec", "!tools", "!**/*.gen.ts"]
+  },
+  // Tables in documents are kept short, not aligned.
+  "markdown": { "formatter": { "enabled": false }, "linter": { "enabled": false } },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "correctness": { "noUnusedImports": "error", "noUnusedVariables": "error" },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "useExhaustiveSwitchCases": "error"
+      },
+      "suspicious": { "noExplicitAny": "error", "noImportCycles": "error", "noTsIgnore": "error" },
+      "style": { "useImportType": "error", "noNonNullAssertion": "error" }
+    }
+  },
+  "plugins": [
+    // What no rule of Biome covers. Tests of a module are not part of it.
+    {
+      "path": "./tools/lint/module-syntax.grit",
+      "includes": ["services/*/modules/*/src/**", "!**/*.test.ts"]
+    }
+  ],
+  "overrides": [
+    {
+      // A module gets what it needs from outside as an argument. Whatever it
+      // reaches for itself cannot be replaced in a test or seen in a review.
+      "includes": ["services/*/modules/*/src/**", "!**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "security": { "noGlobalEval": "error" },
+          "style": {
+            "noCommonJs": "error",
+            "noNamespace": "error",
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Bun": "A module does not know what it runs on.",
+                  "Deno": "A module does not know what it runs on.",
+                  "EventSource": "A module reaches other systems through a port.",
+                  "Function": "Code made from text cannot be checked.",
+                  "Reflect": "It goes around the types that keep modules apart.",
+                  "WebSocket": "A module reaches other systems through a port.",
+                  "XMLHttpRequest": "A module reaches other systems through a port.",
+                  "caches": "A module reaches other systems through a port.",
+                  "fetch": "A module reaches other systems through a port.",
+                  "global": "Global state hides what a module depends on.",
+                  "globalThis": "Global state hides what a module depends on.",
+                  "importScripts": "A module names what it imports at the top.",
+                  "indexedDB": "A module stores data through the database library.",
+                  "navigator": "A module does not know what it runs on.",
+                  "process": "Settings are read by the service and passed in.",
+                  "self": "Global state hides what a module depends on."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

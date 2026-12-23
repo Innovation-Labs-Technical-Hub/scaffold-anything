@@ -15,11 +15,12 @@ fn the_default_run_shows_every_answer_and_creates_the_project() {
         "Name: demo",
         "Short name: demo",
         "License: MIT License",
+        "Platforms: Back end",
         "The demo authors",
     ] {
         assert!(ran.stdout.contains(part), "no `{part}` in {}", ran.stdout);
     }
-    assert!(ran.stdout.contains("It has no tested app or service"));
+    assert!(!ran.stdout.contains("no tested"), "{}", ran.stdout);
     assert_eq!(ran.stderr, "");
     assert!(space.path().join("demo/README.md").is_file());
     assert_eq!(fs::read_dir(space.path()).expect("readable").count(), 1);
@@ -138,7 +139,7 @@ fn a_wrong_answer_ends_the_run_before_anything_is_written() {
         ),
         (
             "schema = 1\nplatforms = [\"web\"]\n",
-            "no tested option here yet",
+            "`platforms`: `web` is not offered",
         ),
         (
             "schema = 1\nplatform = [\"web\"]\n",
@@ -214,7 +215,7 @@ fn a_project_is_filled_up_again_and_then_left_alone() {
     let root = space.path().join("demo");
     fs::remove_dir_all(root.join(".principles")).expect("removed");
     let ran = done(space.path(), &["new", "demo", "--default"]);
-    assert!(ran.stdout.contains("create (6)"), "{}", ran.stdout);
+    assert!(ran.stdout.contains("create (7)"), "{}", ran.stdout);
     assert_same(&picture(space.path()), &complete);
     let ran = done(space.path(), &["new", "demo", "--default"]);
     assert!(
@@ -252,8 +253,8 @@ fn templates_that_do_not_fit_together_write_nothing() {
     use std::process::ExitCode;
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut sources = scaffold_sources::read(&root).expect("readable");
-    let starter = "modules/starter/contrib/README.md";
-    let file = sources.iter_mut().find(|file| file.path == starter);
+    let fragment = "modules/ecosystem/ts/contrib/README.md";
+    let file = sources.iter_mut().find(|file| file.path == fragment);
     // A second first heading, which only the merger notices.
     file.expect("a fragment").bytes = b"# Another title\n\nText.\n".to_vec();
     let space = space();

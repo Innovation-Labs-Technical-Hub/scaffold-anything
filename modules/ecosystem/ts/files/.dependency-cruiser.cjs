@@ -1,0 +1,148 @@
+// Which part may import which. The reasons are in .principles/typescript.md.
+//
+// The rules see where an import really ends, after package names and exports
+// are resolved, so a longer way around leads to the same answer.
+
+const MODULE = '^services/([^/]+)/modules/([^/]+)/';
+const TESTS = '[.]test[.]tsx?$';
+const DATABASE_PACKAGES = '(^|/)node_modules/(drizzle-orm|drizzle-kit|pg|better-auth)(/|$)';
+
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: 'no-cycles',
+      comment: 'Two files that need each other are one file, or a third one is missing.',
+      severity: 'error',
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: 'only-what-exists',
+      comment: 'The import leads nowhere, or to a package its own package.json does not name.',
+      severity: 'error',
+      from: {},
+      to: { couldNotResolve: true },
+    },
+    {
+      name: 'module-public-entry',
+      comment: 'A module is used through its src/index.ts. Anything else in it may change on any day.',
+      severity: 'error',
+      from: { path: MODULE },
+      to: {
+        path: '^services/[^/]+/modules/',
+        pathNot: ['^services/$1/modules/$2/', '^services/$1/modules/[^/]+/src/index[.]ts$'],
+      },
+    },
+    {
+      name: 'module-wiring-by-the-service',
+      comment: 'Only the service itself puts modules together and lists their tables.',
+      severity: 'error',
+      from: { pathNot: ['^services/[^/]+/src/', '^services/[^/]+/modules/'] },
+      to: { path: '^services/[^/]+/modules/' },
+    },
+    {
+      name: 'service-uses-module-exports',
+      comment: 'The service uses the exports of a module, not the files behind them.',
+      severity: 'error',
+      from: { path: '^services/([^/]+)/src/' },
+      to: {
+        path: '^services/[^/]+/modules/',
+        pathNot: '^services/$1/modules/[^/]+/src/(index|module|tables)[.]ts$',
+      },
+    },
+    {
+      name: 'domain-stands-alone',
+      comment: 'Domain rules do not know the database, HTTP or the use cases.',
+      severity: 'error',
+      from: { path: `${MODULE}src/domain/`, pathNot: TESTS },
+      to: { pathNot: ['^services/$1/modules/$2/src/domain/', '^libs/core/ts/kernel/'] },
+    },
+    {
+      name: 'application-knows-no-adapter',
+      comment: 'A use case names what it needs as a port. The adapter comes from outside.',
+      severity: 'error',
+      from: { path: `${MODULE}src/application/`, pathNot: TESTS },
+      to: {
+        pathNot: [
+          '^services/$1/modules/$2/src/(domain|application)/',
+          '^services/$1/modules/(?!$2/)[^/]+/src/index[.]ts$',
+          '^libs/core/ts/kernel/',
+        ],
+      },
+    },
+    {
+      name: 'module-imports-from-a-short-list',
+      comment:
+        'A module uses the kernel, the database door, its contract, other modules and the HTTP library.',
+      severity: 'error',
+      from: { path: `${MODULE}src/`, pathNot: TESTS },
+      to: {
+        pathNot: [
+          '^services/$1/modules/',
+          '^services/$1/contract/',
+          '^libs/core/ts/kernel/',
+          '^libs/core/ts/database/src/index[.]ts$',
+          '(^|/)node_modules/(@hono/zod-openapi|hono)/',
+        ],
+      },
+    },
+    {
+      name: 'database-only-through-the-door',
+      comment:
+        'Modules and apps never hold a raw connection. The database library decides which rows they see.',
+      severity: 'error',
+      from: { path: [`${MODULE}`, '^apps/'] },
+      to: { path: [DATABASE_PACKAGES, '^libs/core/ts/database/src/(?!index[.]ts|testing[.]ts)'] },
+    },
+    {
+      name: 'module-imports-are-static',
+      comment: 'An import inside code can name its target at run time, where no check sees it.',
+      severity: 'error',
+      from: { path: `${MODULE}src/` },
+      to: { dynamic: true },
+    },
+    {
+      name: 'apps-use-contracts',
+      comment: 'An app knows a service by its contract only, and never reaches the database.',
+      severity: 'error',
+      from: { path: '^apps/' },
+      to: { path: ['^services/(?![^/]+/contract/)', '^libs/core/ts/database/'] },
+    },
+    {
+      name: 'services-stay-apart',
+      comment: 'A service knows another one by its contract only.',
+      severity: 'error',
+      from: { path: '^services/([^/]+)/' },
+      to: { path: '^services/', pathNot: ['^services/$1/', '^services/[^/]+/contract/'] },
+    },
+    {
+      name: 'libraries-know-no-user',
+      comment: 'A library that imports an app or a service cannot be used by another one.',
+      severity: 'error',
+      from: { path: '^libs/' },
+      to: { path: '^(apps|services)/' },
+    },
+    {
+      name: 'tests-stay-out',
+      comment: 'Code that runs does not import a test or what is made for tests.',
+      severity: 'error',
+      from: { pathNot: [TESTS, '/(tests|e2e)/', '[.]config[.]ts$', '[.]stories[.]tsx$'] },
+      to: { path: [TESTS, '/src/testing[.]ts$', '/(tests|e2e)/'] },
+    },
+  ],
+  options: {
+    exclude: {
+      path: ['(^|/)(dist|[.]output|[.]turbo|[.]wrangler|[.]storybook|storybook-static)/', '^tools/', '^[.]'],
+    },
+    doNotFollow: { path: 'node_modules' },
+    tsPreCompilationDeps: true,
+    detectJSDocImports: true,
+    combinedDependencies: false,
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'types', 'bun', 'default'],
+      extensions: ['.ts', '.tsx', '.js', '.mjs', '.json', '.css'],
+    },
+  },
+};
