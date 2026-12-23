@@ -1,0 +1,205 @@
+//! Checking and syncing agent files on real directories.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use scaffold_agent_files::{Error, Finding, check, sync};
+
+fn project() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().expect("temporary directory");
+    put(dir.path(), "AGENTS.md", "# Agent instructions\n");
+    put(dir.path(), "CLAUDE.md", "@AGENTS.md\n");
+    dir
+}
+
+fn put(root: &Path, relative: &str, content: &str) {
+    let path = root.join(relative);
+    fs::create_dir_all(path.parent().expect("has a parent")).expect("create directories");
+    fs::write(path, content).expect("write file");
+}
+
+fn skill(root: &Path, name: &str, description: &str) {
+    put(
+        root,
+        &format!(".agents/skills/{name}/SKILL.md"),
+        &format!("---\nname: {name}\ndescription: {description}\n---\n\nSteps.\n"),
+    );
+}
+
+#[test]
+fn an_empty_project_with_both_instruction_files_is_in_sync() {
+    let dir = project();
+    assert_eq!(check(dir.path()).expect("check runs"), Vec::new());
+}
+
+#[test]
+fn sync_copies_every_skill_file_for_claude_and_check_then_passes() {
+    let dir = project();
+    skill(dir.path(), "write-spec", "Writes a spec before code");
+    put(
+        dir.path(),
+        ".agents/skills/write-spec/references/format.md",
+        "Format.\n",
+    );
+
+    let report = sync(dir.path()).expect("sync runs");
+
+    assert_eq!(
+        report.written,
+        vec![
+            PathBuf::from(".claude/skills/write-spec/SKILL.md"),
+            PathBuf::from(".claude/skills/write-spec/references/format.md"),
+        ]
+    );
+    assert_eq!(
+        fs::read_to_string(
+            dir.path()
+                .join(".claude/skills/write-spec/references/format.md")
+        )
+        .expect("generated file"),
+        "Format.\n"
+    );
+    assert_eq!(check(dir.path()).expect("check runs"), Vec::new());
+}
+
+#[test]
+fn check_reports_a_hand_edited_copy_and_sync_restores_it() {
+    let dir = project();
+    skill(dir.path(), "review", "Reviews a change");
+    sync(dir.path()).expect("first sync");
+    put(
+        dir.path(),
+        ".claude/skills/review/SKILL.md",
+        "edited by hand\n",
+    );
+
+    assert_eq!(
+        check(dir.path()).expect("check runs"),
+        vec![Finding::GeneratedDiffers {
+            path: PathBuf::from(".claude/skills/review/SKILL.md")
+        }]
+    );
+    sync(dir.path()).expect("second sync");
+    assert_eq!(check(dir.path()).expect("check runs"), Vec::new());
+}
+
+#[test]
+fn a_file_removed_from_the_source_is_removed_from_the_copy() {
+    let dir = project();
+    skill(dir.path(), "review", "Reviews a change");
+    put(dir.path(), ".agents/skills/review/old/notes.md", "old\n");
+    sync(dir.path()).expect("first sync");
+    fs::remove_dir_all(dir.path().join(".agents/skills/review/old")).expect("remove source");
+
+    let report = sync(dir.path()).expect("second sync");
+
+    assert_eq!(
+        report.removed,
+        vec![PathBuf::from(".claude/skills/review/old/notes.md")]
+    );
+    assert!(!dir.path().join(".claude/skills/review/old").exists());
+    assert_eq!(check(dir.path()).expect("check runs"), Vec::new());
+}
+
+#[test]
+fn a_skill_that_exists_only_for_claude_is_reported_and_kept() {
+    let dir = project();
+    put(
+        dir.path(),
+        ".claude/skills/mine/SKILL.md",
+        "a person's own skill\n",
+    );
+
+    let report = sync(dir.path()).expect("sync runs");
+
+    let expected = Finding::SkillWithoutSource {
+        dir: PathBuf::from(".claude/skills/mine"),
+    };
+    assert_eq!(report.findings, vec![expected.clone()]);
+    assert!(dir.path().join(".claude/skills/mine/SKILL.md").exists());
+    assert_eq!(check(dir.path()).expect("check runs"), vec![expected]);
+}
+
+#[test]
+fn an_invalid_skill_stops_the_sync_before_anything_is_written() {
+    let dir = project();
+    skill(dir.path(), "good", "A valid skill");
+    put(
+        dir.path(),
+        ".agents/skills/bad/SKILL.md",
+        "---\nname: other-name\ndescription: x\n---\n",
+    );
+
+    let error = sync(dir.path()).expect_err("sync refuses");
+
+    assert!(matches!(error, Error::InvalidSource { ref findings } if findings.len() == 1));
+    assert!(error.to_string().contains("must equal the directory name"));
+    assert!(!dir.path().join(".claude").exists());
+}
+
+#[test]
+fn a_skill_without_description_is_invalid() {
+    let dir = project();
+    put(
+        dir.path(),
+        ".agents/skills/terse/SKILL.md",
+        "---\nname: terse\n---\n",
+    );
+
+    let findings = check(dir.path()).expect("check runs");
+
+    assert!(matches!(
+        findings.as_slice(),
+        [Finding::InvalidSkill { reason, .. }] if reason.contains("description")
+    ));
+}
+
+#[test]
+fn claude_md_must_only_import_agents_md_and_is_never_overwritten() {
+    let dir = project();
+    put(dir.path(), "CLAUDE.md", "# Separate rules\n");
+
+    assert_eq!(
+        check(dir.path()).expect("check runs"),
+        vec![Finding::ClaudeMdNotAnImport]
+    );
+    let report = sync(dir.path()).expect("sync runs");
+    assert_eq!(report.findings, vec![Finding::ClaudeMdNotAnImport]);
+    assert_eq!(
+        fs::read_to_string(dir.path().join("CLAUDE.md")).expect("still there"),
+        "# Separate rules\n"
+    );
+}
+
+#[test]
+fn a_missing_claude_md_is_created_by_the_sync() {
+    let dir = project();
+    fs::remove_file(dir.path().join("CLAUDE.md")).expect("remove");
+
+    assert_eq!(
+        check(dir.path()).expect("check runs"),
+        vec![Finding::ClaudeMdMissing]
+    );
+    let report = sync(dir.path()).expect("sync runs");
+    assert_eq!(report.written, vec![PathBuf::from("CLAUDE.md")]);
+    assert_eq!(
+        fs::read_to_string(dir.path().join("CLAUDE.md")).expect("created"),
+        "@AGENTS.md\n"
+    );
+}
+
+#[test]
+fn agents_md_must_exist_and_stay_within_what_agents_read() {
+    let dir = project();
+    fs::remove_file(dir.path().join("AGENTS.md")).expect("remove");
+    assert_eq!(
+        check(dir.path()).expect("check runs"),
+        vec![Finding::AgentsMdMissing]
+    );
+
+    put(dir.path(), "AGENTS.md", &"x".repeat(40 * 1024));
+    assert_eq!(
+        check(dir.path()).expect("check runs"),
+        vec![Finding::AgentsMdTooLarge { bytes: 40 * 1024 }]
+    );
+}

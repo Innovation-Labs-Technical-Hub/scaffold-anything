@@ -1,0 +1,89 @@
+use std::fmt;
+use std::path::PathBuf;
+
+/// One problem with the agent files, with what to do about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Finding {
+    /// `AGENTS.md` does not exist.
+    AgentsMdMissing,
+    /// `AGENTS.md` is larger than some agents read.
+    AgentsMdTooLarge {
+        /// Its size in bytes.
+        bytes: u64,
+    },
+    /// `CLAUDE.md` does not exist.
+    ClaudeMdMissing,
+    /// `CLAUDE.md` holds something other than the import of `AGENTS.md`.
+    ClaudeMdNotAnImport,
+    /// A skill in the source is not valid.
+    InvalidSkill {
+        /// The skill directory, relative to the root.
+        dir: PathBuf,
+        /// What is wrong.
+        reason: String,
+    },
+    /// A generated file does not exist.
+    GeneratedMissing {
+        /// The file, relative to the root.
+        path: PathBuf,
+    },
+    /// A generated file differs from its source.
+    GeneratedDiffers {
+        /// The file, relative to the root.
+        path: PathBuf,
+    },
+    /// A file in a generated skill has no source file.
+    GeneratedStale {
+        /// The file, relative to the root.
+        path: PathBuf,
+    },
+    /// A skill exists only in an agent-specific directory.
+    SkillWithoutSource {
+        /// The skill directory, relative to the root.
+        dir: PathBuf,
+    },
+}
+
+impl fmt::Display for Finding {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::AgentsMdMissing => {
+                write!(f, "AGENTS.md is missing: it is the only instruction file")
+            }
+            Self::AgentsMdTooLarge { bytes } => write!(
+                f,
+                "AGENTS.md has {bytes} bytes, more than the {} some agents read: \
+                 move procedures into skills",
+                crate::AGENTS_MD_MAX_BYTES
+            ),
+            Self::ClaudeMdMissing => {
+                write!(f, "CLAUDE.md is missing: run the sync to create it")
+            }
+            Self::ClaudeMdNotAnImport => write!(
+                f,
+                "CLAUDE.md must contain only `@AGENTS.md`: move its content into AGENTS.md"
+            ),
+            Self::InvalidSkill { dir, reason } => {
+                write!(f, "{}: {reason}", dir.display())
+            }
+            Self::GeneratedMissing { path } => {
+                write!(f, "{} is missing: run the sync", path.display())
+            }
+            Self::GeneratedDiffers { path } => write!(
+                f,
+                "{} differs from its source: edit the source under .agents/skills, then run the sync",
+                path.display()
+            ),
+            Self::GeneratedStale { path } => write!(
+                f,
+                "{} has no source file: run the sync to remove it",
+                path.display()
+            ),
+            Self::SkillWithoutSource { dir } => write!(
+                f,
+                "{} has no source: move it to .agents/skills and run the sync",
+                dir.display()
+            ),
+        }
+    }
+}

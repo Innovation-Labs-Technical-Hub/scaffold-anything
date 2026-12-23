@@ -1,0 +1,40 @@
+# Dependency policy, checked by `cargo xtask deny` (cargo-deny).
+
+[graph]
+all-features = true
+
+[advisories]
+# Every advisory fails the check, unmaintained crates included.
+unmaintained = "all"
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Licenses compatible with distributing this MIT-licensed tool as a binary.
+# Only licenses in use are listed; adding one is a reviewed change.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.93
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+    # The tool sends nothing anywhere: no HTTP client in the dependency graph.
+    { name = "reqwest", reason = "the tool makes no network requests" },
+    { name = "ureq", reason = "the tool makes no network requests" },
+    { name = "hyper", reason = "the tool makes no network requests" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

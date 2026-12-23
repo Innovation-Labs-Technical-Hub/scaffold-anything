@@ -1,0 +1,17 @@
+[package]
+name = "scaffold-agent-files"
+description = "Generates and checks coding-agent files (instructions and skills) from one source"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true
