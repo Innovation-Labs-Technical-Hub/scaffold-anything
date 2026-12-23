@@ -18,6 +18,11 @@ allow = [
     "Unicode-3.0",
 ]
 confidence-threshold = 0.93
+exceptions = [
+    # Hashing inside the ordered maps of serde_json. Zlib asks for no notice in
+    # binaries.
+    { name = "foldhash", allow = ["Zlib"] },
+]
 
 [licenses.private]
 ignore = true

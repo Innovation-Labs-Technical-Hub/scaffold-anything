@@ -1,0 +1,11 @@
+# Rust workspace of the project. One crate per module keeps boundaries
+# enforced by the compiler.
+[workspace]
+resolver = "3"
+members = []
+
+[workspace.package]
+edition = "2024" # Every crate uses the same edition.
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

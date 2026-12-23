@@ -10,6 +10,26 @@ repository = "https://github.com/Innovation-Labs-Technical-Hub/scaffold-anything
 license = "MIT"
 publish = false
 
+[workspace.dependencies]
+scaffold-agent-files = { path = "crates/agent-files" }
+scaffold-answers = { path = "crates/answers" }
+scaffold-catalog = { path = "crates/catalog" }
+scaffold-cli = { path = "crates/cli" }
+scaffold-compose = { path = "crates/compose" }
+scaffold-manifest = { path = "crates/manifest" }
+scaffold-merge = { path = "crates/merge" }
+scaffold-plan = { path = "crates/plan" }
+scaffold-questions = { path = "crates/questions" }
+scaffold-render = { path = "crates/render" }
+scaffold-sources = { path = "crates/sources" }
+scaffold-tree = { path = "crates/tree" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
+tempfile = "3"
+toml = { version = "1", default-features = false, features = ["std", "serde", "parse", "display"] }
+toml_edit = "0.25"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_debug_implementations = "warn"

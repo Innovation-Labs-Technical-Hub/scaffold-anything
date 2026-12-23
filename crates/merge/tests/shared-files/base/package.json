@@ -1,0 +1,12 @@
+{
+  "name": "sample",
+  "private": true,
+  "workspaces": ["libs/core/*", "libs/utils/*"],
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "turbo": "catalog:turbo"
+  }
+}

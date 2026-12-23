@@ -1,0 +1,6 @@
+[workspace]
+members = ["services/api", "libs/core/domain"]
+
+# Versions come from the catalog.
+[workspace.dependencies]
+axum = "catalog:axum" # HTTP framework (example)

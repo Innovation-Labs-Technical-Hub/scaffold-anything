@@ -1,0 +1,4 @@
+# Development services. Start with: docker compose up
+# Each module owns one file; this list is the only merged part.
+include:
+  - infra/docker/compose/base.yaml

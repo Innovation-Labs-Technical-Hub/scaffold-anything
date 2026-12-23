@@ -1,0 +1,6 @@
+{
+  "workspaces": ["services/api", "libs/core/*"],
+  "scripts": {
+    "dev:api": "turbo run dev --filter=api"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "workspaces": ["apps/web"],
+  "scripts": {
+    "dev:web": "turbo run dev --filter=web"
+  },
+  "devDependencies": {
+    "vite": "catalog:vite",
+    "turbo": "catalog:turbo"
+  }
+}
