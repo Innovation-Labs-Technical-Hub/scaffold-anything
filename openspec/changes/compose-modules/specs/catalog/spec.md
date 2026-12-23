@@ -26,8 +26,8 @@ cannot read MUST be refused as well.
 
 The catalog SHALL list the combinations the CI matrix tests. An option counts
 as tested when it is in at least one combination, is together in one
-combination with every other option it can affect, and, when it is a default,
-is in the one combination that holds every default. An option that is not
+combination with every other option it can affect, and one combination is the
+exact set of defaults. An option that is not
 tested MUST NOT appear in the questions.
 
 #### Scenario: Option without a combination
@@ -42,7 +42,7 @@ tested MUST NOT appear in the questions.
 
 #### Scenario: Defaults without a combination
 
-- **WHEN** no combination holds the default of every question
+- **WHEN** no combination is exactly the default of every question
 - **THEN** the catalog check fails and says so
 
 #### Scenario: Every combination composes

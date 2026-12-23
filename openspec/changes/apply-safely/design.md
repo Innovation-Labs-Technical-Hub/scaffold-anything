@@ -5,9 +5,12 @@ choices made while building it.
 
 ## Decisions
 
-- **One work directory per target**, `.<name>.scaffold-staging` beside it, with
-  a lock file held while a run is alive. A second run sees the lock and
-  stops. A work directory without a live lock is left over from a killed run.
+- **One work directory per target**, with a lock file held while a run is
+  alive. A second run sees the lock and stops. A work directory without a live
+  lock is left over from a killed run. It is `.<name>.scaffold-staging` beside
+  a target that is renamed into place, and `.scaffold-staging` inside one that
+  is changed step by step: the parent may be on another file system or closed
+  to the user, and a rename across file systems is a copy.
 - **New or empty target: one rename.** The finished tree is renamed onto the
   target. The system does this in one step or not at all.
 - **Existing directory: journal.** The journal lists every step before the
@@ -19,7 +22,10 @@ choices made while building it.
   they had and decides again.
 - **The directory the user stands in is not replaced.** Renaming over the
   current directory would leave the shell in a deleted one, so `scaffold new .`
-  uses the journal.
+  uses the journal. So do a mount point, a directory with `.git`, and an empty
+  directory in a parent the user cannot write to. A kill there can leave files
+  behind until the next run removes them.
+- **A file the user changed after a kill is kept by the undo** and named.
 
 ## Risks
 

@@ -52,12 +52,13 @@ is written. Apply MUST do only what the plan says.
 
 The tool MUST NOT overwrite a file whose content differs from the hash the
 tool recorded when it last wrote it, and MUST NOT write through a symbolic
-link inside the project.
+link inside the project. A run that kept such a file SHALL end with an exit
+code of its own, so that a script notices it.
 
 #### Scenario: Changed file kept
 
 - **WHEN** the user edited a generated file and the tool would change it
-- **THEN** the file is left as is, the plan marks it as a conflict and the new version is written next to it with a `.scaffold-new` suffix
+- **THEN** the file is left as is, the plan marks it as a conflict and the new version is written next to it with a `.scaffold-new` suffix, and the run ends with exit code 3
 
 #### Scenario: Unchanged file updated
 
@@ -78,8 +79,11 @@ link inside the project.
 
 The tool SHALL stage all output in a temporary directory on the same file
 system and move it into place only after every step succeeded; on any failure
-it MUST leave the target as it was. A new project MUST appear in one step. A
-change to an existing directory that is killed MUST be undone by the next run.
+it MUST leave the target as it was. A new project MUST appear in one step,
+unless its directory cannot be replaced by a rename: the current directory, a
+mount point, one that holds `.git`, or one whose parent is closed to the user.
+A change to such a directory or to an existing project that is killed MUST be
+undone by the next run.
 
 #### Scenario: Failure during generation
 
@@ -93,12 +97,12 @@ change to an existing directory that is killed MUST be undone by the next run.
 
 #### Scenario: Killed at any moment while creating
 
-- **WHEN** the process is killed at any moment while it creates a project in a new or empty directory
+- **WHEN** the process is killed at any moment while it creates a project in a new directory or an empty one that a rename can replace
 - **THEN** the target is either as it was or complete
 
 #### Scenario: Killed while changing an existing directory
 
-- **WHEN** the process is killed while it changes an existing directory
+- **WHEN** the process is killed while it changes an existing project or fills a directory that cannot be replaced
 - **THEN** the next run restores every file to what it was before it does anything else, and says so
 
 #### Scenario: Ctrl+C while writing
