@@ -29,6 +29,11 @@ format = "toml"
 fragment = "contrib/mise.toml"
 
 [[contribute]]
+file = ".dockerignore"
+format = "lines"
+fragment = "contrib/dockerignore"
+
+[[contribute]]
 file = ".gitignore"
 format = "lines"
 fragment = "contrib/gitignore"

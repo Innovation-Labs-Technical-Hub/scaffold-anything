@@ -195,6 +195,11 @@ fn yaml(text: &str) -> Vec<Declared> {
             if let Some(image) = line.strip_prefix("image:") {
                 return Some(image_reference(value(image)));
             }
+            // A tool that a workflow downloads itself.
+            if let Some((name, version)) = line.split_once("_VERSION:") {
+                let name = name.to_lowercase().replace('_', "-");
+                return Some(declared(format!("tool:{name}"), value(version)));
+            }
             let action = value(line.strip_prefix("uses:")?);
             // A path is an action of the same repository.
             (!action.starts_with('.')).then(|| {
@@ -299,11 +304,12 @@ mod tests {
         assert_eq!(
             pairs(
                 "ci.yml",
-                "- uses: actions/checkout@v6 # note\n- uses: ./local\n  image: \"postgres\"\n"
+                "- uses: actions/checkout@v6 # note\n- uses: ./local\n  image: \"postgres\"\nenv:\n  SOME_TOOL_VERSION: \"1.2.3\"\n"
             ),
             [
                 pair("action:actions/checkout", "v6"),
-                pair("image:postgres", "")
+                pair("image:postgres", ""),
+                pair("tool:some-tool", "1.2.3")
             ]
         );
     }

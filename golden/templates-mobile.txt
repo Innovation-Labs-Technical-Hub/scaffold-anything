@@ -112,7 +112,20 @@
 ==> .design/decisions/README.md (base)
     = modules/base/files/.design/decisions/README.md
 ==> .dockerignore (ecosystem.ts)
-    = modules/ecosystem/ts/files/.dockerignore
+    # An image is built from the sources and the lock file, and never holds a
+    # value that belongs to one machine.
+    **/.env
+    **/.env.*
+    **/node_modules
+    **/.turbo
+    **/.wrangler
+    **/dist
+    **/.output
+    .git
+
+    # The native projects that Expo makes, with what was built in them.
+    apps/mobile/android
+    apps/mobile/ios
 ==> .editorconfig (base)
     = modules/base/files/.editorconfig
 ==> .gitattributes (base)
@@ -121,6 +134,8 @@
     = modules/stack/web/ts/react-start/project/.github/workflows/app.yml
 ==> .github/workflows/ci.yml (base)
     = modules/base/files/.github/workflows/ci.yml
+==> .github/workflows/mobile.yml (stack.mobile.ts.expo)
+    = modules/stack/mobile/ts/expo/project/.github/workflows/mobile.yml
 ==> .gitignore (base)
     # Values that belong to one machine, secrets included
     .env
@@ -608,6 +623,82 @@
     FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
     OTHER DEALINGS IN THE FONT SOFTWARE.
     ```
+==> apps/mobile/.maestro/confirm-address.js (stack.mobile.ts.expo)
+    = modules/stack/mobile/ts/expo/files/.maestro/confirm-address.js
+==> apps/mobile/.maestro/sign-in.yaml (stack.mobile.ts.expo)
+    # What somebody does with the app on their first day. `id` is the `testID` of an
+    # element, and `pressKey: Enter` sends a form as the keyboard does.
+    appId: com.example.orderdeskapp
+    name: Sign up, work, come back and sign out
+    env:
+      PASSWORD: correct horse battery
+    ---
+    - evalScript: "${output.email = 'ann-' + Date.now() + '@example.com'}"
+    - launchApp:
+        clearState: true
+        clearKeychain: true
+    # In development the app gets its code first, which takes a while.
+    - extendedWaitUntil:
+        visible: Create an account
+        timeout: 240000
+
+    - tapOn: Create an account
+    - tapOn:
+        id: name
+    - inputText: Ann
+    - tapOn:
+        id: email
+    - inputText: ${output.email}
+    - tapOn:
+        id: password
+    - inputText: ${PASSWORD}
+    - pressKey: Enter
+    - assertVisible: Look into your mail
+
+    # The link opens the web app in a browser. Here a script follows it.
+    - runScript: confirm-address.js
+    - tapOn: Back to the sign-in
+
+    - tapOn:
+        id: email
+    - inputText: ${output.email}
+    - tapOn:
+        id: password
+    - inputText: ${PASSWORD}
+    - pressKey: Enter
+    - assertVisible: Your projects
+
+    - tapOn:
+        id: name
+    - inputText: Garden
+    - pressKey: Enter
+    - tapOn:
+        text: Garden
+        below: Start the project
+    - tapOn:
+        id: title
+    - inputText: Water the tomatoes
+    - pressKey: Enter
+    - tapOn:
+        text: Water the tomatoes
+        below: Add the task
+    - takeScreenshot: task
+
+    # The session is in the secure store, so it is there after a new start.
+    - launchApp
+    - extendedWaitUntil:
+        visible: Garden
+        timeout: 60000
+
+    - tapOn: Sign out
+    - extendedWaitUntil:
+        visible: Create an account
+        timeout: 20000
+    # And it is gone after the sign-out.
+    - launchApp
+    - extendedWaitUntil:
+        visible: Create an account
+        timeout: 60000
 ==> apps/mobile/AGENTS.md (stack.mobile.ts.expo)
     = modules/stack/mobile/ts/expo/files/AGENTS.md
 ==> apps/mobile/CLAUDE.md (stack.mobile.ts.expo)
@@ -633,6 +724,7 @@
     | `bun run android`, `bun run ios` | Builds the app itself instead of using Expo Go. Needs Android Studio or, on a Mac, Xcode |
     | `bun run test` | The tests of the screens, the sign-in and the functions |
     | `bun run build` | Makes the code for both systems, as in an app for others, into `dist/` |
+    | `bun run e2e` | Uses the app in an emulator or a simulator as a person does, with [Maestro](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli) 2.14.0 |
     | `bun run doctor` | Asks Expo whether the packages fit together. Needs the network |
 
     **On a phone.** A phone does not know this computer as `localhost`. With a cable
@@ -658,10 +750,25 @@
     | `src/composition.ts` | Puts the adapters together. The only file that knows all of them |
     | `src/platform/` | The secure store, the address of the service, and how a request is sent |
     | `src/components/`, `src/lib/` | What several features share |
+    | `.maestro/` | What a person does with the app, for a device |
 
     The features of projects and tasks have no adapter. Their port is the client
     that comes with the contract of the service, and it is the same one the web app
     uses.
+
+    ## Try it as a person does
+
+    `.maestro/sign-in.yaml` signs up, follows the link in the mail, signs in, works,
+    starts the app again and signs out. It uses the app itself and not Expo Go:
+
+    1. Start what the app needs, as above, and an emulator or a simulator.
+    2. `bun run android` or `bun run ios` builds the app, opens it, and stays as the
+       server that gives it its code.
+    3. `bun run e2e` in another terminal. Pictures and logs go to `dist/e2e/`.
+
+    `.github/workflows/mobile.yml` does this with an emulator of Android when the app
+    changed on `main`, and builds the app for iOS on a machine with macOS. Such a
+    machine costs more in a private repository.
 
     ## How sign-in works
 
@@ -689,8 +796,8 @@
     ## Build it for others
 
     1. In `app.json`, put your own identifier in place of
-       `com.example.orderdeskapp`, twice. It cannot change after the first
-       release. Add an icon: Expo shows an empty one until then.
+       `com.example.orderdeskapp`, twice, and once in `.maestro/sign-in.yaml`. It
+       cannot change after the first release. Add an icon: Expo shows an empty one until then.
     2. Set `APP_ORIGINS=order-desk://` for the service where it runs.
     3. Set `EXPO_PUBLIC_API_ORIGIN` to the address of the web app when you build.
        It has to be `https://`, or the app does not start. It becomes a part of the
@@ -764,6 +871,8 @@
     = modules/stack/mobile/ts/expo/files/babel.config.js
 ==> apps/mobile/env.d.ts (stack.mobile.ts.expo)
     = modules/stack/mobile/ts/expo/files/env.d.ts
+==> apps/mobile/flow.test.js (stack.mobile.ts.expo)
+    = modules/stack/mobile/ts/expo/files/flow.test.js
 ==> apps/mobile/jest.config.js (stack.mobile.ts.expo)
     = modules/stack/mobile/ts/expo/files/jest.config.js
 ==> apps/mobile/metro.config.js (stack.mobile.ts.expo)
@@ -781,6 +890,7 @@
         "build": "expo export --platform android --platform ios --output-dir dist",
         "typecheck": "tsc",
         "test": "jest",
+        "e2e": "maestro test --test-output-dir dist/e2e .maestro",
         "doctor": "expo-doctor"
       },
       "dependencies": {
@@ -797,6 +907,7 @@
         "expo-router": "58.1.1",
         "expo-secure-store": "58.0.4",
         "expo-status-bar": "58.0.6",
+        "expo-system-ui": "58.0.7",
         "expo-web-browser": "58.1.0",
         "nativewind": "4.2.7",
         "react": "19.3.0",
@@ -1540,6 +1651,21 @@
       accounts.current.mockResolvedValue(ANN);
       await press('Sign in');
       await screen.findByRole('button', { name: 'Garden' });
+    });
+
+    // Finds the fields as the flow for a device does.
+    test('from the sign-up there is a way back to the sign-in', async () => {
+      accounts.current.mockResolvedValue(null);
+      await open();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Create an account' }));
+      await fireEvent.changeText(screen.getByTestId('name'), ANN.name);
+      await fireEvent.changeText(screen.getByTestId('email'), ANN.email);
+      await fireEvent.changeText(screen.getByTestId('password'), 'correct horse battery');
+      accounts.signUp.mockResolvedValueOnce();
+      await press('Create the account');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Back to the sign-in' }));
+      await screen.findByRole('button', { name: 'Forgot your password?' });
+      expect(screen).toHavePathname('/sign-in');
     });
 
     test('a project shows its tasks, and a new one appears', async () => {
@@ -2558,7 +2684,7 @@
           "devDependencies": {
             "@biomejs/biome": "2.6.11",
             "@types/node": "24.19.5",
-    ... 3625 lines
+    ... 3630 lines
 ==> bunfig.toml (ecosystem.ts)
     = modules/ecosystem/ts/files/bunfig.toml
 ==> compose.yaml (base)
@@ -3179,6 +3305,7 @@
     _.path = ["tools/node_modules/.bin"]
     TURBO_TELEMETRY_DISABLED = "1"
     EXPO_NO_TELEMETRY = "1"
+    MAESTRO_CLI_NO_ANALYTICS = "true"
     APP_ORIGINS = "order-desk://"
     STORYBOOK_DISABLE_TELEMETRY = "1"
 

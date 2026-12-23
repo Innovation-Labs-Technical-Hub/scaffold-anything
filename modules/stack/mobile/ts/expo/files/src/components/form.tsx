@@ -55,6 +55,7 @@ function TextField({ label, kind = 'text', description }: TextFieldProps) {
       <StyledText>{label}</StyledText>
       <TextInput
         {...KINDS[kind]}
+        testID={field.name}
         accessibilityLabel={label}
         accessibilityHint={message ?? description}
         value={value}

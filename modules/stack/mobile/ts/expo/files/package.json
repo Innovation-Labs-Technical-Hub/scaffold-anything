@@ -10,6 +10,7 @@
     "build": "expo export --platform android --platform ios --output-dir dist",
     "typecheck": "tsc",
     "test": "jest",
+    "e2e": "maestro test --test-output-dir dist/e2e .maestro",
     "doctor": "expo-doctor"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
     "expo-router": "58.1.1",
     "expo-secure-store": "58.0.4",
     "expo-status-bar": "58.0.6",
+    "expo-system-ui": "58.0.7",
     "expo-web-browser": "58.1.0",
     "nativewind": "4.2.7",
     "react": "19.3.0",

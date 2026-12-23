@@ -39,7 +39,7 @@ value = "mobile"
 rank = 3
 needs = ["backend", "web"]
 modules = []
-held_back = "Its app was not built yet, and not used in an emulator: see the jobs for apps in .github/workflows/."
+held_back = "Nobody has used its app on a device yet: .github/workflows/platforms.yml does, and has not run."
 
 [[option]]
 question = "platforms"
@@ -47,7 +47,7 @@ value = "desktop"
 rank = 4
 needs = ["backend", "web"]
 modules = []
-held_back = "Its program was not built and opened on macOS and Windows yet: see the jobs for apps in .github/workflows/."
+held_back = "Its program was not made and opened on macOS and Windows yet: .github/workflows/platforms.yml does, and has not run."
 
 [[option]]
 question = "service.language"

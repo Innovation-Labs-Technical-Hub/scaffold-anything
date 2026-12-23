@@ -1,6 +1,7 @@
 # Phase 04: Default mobile and desktop
 
-Depends on: phase 02. Status: pending.
+Depends on: phase 02. Status: built, and held back until
+`.github/workflows/platforms.yml` has passed.
 
 ## Context
 
@@ -13,7 +14,8 @@ default adds Go, a second ecosystem; its libraries go to `libs/core/go/`
 
 - Modules: Expo app, NativeWind, Maestro flows; Wails 3 shell reusing the
   web module's UI.
-- The API client for both is generated from `contracts/openapi/`.
+- The API client of the contract package serves web, mobile and desktop.
+  `contracts/openapi/` is for clients in other languages.
 - Android build and Maestro run in tier 5 on Linux; iOS build in tier 5 on
   macOS runners; desktop builds on Linux, Windows and macOS.
 

@@ -1,11 +1,9 @@
-// Makes the program for the system this runs on: dist/<name of the app>.
+// Makes the program for the system this runs on.
 
 import { resolve } from 'node:path';
-import app from './app.json';
+import { isWindows, program } from './program.ts';
 
 const { WEB_ORIGIN = 'http://localhost:3000' } = process.env;
-const isWindows = process.platform === 'win32';
-const program = `dist/${app.origin.replace('://', '')}${isWindows ? '.exe' : ''}`;
 
 const linked = ['-s', '-w', `-X main.webOrigin=${WEB_ORIGIN}`];
 // Otherwise Windows opens a console next to the window.

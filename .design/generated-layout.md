@@ -24,7 +24,7 @@ in a README what belongs in it.
   .scaffold/            answers and file hashes
   AGENTS.md  CLAUDE.md  README.md  LICENSE  THIRD_PARTY_NOTICES.md
   compose.yaml          includes infra/docker/compose/*.yaml
-  .github/workflows/    every check; with a web app also its browser tests against the images
+  .github/workflows/    every check, and one for each app that uses it: in a browser, on a phone, in a window
   mise.toml             toolchain pins and the common dev, test, build commands
 ```
 

@@ -1,5 +1,7 @@
 //! The borders of the desktop app, and what its tests notice.
 
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 
 use crate::broken::Broken;
@@ -223,6 +225,48 @@ fn apps_stay_apart() {
         let import = format!("import * as x from '{target}';\nexport {{ x }};");
         assert_border_in(PROJECT, file, &import, "apps-stay-apart");
     }
+}
+
+/// Runs the command that tries a program, with a script in the place of one.
+fn tried(script: &str) -> (bool, String) {
+    let file = format!("{APP}/a-program");
+    let broken = Broken::new(PROJECT).add(&file, &format!("#!/bin/sh\n{script}\n"));
+    let executable = fs::Permissions::from_mode(0o755);
+    fs::set_permissions(broken.project.join(&file), executable).expect("changed");
+    let ran = Command::new("bun")
+        .args(["run", "app:try", "a-program"])
+        .current_dir(broken.project.join(APP))
+        .output()
+        .expect("bun runs");
+    let output = String::from_utf8_lossy(&ran.stdout).into_owned();
+    (ran.status.success(), output)
+}
+
+/// One test, because the command takes the port of the web app.
+///
+/// Scenario: wails-desktop: Program that opens
+/// Scenario: wails-desktop: Program that does not open
+#[test]
+#[ignore = "needs an installed project"]
+fn a_program_works_when_its_screens_reach_the_service() {
+    let app = Broken::new(PROJECT).project.join(APP).join("app.json");
+    let app = fs::read_to_string(app).expect("a file of the project");
+    let app: serde_json::Value = serde_json::from_str(&app).expect("a description");
+    let name = app["origin"].as_str().expect("a name");
+    let asks = |name: &str| {
+        format!(
+            "curl --silent --header 'Expo-Origin: {name}' http://localhost:3000/api/auth/get-session\nsleep 20"
+        )
+    };
+    let (works, output) = tried(&asks(name));
+    assert!(works, "{output}");
+    let (works, output) = tried(&asks("other://"));
+    assert!(
+        !works && output.contains("it calls itself other://"),
+        "{output}"
+    );
+    let (works, output) = tried("exit 3");
+    assert!(!works && output.contains("it ended with 3"), "{output}");
 }
 
 /// Scenario: wails-desktop: Fresh project with a desktop app

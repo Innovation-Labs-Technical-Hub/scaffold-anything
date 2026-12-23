@@ -29,6 +29,7 @@ fn assert_noticed((file, from, to): (&str, &str, &str), tests: &str, noticed_by:
 
 const SCREENS: &str = "src/screens.test.tsx";
 const COMPOSITION: &str = "src/composition.test.ts";
+const FLOW: &str = "flow.test.js";
 
 /// Scenario: typescript-mobile: Screen without a session
 #[test]
@@ -228,6 +229,41 @@ fn the_mobile_app_knows_the_service_by_its_contract() {
             "apps-use-contracts",
         ),
     ]);
+}
+
+/// Scenario: typescript-mobile: Flow for another app
+#[test]
+#[ignore = "needs an installed project"]
+fn a_flow_that_opens_another_app_would_be_noticed() {
+    assert_noticed(
+        (
+            "app.json",
+            "\"bundleIdentifier\": \"com.example.",
+            "\"bundleIdentifier\": \"com.shop.",
+        ),
+        FLOW,
+        "the flow opens this app",
+    );
+}
+
+/// Scenario: typescript-mobile: Fields the flow types into
+#[test]
+#[ignore = "needs an installed project"]
+fn a_field_the_flow_cannot_find_would_be_noticed() {
+    assert_noticed(
+        (
+            "src/features/tasks/ui/new-task-form.tsx",
+            "AppField name=\"title\"",
+            "AppField name=\"text\"",
+        ),
+        FLOW,
+        "the flow types into fields that a form has",
+    );
+    assert_noticed(
+        ("src/components/form.tsx", "testID={field.name}", ""),
+        SCREENS,
+        "from the sign-up there is a way back",
+    );
 }
 
 /// Scenario: typescript-mobile: Fresh project with a mobile app

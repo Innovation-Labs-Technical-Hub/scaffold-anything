@@ -100,6 +100,21 @@ fn a_dependency_manifest_without_a_reader_is_refused() {
     );
 }
 
+/// Scenario: catalog: Tool that a workflow downloads
+#[test]
+fn the_version_of_a_tool_in_a_workflow_is_compared_with_its_pin() {
+    let mut sources = fixture_sources();
+    let workflow = "modules/stack/web/gamma/project/.github/workflows/gamma.yml";
+    edit(&mut sources, workflow, |_| {
+        "env:\n  NODE_VERSION: 24.23.0\n".to_owned()
+    });
+    assert_eq!(problems(&sources), Vec::<String>::new());
+    edit(&mut sources, workflow, |text| {
+        text.replace("24.23.0", "24.1.0")
+    });
+    assert!(only(&problems(&sources)).contains("24.1.0, but the catalog pins 24.23.0"));
+}
+
 /// Scenario: catalog: Go module without a sum
 #[test]
 fn a_go_module_with_a_missing_sum_is_refused() {

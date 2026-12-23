@@ -55,6 +55,21 @@ test('without a session there is the sign-in, and after it the projects', async 
   await screen.findByRole('button', { name: 'Garden' });
 });
 
+// Finds the fields as the flow for a device does.
+test('from the sign-up there is a way back to the sign-in', async () => {
+  accounts.current.mockResolvedValue(null);
+  await open();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Create an account' }));
+  await fireEvent.changeText(screen.getByTestId('name'), ANN.name);
+  await fireEvent.changeText(screen.getByTestId('email'), ANN.email);
+  await fireEvent.changeText(screen.getByTestId('password'), 'correct horse battery');
+  accounts.signUp.mockResolvedValueOnce();
+  await press('Create the account');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Back to the sign-in' }));
+  await screen.findByRole('button', { name: 'Forgot your password?' });
+  expect(screen).toHavePathname('/sign-in');
+});
+
 test('a project shows its tasks, and a new one appears', async () => {
   await open();
   await fireEvent.press(await screen.findByRole('button', { name: 'Garden' }));

@@ -1,0 +1,236 @@
+# Proves the apps on the systems that `cargo xtask check` does not run on: the
+# mobile app on an emulator of Android and as a build for iOS, the desktop app on
+# Linux, macOS and Windows. It makes one project with all of them and does what the
+# workflows of that project do; a test compares the commands.
+#
+# An option that is held back in catalog/options.toml is offered after its jobs here
+# have passed.
+name: platforms
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  project:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create a project with every app
+        run: |
+          rustup toolchain install
+          cargo xtask project apps-tenants "${RUNNER_TEMP}/shop"
+          tar -czf shop.tgz -C "${RUNNER_TEMP}" shop
+
+      - name: Hand it to the other jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: project
+          path: shop.tgz
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-24.04
+    needs: project
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: shop
+    env:
+      MAESTRO_VERSION: 2.14.0
+      MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+      MAESTRO_CLI_NO_ANALYTICS: "true"
+    steps:
+      - name: Fetch the project
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: project
+
+      - name: Unpack it
+        working-directory: .
+        run: tar -xzf shop.tgz
+
+      - name: Install the tools `mise.toml` names
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+          working_directory: shop
+
+      - name: Trust its settings
+        run: mise trust
+
+      - name: Install exactly what the lock files say
+        run: mise run locked
+
+      - name: Write the settings for development
+        run: mise run setup
+
+      - name: Install Maestro
+        run: |
+          curl --fail --silent --show-error --location --output "${RUNNER_TEMP}/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_SHA256}  ${RUNNER_TEMP}/maestro.zip" | sha256sum --check --strict
+          unzip -q "${RUNNER_TEMP}/maestro.zip" -d "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}/maestro/bin" >> "${GITHUB_PATH}"
+
+      - name: Start the service and the web app
+        run: |
+          docker compose up --detach --wait
+          nohup mise run dev > "${RUNNER_TEMP}/dev.log" 2>&1 &
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 60 --retry-delay 2 --retry-all-errors http://localhost:3000/api/auth/get-session
+
+      # The runner has accepted the licenses of the Android SDK. Without that,
+      # this step fails; it accepts none.
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools="${ANDROID_HOME}/cmdline-tools/latest/bin"
+          image="system-images;android-36;google_apis;x86_64"
+          "${tools}/sdkmanager" emulator "${image}" < /dev/null
+          "${tools}/avdmanager" create avd --name phone --device pixel_6 --package "${image}"
+          nohup "${ANDROID_HOME}/emulator/emulator" -avd phone -no-window -no-audio \
+            -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "${RUNNER_TEMP}/emulator.log" 2>&1 &
+          echo "${ANDROID_HOME}/platform-tools" >> "${GITHUB_PATH}"
+          timeout 300 "${ANDROID_HOME}/platform-tools/adb" wait-for-device shell \
+            'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+
+      - name: Build the app and open it
+        run: bun run --cwd apps/mobile android --no-bundler
+
+      - name: Use the app
+        run: |
+          nohup bun run --cwd apps/mobile start > "${RUNNER_TEMP}/metro.log" 2>&1 &
+          bun run --cwd apps/mobile e2e
+
+      # Opens only with a web app under https, so it is built and not used.
+      - name: Build the app as for others
+        run: bun run --cwd apps/mobile android --variant release --no-bundler
+        env:
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: x86_64
+          EXPO_PUBLIC_API_ORIGIN: https://example.com
+
+      - name: Show what the servers and the emulator said
+        if: failure()
+        run: tail --lines 200 "${RUNNER_TEMP}"/{dev,metro,emulator}.log
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-e2e
+          path: shop/apps/mobile/dist/e2e
+          if-no-files-found: ignore
+
+  ios:
+    runs-on: macos-26
+    needs: project
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: shop
+    steps:
+      - name: Fetch the project
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: project
+
+      - name: Unpack it
+        working-directory: .
+        run: tar -xzf shop.tgz
+
+      - name: Install the tools `mise.toml` names
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+          working_directory: shop
+
+      - name: Trust its settings
+        run: mise trust
+
+      - name: Install exactly what the lock files say
+        run: mise run locked
+
+      # For the simulator, which needs no signature.
+      - name: Build the app for iOS
+        run: bun run --cwd apps/mobile ios --configuration Release --device generic --output dist/ios
+        env:
+          EXPO_PUBLIC_API_ORIGIN: https://example.com
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.system }}
+    needs: project
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: shop
+    steps:
+      - name: Fetch the project
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: project
+
+      - name: Unpack it
+        working-directory: .
+        run: tar -xzf shop.tgz
+
+      - name: Install the tools `mise.toml` names
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+          working_directory: shop
+
+      - name: Trust its settings
+        run: mise trust
+
+      - name: Install the packages bun.lock names
+        run: bun install --frozen-lockfile
+
+      - name: Install what the window needs on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            dbus-daemon libgtk-4-dev libwebkitgtk-6.0-dev xvfb
+
+      - name: Make the program
+        run: bun run --cwd apps/desktop app
+
+      - name: Test the shell
+        run: bun run --cwd apps/desktop test
+
+      - name: Open the program
+        run: |
+          if [ "${RUNNER_OS}" = Linux ]; then
+            xvfb-run --auto-servernum dbus-run-session -- bun run --cwd apps/desktop app:try
+          else
+            bun run --cwd apps/desktop app:try
+          fi
+
+      - name: Keep the program
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ runner.os }}
+          path: shop/apps/desktop/dist/order-desk*
+          if-no-files-found: error

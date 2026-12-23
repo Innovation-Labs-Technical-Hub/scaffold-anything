@@ -1,5 +1,7 @@
 [env]
 # Neither does Expo.
 EXPO_NO_TELEMETRY = "1"
+# Nor does Maestro, where somebody has it.
+MAESTRO_CLI_NO_ANALYTICS = "true"
 # The apps outside the browser that the API takes changes from.
 APP_ORIGINS = "scaffold-sample://"

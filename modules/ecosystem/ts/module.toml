@@ -34,6 +34,11 @@ format = "markdown-sections"
 fragment = "contrib/principles.md"
 
 [[contribute]]
+file = ".dockerignore"
+format = "lines"
+fragment = "contrib/dockerignore"
+
+[[contribute]]
 file = ".gitignore"
 format = "lines"
 fragment = "contrib/gitignore"

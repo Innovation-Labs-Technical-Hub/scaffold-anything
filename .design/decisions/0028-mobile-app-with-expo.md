@@ -48,6 +48,9 @@ NativeWind 4 is made for Tailwind 3, and the web app has Tailwind 4.
   Expo over the network which patch is the newest, so it would fail on a day when
   nothing in the project changed. It also names packages that Bun has linked
   twice; the code for both systems holds each package once.
+- One flow of Maestro uses the app on an emulator of Android, in development: a
+  finished app takes `https://` only, and a runner has none. The finished app is
+  built, and not opened.
 - The rules for layers are written for any app that has such directories, so the
   next one gets them without a change.
 

@@ -14,6 +14,7 @@ repository. Here:
 | --- | --- |
 | `bun run start` | Makes the screens and opens the window |
 | `bun run app` | Makes the program for this system, into `dist/` |
+| `bun run app:try` | Opens that program and waits until its screens reach the service. Stands in for the web app, so stop that one first |
 | `bun run build` | Makes only the screens. The Go code compiles once they are there |
 | `bun run test` | Lint and tests of the Go code, and the tests of `src/` |
 
@@ -29,6 +30,10 @@ The window shows a change after the next `bun run start`.
 | macOS | The command line tools of Xcode | Nothing more |
 | Windows | Nothing more | WebView2, which Windows 11 has |
 
+`.github/workflows/desktop.yml` makes the program on all three systems and opens it
+there when the app changed on `main`, and keeps the programs for you to try. A
+machine with macOS costs more in a private repository.
+
 ## Where things are
 
 | Path | Holds |
@@ -41,6 +46,7 @@ The window shows a change after the next `bun run start`.
 | `internal/address/` | Which address of a web app is taken |
 | `src/` | How the screens start in the window, and where they keep what they remember |
 | `vite.config.ts` | Makes the screens from the code in `apps/web/` |
+| `make-app.ts`, `try-app.ts` | Make the program, and open it to see that it works |
 
 ## How sign-in works
 

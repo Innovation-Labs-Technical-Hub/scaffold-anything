@@ -11,7 +11,7 @@ const COMPILED = [
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
-  testMatch: ['<rootDir>/src/**/*.test.ts?(x)'],
+  testMatch: ['<rootDir>/src/**/*.test.ts?(x)', '<rootDir>/*.test.js'],
   transform: {
     '\\.mjs$': preset.transform['\\.[jt]sx?$'],
     // Styles are made by Metro. A test sees the names of the classes.

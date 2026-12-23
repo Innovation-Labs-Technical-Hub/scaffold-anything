@@ -18,6 +18,7 @@ does not answer. Here:
 | `bun run android`, `bun run ios` | Builds the app itself instead of using Expo Go. Needs Android Studio or, on a Mac, Xcode |
 | `bun run test` | The tests of the screens, the sign-in and the functions |
 | `bun run build` | Makes the code for both systems, as in an app for others, into `dist/` |
+| `bun run e2e` | Uses the app in an emulator or a simulator as a person does, with [Maestro](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli) 2.14.0 |
 | `bun run doctor` | Asks Expo whether the packages fit together. Needs the network |
 
 **On a phone.** A phone does not know this computer as `localhost`. With a cable
@@ -43,10 +44,25 @@ right one by themselves, and for a phone it is at <https://expo.dev/go>.
 | `src/composition.ts` | Puts the adapters together. The only file that knows all of them |
 | `src/platform/` | The secure store, the address of the service, and how a request is sent |
 | `src/components/`, `src/lib/` | What several features share |
+| `.maestro/` | What a person does with the app, for a device |
 
 The features of projects and tasks have no adapter. Their port is the client
 that comes with the contract of the service, and it is the same one the web app
 uses.
+
+## Try it as a person does
+
+`.maestro/sign-in.yaml` signs up, follows the link in the mail, signs in, works,
+starts the app again and signs out. It uses the app itself and not Expo Go:
+
+1. Start what the app needs, as above, and an emulator or a simulator.
+2. `bun run android` or `bun run ios` builds the app, opens it, and stays as the
+   server that gives it its code.
+3. `bun run e2e` in another terminal. Pictures and logs go to `dist/e2e/`.
+
+`.github/workflows/mobile.yml` does this with an emulator of Android when the app
+changed on `main`, and builds the app for iOS on a machine with macOS. Such a
+machine costs more in a private repository.
 
 ## How sign-in works
 
@@ -74,8 +90,8 @@ same in both, except for what is new in Tailwind 4.
 ## Build it for others
 
 1. In `app.json`, put your own identifier in place of
-   `com.example.scaffoldsampleapp`, twice. It cannot change after the first
-   release. Add an icon: Expo shows an empty one until then.
+   `com.example.scaffoldsampleapp`, twice, and once in `.maestro/sign-in.yaml`. It
+   cannot change after the first release. Add an icon: Expo shows an empty one until then.
 2. Set `APP_ORIGINS=scaffold-sample://` for the service where it runs.
 3. Set `EXPO_PUBLIC_API_ORIGIN` to the address of the web app when you build.
    It has to be `https://`, or the app does not start. It becomes a part of the

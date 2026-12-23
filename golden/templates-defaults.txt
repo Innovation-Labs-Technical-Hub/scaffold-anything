@@ -110,7 +110,7 @@
 ==> .design/decisions/README.md (base)
     = modules/base/files/.design/decisions/README.md
 ==> .dockerignore (ecosystem.ts)
-    = modules/ecosystem/ts/files/.dockerignore
+    = modules/ecosystem/ts/contrib/dockerignore
 ==> .editorconfig (base)
     = modules/base/files/.editorconfig
 ==> .gitattributes (base)

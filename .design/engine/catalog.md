@@ -53,7 +53,8 @@ Three rules keep answers out that would not work, or that nobody has proven:
   checked, and nobody is offered it. This is for what only a system proves
   that the checks here do not run on, such as an app on macOS
   ([ci-matrix.md](../ci-matrix.md), tier 5). `cargo xtask project
-  <combination> <directory>` writes such a project for the jobs that prove it.
+  <combination> <directory>` writes such a project for
+  `.github/workflows/platforms.yml`, which proves it.
 
 ## Versions
 
@@ -77,7 +78,9 @@ exception = "Runs as a separate, unmodified service."
 A module source keeps real versions in its own files, so that it stays a real
 project. The catalog check reads those files (`package.json` with its
 overrides, `go.mod`, `mise.toml`, Dockerfiles, Compose files, workflows) and fails when
-a version differs from the catalog, floats, or is not listed. Nothing is
+a version differs from the catalog, floats, or is not listed. A tool that a
+workflow downloads itself is read from its variable: `MAESTRO_VERSION` is
+`tool:maestro`. Nothing is
 substituted at generation time. A dependency manifest of an ecosystem without
 a reader is refused, so a module cannot bring versions nobody checks.
 

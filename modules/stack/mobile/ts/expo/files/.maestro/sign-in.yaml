@@ -1,0 +1,73 @@
+# What somebody does with the app on their first day. `id` is the `testID` of an
+# element, and `pressKey: Enter` sends a form as the keyboard does.
+appId: com.example.scaffoldsampleapp
+name: Sign up, work, come back and sign out
+env:
+  PASSWORD: correct horse battery
+---
+- evalScript: "${output.email = 'ann-' + Date.now() + '@example.com'}"
+- launchApp:
+    clearState: true
+    clearKeychain: true
+# In development the app gets its code first, which takes a while.
+- extendedWaitUntil:
+    visible: Create an account
+    timeout: 240000
+
+- tapOn: Create an account
+- tapOn:
+    id: name
+- inputText: Ann
+- tapOn:
+    id: email
+- inputText: ${output.email}
+- tapOn:
+    id: password
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- assertVisible: Look into your mail
+
+# The link opens the web app in a browser. Here a script follows it.
+- runScript: confirm-address.js
+- tapOn: Back to the sign-in
+
+- tapOn:
+    id: email
+- inputText: ${output.email}
+- tapOn:
+    id: password
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- assertVisible: Your projects
+
+- tapOn:
+    id: name
+- inputText: Garden
+- pressKey: Enter
+- tapOn:
+    text: Garden
+    below: Start the project
+- tapOn:
+    id: title
+- inputText: Water the tomatoes
+- pressKey: Enter
+- tapOn:
+    text: Water the tomatoes
+    below: Add the task
+- takeScreenshot: task
+
+# The session is in the secure store, so it is there after a new start.
+- launchApp
+- extendedWaitUntil:
+    visible: Garden
+    timeout: 60000
+
+- tapOn: Sign out
+- extendedWaitUntil:
+    visible: Create an account
+    timeout: 20000
+# And it is gone after the sign-out.
+- launchApp
+- extendedWaitUntil:
+    visible: Create an account
+    timeout: 60000

@@ -11,8 +11,9 @@ coherent.
 **Status:** early. Today it creates a back end in TypeScript (Hono on Bun,
 PostgreSQL, Drizzle, Better Auth) and a web app (React, TanStack Start,
 Tailwind, Astryx) where a user can sign in, in a repository with principles,
-design records, specs, agent files and its own checks. The other stacks arrive
-one tested stack at a time; what is not tested is not offered. Nothing is
+design records, specs, agent files and its own checks. A mobile app (Expo) and a
+desktop app (Wails) are built and checked, and offered once they have run on
+their systems. The other stacks arrive one tested stack at a time; what is not tested is not offered. Nothing is
 released: build it from source.
 
 ## Try it

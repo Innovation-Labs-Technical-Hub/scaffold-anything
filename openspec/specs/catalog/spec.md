@@ -30,6 +30,11 @@ cannot read MUST be refused as well.
 - **WHEN** a module contains a dependency manifest of an ecosystem the check has no reader for
 - **THEN** the catalog check fails and names the file
 
+#### Scenario: Tool that a workflow downloads
+
+- **WHEN** a workflow of a module names the version of a tool that it downloads itself
+- **THEN** the catalog check compares it with the pin of that tool
+
 ### Requirement: Tested combinations listed
 
 The catalog SHALL list the combinations the CI matrix tests. An option counts
@@ -140,6 +145,11 @@ combinations like all others.
 
 - **WHEN** an option is held back and is in a tested combination
 - **THEN** the checks of the repository create and check that combination, and an option held back without a reason is refused
+
+#### Scenario: What releases an option
+
+- **WHEN** a module of an option that is held back changes a command of its workflow
+- **THEN** the checks fail until the workflow that proves the option here runs the same command
 
 ### Requirement: Another version for one module
 
