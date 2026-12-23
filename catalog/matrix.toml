@@ -15,6 +15,17 @@ id = "back-end"
 platforms = ["backend"]
 
 [[combination]]
+id = "mobile"
+[combination.answers]
+platforms = ["backend", "web", "mobile"]
+
+[[combination]]
+id = "mobile-tenants"
+[combination.answers]
+platforms = ["backend", "web", "mobile"]
+service.api.tenancy = "shared-schema"
+
+[[combination]]
 id = "baseline"
 [combination.answers]
 platforms = []

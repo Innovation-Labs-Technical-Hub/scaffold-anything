@@ -47,3 +47,9 @@ id = "web.framework"
 stage = "stack"
 kind = "one"
 when = ["platforms=web"]
+
+[[question]]
+id = "mobile.framework"
+stage = "stack"
+kind = "one"
+when = ["platforms=mobile"]

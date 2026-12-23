@@ -1,0 +1,6 @@
+# Expo: what it keeps on this machine, and the native projects it makes from
+# apps/mobile/app.json
+.expo/
+expo-env.d.ts
+apps/mobile/android/
+apps/mobile/ios/

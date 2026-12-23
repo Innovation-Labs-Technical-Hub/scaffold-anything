@@ -34,3 +34,4 @@ the owner and from spikes.
 | [0025. A set of answers without a stored lock file](0025-lock-file-of-an-untested-set.md) | Accepted (tech lead) |
 | [0026. Packages of a TypeScript workspace are called `@repo/…`](0026-workspace-package-scope.md) | Accepted (tech lead) |
 | [0027. Apps outside the browser use the session of the web app](0027-sign-in-outside-the-browser.md) | Proposed |
+| [0028. The mobile app: layers in every feature, versions of its own](0028-mobile-app-with-expo.md) | Proposed |

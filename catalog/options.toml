@@ -32,6 +32,15 @@ rank = 2
 needs = ["backend"]
 modules = []
 
+# It needs the web app, which passes its requests on and opens the links in mails.
+[[option]]
+question = "platforms"
+value = "mobile"
+rank = 3
+needs = ["backend", "web"]
+modules = []
+held_back = "Its app was not built yet, and not used in an emulator: see the jobs for apps in .github/workflows/."
+
 [[option]]
 question = "service.language"
 value = "ts"
@@ -61,3 +70,9 @@ question = "web.framework"
 value = "react-start"
 rank = 1
 modules = ["stack.web.ts.react-start"]
+
+[[option]]
+question = "mobile.framework"
+value = "expo"
+rank = 1
+modules = ["stack.mobile.ts.expo"]

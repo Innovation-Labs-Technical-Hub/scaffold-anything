@@ -1,0 +1,91 @@
+## ADDED Requirements
+
+### Requirement: Accounts in the mobile app
+
+The mobile app SHALL let somebody create an account, sign in, ask for a new
+password and sign out, with the accounts of the web app. Without a session it
+MUST show only the screens for that.
+
+#### Scenario: Screen without a session
+
+- **WHEN** nobody is signed in and the app is opened at the address of a project
+- **THEN** the sign-in is shown, nothing about the project is asked for, and the projects follow after the sign-in
+
+#### Scenario: Signing out
+
+- **WHEN** the user signs out
+- **THEN** the sign-in is shown and nothing of the user is left on the screens or in the secure store, also when the service cannot be reached
+
+### Requirement: Session in the secure store
+
+The app SHALL keep the session in the secure store of the system only, readable
+only while the phone is unlocked and never part of a backup. An app that is built
+for others MUST send it over https only.
+
+#### Scenario: Session on the phone
+
+- **WHEN** a user has signed in
+- **THEN** the secure store holds the session with that protection, and each request to the service carries it
+
+#### Scenario: App for others without https
+
+- **WHEN** an app is built for others with an address that is not https, or with none
+- **THEN** it does not start, and says which setting is wrong
+
+#### Scenario: Session kept somewhere else
+
+- **WHEN** a screen, a component or a use case imports the secure store, the sign-in library or another storage
+- **THEN** the boundary check fails and names the rule
+
+### Requirement: The app names itself
+
+Every request of the app SHALL name the app by its scheme, in a build and in Expo
+Go alike. Links in the mails that it asks for MUST lead to the web app.
+
+#### Scenario: Request of the app
+
+- **WHEN** the app sends a request to the service
+- **THEN** the request names the scheme of this app and no website
+
+#### Scenario: Link in a mail
+
+- **WHEN** the app asks for a mail with a link
+- **THEN** the link leads to a page of the web app, whatever address the phone reaches the web app under
+
+### Requirement: Layers of the mobile app
+
+The checks of the project SHALL keep the layers of a feature apart: a domain
+that knows nothing but the contract, use cases that know no adapter, and
+adapters that only the composition of the app knows. A feature MUST reach the
+service through the client it is given.
+
+#### Scenario: Domain that knows the phone
+
+- **WHEN** a file of a domain imports a library, a screen or an adapter
+- **THEN** the boundary check fails and names the rule
+
+#### Scenario: Adapter used past its port
+
+- **WHEN** a use case or a screen imports an adapter
+- **THEN** the boundary check fails and names the rule
+
+#### Scenario: Request sent past the client
+
+- **WHEN** a feature, a component or a screen sends a request itself
+- **THEN** the lint fails and says what to use
+
+#### Scenario: Mobile app that reaches into the service
+
+- **WHEN** a file of the app imports the database library or a module of the service
+- **THEN** the boundary check fails and names the rule
+
+### Requirement: Web and mobile in one workspace
+
+A project with a web and a mobile app SHALL give each the version of React that
+it is made for. Its own check MUST include the types, the tests and the code of
+the mobile app for Android and for iOS.
+
+#### Scenario: Fresh project with a mobile app
+
+- **WHEN** a project with a mobile app has just been created and installed
+- **THEN** its own check passes, and makes the code for Android and for iOS with React in one version

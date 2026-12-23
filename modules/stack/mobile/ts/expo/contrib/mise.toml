@@ -1,0 +1,5 @@
+[env]
+# Neither does Expo.
+EXPO_NO_TELEMETRY = "1"
+# The apps outside the browser that the API takes changes from.
+APP_ORIGINS = "scaffold-sample://"

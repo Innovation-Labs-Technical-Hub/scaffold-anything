@@ -5,7 +5,10 @@
 
 const MODULE = '^services/([^/]+)/modules/([^/]+)/';
 const TESTS = '[.]test[.]tsx?$';
-const DATABASE_PACKAGES = '(^|/)node_modules/(drizzle-orm|drizzle-kit|pg|better-auth)(/|$)';
+const DATABASE_PACKAGES = '(^|/)node_modules/(drizzle-orm|drizzle-kit|pg|better-auth(?!/dist/client/))(/|$)';
+// Where an app keeps something, or signs somebody in.
+const KEEPERS =
+  '(^|/)node_modules/(@?better-auth|expo-(secure-store|file-system|sqlite)|@react-native-async-storage|react-native-mmkv)/';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -147,15 +150,56 @@ module.exports = {
       name: 'feature-public-entry',
       comment: 'A page uses a feature through its index.ts. Anything else in it may change on any day.',
       severity: 'error',
-      from: { path: '^apps/([^/]+)/', pathNot: '^apps/[^/]+/src/features/' },
+      from: { path: '^apps/([^/]+)/', pathNot: '^apps/[^/]+/src/(features/|composition([.]test)?[.]ts$)' },
       to: { path: '^apps/$1/src/features/[^/]+/', pathNot: '^apps/$1/src/features/[^/]+/index[.]ts$' },
+    },
+    {
+      name: 'app-domain-stands-alone',
+      comment: 'What a feature decides by itself knows no screen, no storage and no network.',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/src/features/([^/]+)/domain/', pathNot: TESTS },
+      to: { pathNot: ['^apps/$1/src/features/$2/domain/', '^services/[^/]+/contract/'] },
+    },
+    {
+      name: 'app-application-knows-no-adapter',
+      comment:
+        'A use case of an app names what it needs as a port. The adapter comes from src/composition.ts.',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/src/features/([^/]+)/application/', pathNot: TESTS },
+      to: {
+        pathNot: [
+          '^apps/$1/src/features/$2/(domain|application)/',
+          '^services/[^/]+/contract/',
+          '(^|/)node_modules/@tanstack/(react-query|query-core)/',
+        ],
+      },
+    },
+    {
+      name: 'adapters-only-in-the-composition',
+      comment: 'Only src/composition.ts knows what stands behind a port, so that it can be replaced there.',
+      severity: 'error',
+      from: {
+        path: '^apps/',
+        pathNot: '^apps/[^/]+/src/(composition([.]test)?[.]ts$|platform/|features/[^/]+/adapters/)',
+      },
+      to: { path: '^apps/[^/]+/src/(platform|features/[^/]+/adapters)/' },
+    },
+    {
+      name: 'session-behind-a-port',
+      comment: 'What keeps the session of a user is in one place, where a review finds it.',
+      severity: 'error',
+      from: {
+        path: '^apps/[^/]+/src/',
+        pathNot: ['^apps/[^/]+/src/(platform|features/[^/]+/adapters)/', TESTS],
+      },
+      to: { path: KEEPERS },
     },
     {
       name: 'shared-code-knows-no-feature',
       comment: 'What several features share cannot depend on one of them, or on a page.',
       severity: 'error',
-      from: { path: '^apps/([^/]+)/src/(components|lib)/' },
-      to: { path: '^apps/', pathNot: '^apps/$1/src/(components|lib)/' },
+      from: { path: '^apps/([^/]+)/src/(components|lib|platform)/' },
+      to: { path: '^apps/', pathNot: '^apps/$1/src/(components|lib|platform)/' },
     },
     {
       name: 'services-stay-apart',
@@ -195,7 +239,7 @@ module.exports = {
     enhancedResolveOptions: {
       exportsFields: ['exports'],
       conditionNames: ['import', 'types', 'bun', 'default'],
-      extensions: ['.ts', '.tsx', '.js', '.mjs', '.json', '.css'],
+      extensions: ['.ts', '.tsx', '.d.ts', '.js', '.mjs', '.json', '.css'],
     },
   },
 };

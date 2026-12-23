@@ -249,6 +249,157 @@ license = "MIT OR Apache-2.0"
 
 # v7.0.1
 [[version]]
+id = "npm:@babel/plugin-transform-react-jsx"
+version = "7.29.17"
+license = "MIT"
+
+[[version]]
+id = "npm:@babel/runtime"
+version = "7.29.20"
+license = "MIT"
+
+[[version]]
+id = "npm:@better-auth/expo"
+version = "1.7.31"
+license = "MIT"
+
+[[version]]
+id = "npm:@react-native/jest-preset"
+version = "0.88.2"
+license = "MIT"
+
+[[version]]
+id = "npm:@testing-library/react-native"
+version = "14.1.1"
+license = "MIT"
+
+[[version]]
+id = "npm:@types/jest"
+version = "30.0.0"
+license = "MIT"
+
+[[version]]
+id = "npm:babel-preset-expo"
+version = "58.0.31"
+license = "MIT"
+
+[[version]]
+id = "npm:expo"
+version = "58.1.4"
+license = "MIT"
+
+[[version]]
+id = "npm:expo-constants"
+version = "58.0.16"
+license = "MIT"
+
+[[version]]
+id = "npm:expo-doctor"
+version = "1.21.9"
+license = "MIT"
+
+[[version]]
+id = "npm:expo-linking"
+version = "58.0.17"
+license = "MIT"
+
+[[version]]
+id = "npm:expo-network"
+version = "58.0.6"
+license = "MIT"
+
+[[version]]
+id = "npm:expo-router"
+version = "58.1.1"
+license = "MIT"
+
+[[version]]
+id = "npm:expo-secure-store"
+version = "58.0.4"
+license = "MIT"
+
+[[version]]
+id = "npm:expo-status-bar"
+version = "58.0.6"
+license = "MIT"
+
+[[version]]
+id = "npm:expo-web-browser"
+version = "58.1.0"
+license = "MIT"
+
+[[version]]
+id = "npm:jest"
+version = "30.5.2"
+license = "MIT"
+
+[[version]]
+id = "npm:jest-expo"
+version = "58.0.17"
+license = "MIT"
+
+[[version]]
+id = "npm:nativewind"
+version = "4.2.7"
+license = "MIT"
+
+[[version]]
+id = "npm:react"
+version = "19.3.0"
+license = "MIT"
+only_for = "stack.mobile.ts.expo"
+reason = "React Native brings a renderer that takes exactly this version."
+
+[[version]]
+id = "npm:react-dom"
+version = "19.3.0"
+license = "MIT"
+only_for = "stack.mobile.ts.expo"
+reason = "It has to be the version of React, and Expo Router uses a package that asks for it."
+
+[[version]]
+id = "npm:react-native"
+version = "0.88.2"
+license = "MIT"
+
+[[version]]
+id = "npm:react-native-css-interop"
+version = "0.2.7"
+license = "MIT"
+
+[[version]]
+id = "npm:react-native-reanimated"
+version = "4.7.1"
+license = "MIT"
+
+[[version]]
+id = "npm:react-native-safe-area-context"
+version = "5.11.1"
+license = "MIT"
+
+[[version]]
+id = "npm:react-native-screens"
+version = "4.31.0"
+license = "MIT"
+
+[[version]]
+id = "npm:react-native-worklets"
+version = "0.13.3"
+license = "MIT"
+
+[[version]]
+id = "npm:tailwindcss"
+version = "3.4.19"
+license = "MIT"
+only_for = "stack.mobile.ts.expo"
+reason = "NativeWind 4 is made for Tailwind 3."
+
+[[version]]
+id = "npm:test-renderer"
+version = "1.3.0"
+license = "MIT"
+
+[[version]]
 id = "action:actions/checkout"
 version = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 license = "MIT"

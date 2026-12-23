@@ -3,6 +3,7 @@
 
 mod broken;
 mod deployment;
+mod mobile;
 mod service;
 mod tenancy;
 mod web;

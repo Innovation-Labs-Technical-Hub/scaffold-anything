@@ -249,10 +249,10 @@ plan; Astryx is published by Meta Open Source (`@astryxdesign/*`, repository
 | W5 | bulletproof-react | no releases (last commit 2026-05-14) | MIT | reference project |
 | W6 | Playwright | 1.66.1 (2026-12-22) | Apache-2.0 | active |
 | W6 | Storybook | 11.1.0 (2026-12-22) | MIT | active |
-| M1 | Expo | SDK 58 (58.1.5, 2026-12-22) | MIT | active |
+| M1 | Expo | SDK 58 (58.1.5, 2026-12-22) | MIT | active; pinned at 58.1.4, because a release waits three days. SDK 59 is out for testing only |
 | M1 | Expo Router | 58.1.2 (2026-12-22) | MIT | active |
-| M1 | React Native | 0.89.1 (2026-12-22) | MIT | active |
-| M2 | NativeWind | 4.2.7 (2026-12-15) | MIT | active |
+| M1 | React Native | 0.89.1 (2026-12-22) | MIT | active; SDK 58 is made for 0.88.2 |
+| M2 | NativeWind | 4.2.7 (2026-12-15) | MIT | active; needs Tailwind 3 ([0028](decisions/0028-mobile-app-with-expo.md)) |
 | M2 | Tamagui | 3.3.3 (2026-11-17) | MIT | active |
 | M2 | Unistyles | 3.9.1 (2026-12-08) | MIT | active |
 | M3 | flutter_bloc | 9.1.4 (2026-12-16) | MIT | active |

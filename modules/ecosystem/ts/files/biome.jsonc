@@ -51,6 +51,34 @@
   ],
   "overrides": [
     {
+      // An app reaches a service through the client of its contract, which it is
+      // given. Only an adapter, or a file outside the features, sends a request.
+      "includes": [
+        "apps/*/src/{app,components,features}/**",
+        "!apps/*/src/features/*/adapters/**",
+        "!**/*.test.{ts,tsx}"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "EventSource": "A feature sends requests through the client it is given.",
+                  "WebSocket": "A feature sends requests through the client it is given.",
+                  "XMLHttpRequest": "A feature sends requests through the client it is given.",
+                  "fetch": "A feature sends requests through the client it is given.",
+                  "localStorage": "Every script of the page can read it.",
+                  "sessionStorage": "Every script of the page can read it."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       // A module gets what it needs from outside as an argument. Whatever it
       // reaches for itself cannot be replaced in a test or seen in a review.
       "includes": [

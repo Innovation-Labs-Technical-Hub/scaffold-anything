@@ -1,0 +1,34 @@
+[module]
+id = "stack.mobile.ts.expo"
+kind = "stack"
+summary = "module.mobile-expo"
+ecosystem = "ts"
+
+[placement]
+root = "apps/mobile"
+
+[requires]
+modules = ["ecosystem.ts"]
+
+[interaction]
+consumes = ["openapi:api"]
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"
+
+[[contribute]]
+file = ".principles/README.md"
+format = "markdown-sections"
+fragment = "contrib/principles.md"
+
+[[contribute]]
+file = "mise.toml"
+format = "toml"
+fragment = "contrib/mise.toml"
+
+[[contribute]]
+file = ".gitignore"
+format = "lines"
+fragment = "contrib/gitignore"

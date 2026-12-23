@@ -1,0 +1,7 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": { "env": ["EXPO_PUBLIC_API_ORIGIN"], "passThroughEnv": ["EXPO_NO_TELEMETRY"] }
+  }
+}

@@ -13,6 +13,8 @@
 "service.tenancy.record" = "Tenants"
 "web.framework.label" = "Which framework does the web app use?"
 "web.framework.record" = "Web framework"
+"mobile.framework.label" = "Which framework does the mobile app use?"
+"mobile.framework.record" = "Mobile framework"
 
 [option]
 "project.license.mit.label" = "MIT License"
@@ -25,6 +27,8 @@
 "platforms.backend.reason" = "A service with an HTTP API."
 "platforms.web.label" = "Web"
 "platforms.web.reason" = "An app for the browser, with sign-in. It needs the back end."
+"platforms.mobile.label" = "Mobile"
+"platforms.mobile.reason" = "An app for Android and iOS, with the accounts of the web app. It needs the back end and the web app."
 "service.language.ts.label" = "TypeScript"
 "service.language.ts.reason" = "Runs on Bun, and shares types and tools with the web app."
 "service.framework.hono.label" = "Hono"
@@ -35,6 +39,8 @@
 "service.tenancy.shared-schema.reason" = "Users work in workspaces. The code and PostgreSQL each keep the rows of a workspace apart from others."
 "web.framework.react-start.label" = "React with TanStack Start"
 "web.framework.react-start.reason" = "The server makes the first page. Comes with Tailwind and the components of Astryx."
+"mobile.framework.expo.label" = "React Native with Expo"
+"mobile.framework.expo.reason" = "One TypeScript code for Android and iOS. Comes with Expo Router, and Tailwind through NativeWind."
 
 [module]
 base = "The root of the project: rules, design, specs, agent files and checks."
@@ -45,6 +51,7 @@ license-proprietary = "All rights reserved."
 ecosystem-ts = "The TypeScript workspace: Bun, Turborepo, Biome, dependency-cruiser and Vitest."
 kernel = "A library with what every part of the domain needs."
 web-react-start = "A web app with React, TanStack Start, Tailwind and Astryx."
+mobile-expo = "A mobile app with Expo, Expo Router and NativeWind."
 service-ts-hono = "A service on Bun with Hono, built from modules."
 database = "The database library: one door for modules, migrations and test databases."
 tenancy-none = "Data access without tenants."

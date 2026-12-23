@@ -113,4 +113,5 @@ order-desk/
 ```
 
 Hybrid mobile (Expo, Flutter or Kotlin Multiplatform) is one project in
-`apps/mobile/`.
+`apps/mobile/`. With Expo there are no `ios/` and `android/` in the repository:
+Expo makes them from `app.json` for a build.

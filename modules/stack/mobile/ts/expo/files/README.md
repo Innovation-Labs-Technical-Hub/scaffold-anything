@@ -1,0 +1,116 @@
+# mobile
+
+The app of Scaffold Sample for Android and iOS: React Native with Expo, Expo
+Router and Tailwind classes through NativeWind. It signs in to the same service
+as the web app and shows the same projects and tasks.
+
+## Run
+
+The app reaches the service through the web app, so start both first: `docker
+compose up` for the database and the mail, and `mise run dev` at the root of the
+repository. The app starts without the web app, and then says that the service
+does not answer. Here:
+
+| Command | Does |
+| --- | --- |
+| `bun run start` | Starts the server that gives the code to the app. Then `a` opens the app in an emulator of Android, and `i` in the simulator of iOS, both in Expo Go |
+| `bun run start:lan` | The same for a phone in the same network |
+| `bun run android`, `bun run ios` | Builds the app itself instead of using Expo Go. Needs Android Studio or, on a Mac, Xcode |
+| `bun run test` | The tests of the screens, the sign-in and the functions |
+| `bun run build` | Makes the code for both systems, as in an app for others, into `dist/` |
+| `bun run doctor` | Asks Expo whether the packages fit together. Needs the network |
+
+**On a phone.** A phone does not know this computer as `localhost`. With a cable
+and Android, `adb reverse tcp:3000 tcp:3000` changes that: set
+`EXPO_PUBLIC_API_ORIGIN` to `http://localhost:3000` and run `bun run start`.
+Otherwise start the web app so that the network reaches it, with
+`bun run --cwd apps/web dev --host`, set `EXPO_PUBLIC_API_ORIGIN` to the address
+of this computer, such as `http://192.168.0.7:3000`, and run `bun run start:lan`.
+
+Everybody in that network can then reach the web app and the service behind it.
+Expo Go takes one version of the SDK: the emulator and the simulator get the
+right one by themselves, and for a phone it is at <https://expo.dev/go>.
+
+## Where things are
+
+| Path | Holds |
+| --- | --- |
+| `src/app/` | The screens. The name of a file is the address of its screen, and `_layout.tsx` says who may see which |
+| `src/features/<name>/domain/` | What the app decides by itself, without a screen, a network or a library |
+| `src/features/<name>/application/` | The use cases, as queries and mutations, and the port: what the feature needs from outside |
+| `src/features/<name>/adapters/` | What stands behind a port |
+| `src/features/<name>/ui/` | The parts of the screens, and the context with what the feature was given |
+| `src/composition.ts` | Puts the adapters together. The only file that knows all of them |
+| `src/platform/` | The secure store, the address of the service, and how a request is sent |
+| `src/components/`, `src/lib/` | What several features share |
+
+The features of projects and tasks have no adapter. Their port is the client
+that comes with the contract of the service, and it is the same one the web app
+uses.
+
+## How sign-in works
+
+The service keeps the accounts. After the sign-in the app keeps the session
+cookie in the secure store of the phone, and sends it with each request to the
+web app, which passes `/api/` on. The cookie is not in a backup, and can be read
+only while the phone is unlocked.
+
+- **The app names itself** as `scaffold-sample://` in the header `expo-origin`.
+  The service takes a change from it because `APP_ORIGINS` in `mise.toml` has
+  that name. This opens nothing to websites; the README of the service says why.
+- **Links in mails open the web app.** Another app could claim the scheme of
+  this one and get the link. The user confirms the address in the browser, comes
+  back and signs in.
+- **iOS keeps the Keychain** when an app is removed. Whoever installs it again on
+  that phone is still signed in, until the session ends.
+
+## Two versions of React and Tailwind
+
+React Native brings a renderer that takes one exact version of React, and
+NativeWind 4 is made for Tailwind 3. So both differ here from the web app. Each
+app gets its own, because packages are installed apart. The class names are the
+same in both, except for what is new in Tailwind 4.
+
+## Build it for others
+
+1. In `app.json`, put your own identifier in place of
+   `com.example.scaffoldsampleapp`, twice. It cannot change after the first
+   release. Add an icon: Expo shows an empty one until then.
+2. Set `APP_ORIGINS=scaffold-sample://` for the service where it runs.
+3. Set `EXPO_PUBLIC_API_ORIGIN` to the address of the web app when you build.
+   It has to be `https://`, or the app does not start. It becomes a part of the
+   app, so it is no place for a secret.
+4. Build with `bun run android --variant release` or
+   `bun run ios --configuration Release`. Both make the native project
+   from `app.json` first. For a store the app is signed with your own key:
+   <https://docs.expo.dev/guides/local-app-production/> has the steps.
+
+Not here yet: updates without a store, push messages, and a record of crashes.
+
+## Remove the sample
+
+Remove the sample of the service first: its README says how.
+
+1. Delete `src/features/projects/`, `src/features/tasks/` and `src/app/projects/`.
+2. Write the first screen anew in `src/app/index.tsx`:
+
+   ```tsx
+   import { Screen } from '../components/screen.tsx';
+   import { StyledText } from '../components/styled-text.tsx';
+
+   export default function HomeScreen() {
+     return (
+       <Screen>
+         <StyledText look="heading">Welcome</StyledText>
+       </Screen>
+     );
+   }
+   ```
+
+3. In `src/app/_layout.tsx`, remove what names projects and tasks, and give the
+   first screen its title. In `src/composition.ts`, remove the last statement
+   with what only it uses.
+4. In `src/lib/explain.ts`, remove the sentences about projects and tasks.
+5. In `src/composition.test.ts` and `src/screens.test.tsx`, remove the tests
+   about them, and put `Welcome` where a test waits for `Garden`.
+6. Run `bun run check` at the root. It names what nobody uses any more.
