@@ -26,7 +26,7 @@ iteration, file walks and merges are ordered.
 CI results transferable to users.
 
 **Checked by.** `cargo xtask golden` compares every tested combination with
-stored hashes; a test creates one project twice and compares all bytes;
+its stored output; a test creates one project twice and compares all bytes;
 `cargo xtask boundaries` refuses clocks, environment, files and unordered maps
 in engine crates. A second platform joins with the release builds (planned).
 

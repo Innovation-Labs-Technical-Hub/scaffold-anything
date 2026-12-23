@@ -108,7 +108,7 @@ templates and the fixtures:
 - versions are those of the catalog.
 
 `cargo xtask golden` compares the output of every tested combination with
-stored hashes and checks its documents: relative links lead to files, and
+its stored record and checks its documents: relative links lead to files, and
 commands they name exist.
 
 To come with the first stack module: every module that writes code has a
