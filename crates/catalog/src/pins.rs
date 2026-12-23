@@ -1,0 +1,107 @@
+//! Every version a module uses is the one the catalog pins.
+
+use scaffold_manifest::{Library, Module, Problem};
+
+use crate::versions::is_exact;
+use crate::{Versions, lock_files, readers};
+
+/// Compares the versions in every module's files with the catalog.
+#[must_use]
+pub fn check_versions(versions: &Versions, library: &Library) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    for module in library.iter() {
+        for (path, text) in texts(module) {
+            let place = format!("modules/{}/{path}", module.id().replace('.', "/"));
+            let name = path.rsplit('/').next().unwrap_or(&path);
+            match readers::read(name, text) {
+                Err(reason) => problems.push(Problem::new(&place, reason)),
+                Ok(declared) => problems.extend(declared.iter().filter_map(|found| {
+                    let message = compare(versions, module.id(), &found.id, &found.version)?;
+                    Some(Problem::new(&place, message))
+                })),
+            }
+        }
+        problems.extend(check_lock_files(module));
+    }
+    problems
+}
+
+fn compare(versions: &Versions, module: &str, id: &str, version: &str) -> Option<String> {
+    if !is_exact(id, version) {
+        return Some(format!(
+            "`{module}` uses `{id}` at `{version}`, which is not an exact version"
+        ));
+    }
+    match versions.get(id) {
+        None => Some(format!(
+            "`{module}` uses `{id}` {version}, which the catalog does not pin"
+        )),
+        Some(pin) if pin.version != version => Some(format!(
+            "`{module}` uses `{id}` {version}, but the catalog pins {}",
+            pin.version
+        )),
+        Some(_) => None,
+    }
+}
+
+fn check_lock_files(module: &Module) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    for (path, content) in &module.files {
+        let Some(directory) = path.strip_suffix("package.json") else {
+            continue;
+        };
+        if !(directory.is_empty() || directory.ends_with('/')) {
+            continue;
+        }
+        let lock = module.files.get(&format!("{directory}package-lock.json"));
+        let place = format!(
+            "modules/{}/files/{directory}package-lock.json",
+            module.id().replace('.', "/")
+        );
+        let Some(lock) = lock else {
+            problems.push(Problem::new(
+                place,
+                format!("`{}` has a package.json without its lock file", module.id()),
+            ));
+            continue;
+        };
+        let (Some(manifest), Some(lock)) = (content.text(), lock.text()) else {
+            continue;
+        };
+        match lock_files::out_of_step(manifest, lock) {
+            Err(reason) => problems.push(Problem::new(place, reason)),
+            Ok(names) => problems.extend(names.iter().map(|name| {
+                Problem::new(
+                    &place,
+                    format!(
+                        "`{}` has `{name}` at another version than its package.json; run `npm install --package-lock-only`",
+                        module.id()
+                    ),
+                )
+            })),
+        }
+    }
+    problems
+}
+
+/// Every text file of the module, shared parts under the name of the file
+/// they go into.
+fn texts(module: &Module) -> Vec<(String, &str)> {
+    let own = module
+        .files
+        .iter()
+        .map(|(path, content)| (format!("files/{path}"), content));
+    let own = own
+        .chain(
+            module
+                .project_files
+                .iter()
+                .map(|(path, content)| (format!("project/{path}"), content)),
+        )
+        .filter_map(|(path, content)| Some((path, content.text()?)));
+    let shared = module.shared.iter().map(|part| {
+        let name = part.file.rsplit('/').next().unwrap_or(&part.file);
+        (format!("contrib/{name}"), part.text.as_str())
+    });
+    own.chain(shared).collect()
+}

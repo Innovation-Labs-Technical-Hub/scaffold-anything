@@ -1,0 +1,18 @@
+[package]
+name = "scaffold-manifest"
+description = "Module manifests and their validation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+scaffold-merge.workspace = true
+scaffold-tree.workspace = true
+serde.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true
