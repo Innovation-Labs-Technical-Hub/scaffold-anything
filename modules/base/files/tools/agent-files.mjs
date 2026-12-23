@@ -100,17 +100,25 @@ function sourceProblems() {
   return [...problems, ...skills.flatMap(skillProblems)];
 }
 
-/** Links where a sync writes. It would change what they lead to. */
-function links() {
-  const copies = [".claude", COPY];
-  if (!copies.some(isLink)) {
+/** What stands where a sync writes: links, which lead elsewhere, and files. */
+function obstacles() {
+  const isFile = (path) => exists(path) && !lstatSync(at(path)).isDirectory() && !isLink(path);
+  const directories = [".claude", COPY];
+  const copies = [];
+  if (!directories.some((path) => isLink(path) || isFile(path))) {
     const names = exists(SOURCE) ? readdirSync(at(SOURCE)).sort() : [];
     const skills = names.filter((name) => !name.startsWith(".")).map((name) => `${COPY}/${name}`);
-    copies.push(...skills, ...skills.filter((path) => !isLink(path)).flatMap(files));
+    directories.push(...skills);
+    copies.push(...skills.filter((path) => !isLink(path) && !isFile(path)).flatMap(files));
   }
-  return ["CLAUDE.md", ...copies]
-    .filter(isLink)
-    .map((path) => `${path}: is a link, and the sync writes only plain files; remove the link`);
+  return [
+    ...["CLAUDE.md", ...directories, ...copies]
+      .filter(isLink)
+      .map((path) => `${path}: is a link, and the sync writes only plain files; remove the link`),
+    ...directories
+      .filter(isFile)
+      .map((path) => `${path}: is a file where a directory belongs; move it away`),
+  ];
 }
 
 /** What differs between the source and its copy. */
@@ -148,9 +156,9 @@ function fail(problems) {
 
 const command = process.argv[2];
 if (command === "check") {
-  const problems = [...sourceProblems(), ...links()];
+  const problems = [...sourceProblems(), ...obstacles()];
   // What is behind a link says nothing about the copy.
-  if (links().length === 0) {
+  if (obstacles().length === 0) {
     for (const { path, problem, bytes, known } of differences()) {
       if (bytes) problems.push(`${path}: ${problem}; ${REPAIR}`);
       else if (known) problems.push(`${path}: ${problem}; move it to ${SOURCE} to keep it, a sync removes it`);
@@ -160,10 +168,12 @@ if (command === "check") {
   if (problems.length > 0) fail(problems);
   console.log("Agent files are in step with their source.");
 } else if (command === "sync") {
-  const problems = [...sourceProblems(), ...links()];
+  const problems = [...sourceProblems(), ...obstacles()];
   if (problems.length > 0) fail(["Nothing was written:", ...problems]);
   const left = [];
-  for (const { path, bytes, known, problem } of differences()) {
+  // Files without a source go first: one can stand where a directory belongs.
+  const found = differences().sort((a, b) => Boolean(a.bytes) - Boolean(b.bytes));
+  for (const { path, bytes, known, problem } of found) {
     if (bytes) {
       mkdirSync(dirname(at(path)), { recursive: true });
       writeFileSync(at(path), bytes);

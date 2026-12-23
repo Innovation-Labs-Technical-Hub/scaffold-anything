@@ -284,6 +284,21 @@ fn link_to(root: &Path, from: &str, to: &str) {
     std::os::unix::fs::symlink(root.join(from), root.join(to)).expect("linked");
 }
 
+#[test]
+fn a_file_where_a_copy_has_a_directory_is_named_and_kept() {
+    let space = project();
+    let root = space.path().join("demo");
+    fs::remove_dir_all(root.join(".claude/skills/agent-files")).expect("removed");
+    write(&root, ".claude/skills/agent-files", "mine\n");
+    for command in ["sync", "check"] {
+        let ran = node(&root, &["tools/agent-files.mjs", command]);
+        assert_eq!(ran.code, Some(1), "{ran:?}");
+        let named = ".claude/skills/agent-files: is a file where a directory belongs";
+        assert!(ran.stderr.contains(named), "{ran:?}");
+    }
+    assert_eq!(read(&root, ".claude/skills/agent-files"), "mine\n");
+}
+
 /// Scenario: generated-baseline: Link among the copies
 #[test]
 #[cfg(unix)]
