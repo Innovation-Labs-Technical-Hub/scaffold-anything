@@ -6,7 +6,7 @@ mod support;
 
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -25,6 +25,11 @@ fn duration(run: impl Fn()) -> Duration {
 
 /// Starts a run and kills it after `delay`. Returns whether it was still alive.
 fn kill_after(delay: Duration, directory: &Path, arguments: &[&str]) -> bool {
+    kill_when(|_| sleep(delay), directory, arguments)
+}
+
+/// Starts a run and kills it once `moment` returns.
+fn kill_when(moment: impl Fn(&mut Child), directory: &Path, arguments: &[&str]) -> bool {
     let mut child = Command::new(SCAFFOLD)
         .args(arguments)
         .current_dir(directory)
@@ -33,9 +38,16 @@ fn kill_after(delay: Duration, directory: &Path, arguments: &[&str]) -> bool {
         .stderr(Stdio::null())
         .spawn()
         .expect("started");
-    sleep(delay);
+    moment(&mut child);
     child.kill().expect("killed");
     child.wait().expect("ended").code().is_none()
+}
+
+/// Waits until a run begins to change files, or has ended.
+fn change_begins(run: &mut Child, journal: &Path) {
+    while !journal.exists() && run.try_wait().expect("asked").is_none() {
+        std::hint::spin_loop();
+    }
 }
 
 const NEW: &[&str] = &["new", "demo", "--default"];
@@ -116,12 +128,20 @@ fn a_changed_project_is_put_back_whenever_the_run_is_killed() {
     for moment in 0..MOMENTS {
         let space = outdated();
         let before = picture(space.path());
-        kill_after(time * moment / MOMENTS, space.path(), NEW);
-        if space
-            .path()
-            .join("demo/.scaffold-staging/journal.toml")
-            .exists()
-        {
+        let journal = space.path().join("demo/.scaffold-staging/journal.toml");
+        // Changing the files is a small part of a run, most of which reads and
+        // compares. Every second kill therefore waits for that part.
+        if moment % 2 == 0 {
+            kill_after(time * moment / MOMENTS, space.path(), NEW);
+        } else {
+            let into_the_change = time / 50 * moment / MOMENTS;
+            let begun = |run: &mut Child| {
+                change_begins(run, &journal);
+                sleep(into_the_change);
+            };
+            kill_when(begun, space.path(), NEW);
+        }
+        if journal.exists() {
             undone += 1;
             let ran = scaffold(space.path(), &["doctor", "demo"]);
             assert_eq!(ran.code, Some(1), "{ran:?}");
