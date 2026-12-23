@@ -89,14 +89,18 @@ pub(crate) fn may_use(path: &Path) -> io::Result<bool> {
     if known.is_empty() {
         return Ok(is_empty);
     }
-    match fs::read_to_string(path.join(LOCK)) {
+    // With a journal the way back matters more than the lock. What is not the
+    // tool's journal cannot be read as one, and nothing is removed then.
+    if known.contains(&JOURNAL) {
+        return Ok(true);
+    }
+    match fs::read(path.join(LOCK)) {
         // A run may have been killed before the signature was complete.
-        Ok(text) => Ok(text == SIGNATURE || (known == [LOCK] && SIGNATURE.starts_with(&text))),
-        // With a journal the way back matters more than the lock. What is not
-        // the tool's journal cannot be read as one.
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(known.contains(&JOURNAL)),
-        // Some systems do not let anybody read a file that is locked.
-        Err(_) => Ok(true),
+        Ok(text) => Ok(text == SIGNATURE.as_bytes()
+            || (known == [LOCK] && SIGNATURE.as_bytes().starts_with(&text))),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        // Windows does not let anybody read a file that is locked.
+        Err(_) => Ok(cfg!(windows)),
     }
 }
 
@@ -129,6 +133,8 @@ pub(crate) fn is_busy(path: &Path) -> bool {
 
 /// Removes what a run left behind that was killed after its work was done.
 pub(crate) fn sweep(path: &Path) {
+    // Fails unless it is an empty directory.
+    let _ = fs::remove_dir(path);
     let is_left = path.join(LOCK).exists() && may_use(path).unwrap_or(false);
     if is_left
         && !has_journal(path)
@@ -168,9 +174,6 @@ impl Staging {
 
     /// Locks the directory, creating it when there is none.
     pub(crate) fn open(path: &Path) -> Result<Self, PlanError> {
-        let foreign = || PlanError::ForeignStaging {
-            staging: path.to_path_buf(),
-        };
         let mut is_foreign = false;
         for attempt in 0..ATTEMPTS {
             if attempt > 0 {
@@ -206,16 +209,17 @@ impl Staging {
                 _lock: lock,
             };
             if !is_new && !staging.has_our_owner()? {
-                return Err(foreign());
+                return Err(PlanError::OtherOwner {
+                    staging: path.to_path_buf(),
+                });
             }
             return Ok(staging);
         }
+        let staging = path.to_path_buf();
         Err(if is_foreign {
-            foreign()
+            PlanError::ForeignStaging { staging }
         } else {
-            PlanError::Busy {
-                staging: path.to_path_buf(),
-            }
+            PlanError::Busy { staging }
         })
     }
 
@@ -224,12 +228,12 @@ impl Staging {
     fn has_our_owner(&self) -> Result<bool, PlanError> {
         let probe = self.path.join(JOURNAL_DRAFT);
         disk::remove_file(&probe)?;
-        let ours = match disk::write_new(&probe, b"", false) {
-            Ok(()) => disk::have_one_owner(&probe, &self.path),
-            // A full disk must not keep anybody from getting files back.
-            Err(error) if error.kind() == Some(io::ErrorKind::StorageFull) => Ok(true),
-            Err(error) => return Err(error),
-        };
+        if disk::write_new(&probe, b"", false).is_err() {
+            // A full disk must not keep anybody from getting files back, and
+            // where nothing can be written nothing can go wrong.
+            return Ok(true);
+        }
+        let ours = disk::have_one_owner(&probe, &self.path);
         disk::remove_file(&probe)?;
         ours.map_err(PlanError::io("look at", &self.path))
     }
@@ -262,10 +266,15 @@ impl Staging {
             .and_then(|()| disk::remove_tree(&self.new_files()))
             .and_then(|()| disk::remove_tree(&self.old_files()));
         if done.is_ok() {
-            for name in [JOURNAL_DRAFT, GITIGNORE, LOCK] {
+            for name in [JOURNAL_DRAFT, GITIGNORE] {
                 let _ = disk::remove_file(&self.path.join(name));
             }
-            let _ = fs::remove_dir(&self.path);
+            // With a file of somebody else in it the directory stays, and the
+            // lock says that the tool may use it again.
+            if is_leftover(&self.path) {
+                let _ = disk::remove_file(&self.path.join(LOCK));
+                let _ = fs::remove_dir(&self.path);
+            }
         }
     }
 }

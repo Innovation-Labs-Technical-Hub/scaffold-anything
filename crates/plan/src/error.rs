@@ -57,9 +57,14 @@ pub enum PlanError {
         /// Where it prepares its files.
         staging: PathBuf,
     },
-    /// The place for preparing files is a link, holds something under a name the
-    /// tool uses, or belongs to another user.
+    /// The place for preparing files is a link, or holds something under a name
+    /// the tool uses.
     ForeignStaging {
+        /// The place.
+        staging: PathBuf,
+    },
+    /// The place for preparing files belongs to another user.
+    OtherOwner {
         /// The place.
         staging: PathBuf,
     },
@@ -165,6 +170,11 @@ impl fmt::Display for PlanError {
             Self::ForeignStaging { staging } => write!(
                 f,
                 "{} is where scaffold prepares files, but scaffold did not make what is there; look at it, move it away and try again",
+                staging.display()
+            ),
+            Self::OtherOwner { staging } => write!(
+                f,
+                "{} belongs to another user; run the command as that user, who can also restore what a killed run changed",
                 staging.display()
             ),
             Self::Unfinished { directory } => write!(

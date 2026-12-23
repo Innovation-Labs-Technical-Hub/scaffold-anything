@@ -48,6 +48,8 @@ pub struct Project {
     pub answers: String,
     /// The files the tool wrote.
     pub record: Record,
+    /// The two files this was read from, with their content.
+    pub(crate) seen: Vec<(TreePath, Found)>,
 }
 
 /// How a file differs from what the tool wrote.
@@ -131,6 +133,11 @@ impl Target {
 /// Fails when another run is alive, or the system refuses. It can be repeated.
 pub fn restore(target: &Target) -> Result<Vec<PathBuf>, PlanError> {
     let staging = Staging::open(&staging::inside(&target.root))?;
+    if !staging.journal().exists() {
+        // The run was still alive a moment ago, and has ended well.
+        staging.discard();
+        return Ok(Vec::new());
+    }
     let kept = journal::undo(&target.root, &staging)?;
     staging.discard();
     Ok(kept)
@@ -181,7 +188,10 @@ fn classify(root: &Path) -> Result<State, PlanError> {
         if staging::is_busy(&staging) {
             return Err(PlanError::Busy { staging });
         }
-        return Ok(State::Unfinished);
+        // The run may have ended just now, before it was found not to be busy.
+        if staging::has_journal(&staging) {
+            return Ok(State::Unfinished);
+        }
     }
     let mut names = Vec::new();
     for entry in fs::read_dir(root).map_err(PlanError::io("read", root))? {
@@ -230,9 +240,19 @@ fn project(root: &Path) -> Result<Project, PlanError> {
         fs::read_to_string(&file).map_err(|error| bad(error.to_string()))
     };
     let answers = read(ANSWERS_FILE)?;
-    let record = Record::parse(&read(RECORD_FILE)?).map_err(|reason| PlanError::BadState {
+    let text = read(RECORD_FILE)?;
+    let record = Record::parse(&text).map_err(|reason| PlanError::BadState {
         file: root.join(RECORD_FILE),
         reason,
     })?;
-    Ok(Project { answers, record })
+    let mut seen = Vec::new();
+    for (name, text) in [(ANSWERS_FILE, &answers), (RECORD_FILE, &text)] {
+        let path = TreePath::new(name).map_err(PlanError::Path)?;
+        seen.push((path, Found::File(disk::hash(text.as_bytes()))));
+    }
+    Ok(Project {
+        answers,
+        record,
+        seen,
+    })
 }

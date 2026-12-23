@@ -53,6 +53,8 @@ pub struct Plan {
     pub(crate) target: Target,
     pub(crate) writes: Vec<Write>,
     entries: Vec<Entry>,
+    /// Everything that was looked at, and what was there.
+    seen: Vec<(TreePath, Found)>,
 }
 
 impl Plan {
@@ -77,7 +79,13 @@ impl Plan {
             target: target.clone(),
             writes: Vec::new(),
             entries: Vec::new(),
+            seen: Vec::new(),
         };
+        if let State::Project(project) = target.state() {
+            // They were read before; the plan is only right for these.
+            plan.seen.extend(project.seen.iter().cloned());
+            plan.check_seen()?;
+        }
         let mut record = BTreeMap::new();
         let desired_paths = desired.iter().map(|(path, _)| path);
         let paths: BTreeSet<&TreePath> = recorded.0.keys().chain(desired_paths).collect();
@@ -89,6 +97,18 @@ impl Plan {
         }
         plan.record(&Record(record))?;
         Ok(plan)
+    }
+
+    /// Makes sure that the target still is what the plan was made for. Two
+    /// runs can plan at the same time; the second one to write finds out here.
+    pub(crate) fn check_seen(&self) -> Result<(), PlanError> {
+        for (path, seen) in &self.seen {
+            let path = path.under(&self.target.root);
+            if disk::look(&path)? != *seen {
+                return Err(PlanError::ChangedMeanwhile { path });
+            }
+        }
+        Ok(())
     }
 
     /// Every file, ordered by path, the tool's own record last.
@@ -125,6 +145,7 @@ impl Plan {
                 path: path.under(&root),
             });
         }
+        self.seen.push((path.clone(), found.clone()));
         let now = match &found {
             Found::File(hash) => Some(hash),
             _ => None,
@@ -178,7 +199,9 @@ impl Plan {
             owner: String::new(),
         };
         disk::refuse_links(&self.target.root, &path)?;
-        match disk::look(&path.under(&self.target.root))? {
+        let found = disk::look(&path.under(&self.target.root))?;
+        self.seen.push((path.clone(), found.clone()));
+        match found {
             Found::Nothing => self.push(&path, Change::Create, None, Some(&file)),
             Found::File(now) if now == hash(&file.bytes) => {
                 self.push(&path, Change::Unchanged, None, None);

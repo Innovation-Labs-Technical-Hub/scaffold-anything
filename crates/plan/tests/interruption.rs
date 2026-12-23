@@ -132,9 +132,13 @@ fn a_file_of_somebody_else_does_not_hide_a_killed_run() {
         assert!(matches!(found.state(), State::Unfinished));
         restore(&found).expect("undone");
         undone += 1;
-        assert_eq!(picture(&staging).len(), 1, "only the other file is left");
-        fs::remove_dir_all(&staging).expect("removed");
-        assert_eq!(picture(space.path()), before);
+        let left: Vec<String> = picture(&staging).into_keys().collect();
+        assert_eq!(left, [".DS_Store", "lock"]);
+        let mut now = picture(space.path());
+        now.retain(|name, _| !name.contains(".scaffold-staging"));
+        assert_eq!(now, before);
+        write(&target, &second()).expect("it is no obstacle later");
+        assert!(staging.join(".DS_Store").exists());
     }
     panic!("the change never ended");
 }

@@ -34,7 +34,15 @@ pub(crate) fn hash(bytes: &[u8]) -> String {
 pub(crate) fn look(path: &Path) -> Result<Found, PlanError> {
     let about = match fs::symlink_metadata(path) {
         Ok(about) => about,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Found::Nothing),
+        // A file may stand where the path has a directory.
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+            ) =>
+        {
+            return Ok(Found::Nothing);
+        }
         Err(error) => return Err(PlanError::io("look at", path)(error)),
     };
     Ok(if about.is_file() {
@@ -79,16 +87,24 @@ pub(crate) fn write_new(path: &Path, bytes: &[u8], executable: bool) -> Result<(
     write().map_err(PlanError::io("write", path))
 }
 
-/// Gives the file that replaces `old` the permissions the user gave that one.
+/// Gives the file that replaces `old` the group and permissions of that one.
 #[cfg(unix)]
 pub(crate) fn keep_permissions(old: &Path, new: &Path, executable: bool) -> Result<(), PlanError> {
-    use std::os::unix::fs::PermissionsExt as _;
+    use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _, chown};
     let keep = || -> io::Result<()> {
-        let mode = fs::symlink_metadata(old)?.permissions().mode() & 0o777;
+        let about = fs::symlink_metadata(old)?;
+        // Nobody can give a file to a group they are not in.
+        let _ = chown(new, None, Some(about.gid()));
+        let mode = about.permissions().mode() & 0o777;
         let run = if executable { (mode & 0o444) >> 2 } else { 0 };
         fs::set_permissions(new, fs::Permissions::from_mode(mode | run))
     };
-    keep().map_err(PlanError::io("set the permissions of", new))
+    match keep() {
+        // The file is the user's own, so only a file system without
+        // permissions refuses this.
+        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => Ok(()),
+        result => result.map_err(PlanError::io("set the permissions of", new)),
+    }
 }
 
 /// Elsewhere a new file takes them from its directory.
@@ -96,6 +112,22 @@ pub(crate) fn keep_permissions(old: &Path, new: &Path, executable: bool) -> Resu
 #[allow(clippy::unnecessary_wraps)] // The other platforms can fail.
 pub(crate) fn keep_permissions(_: &Path, _: &Path, _: bool) -> Result<(), PlanError> {
     Ok(())
+}
+
+/// Whether two paths lead to one file.
+#[cfg(unix)]
+pub(crate) fn are_one_file(a: &Path, b: &Path) -> io::Result<bool> {
+    use std::os::unix::fs::MetadataExt as _;
+    let (a, b) = (fs::symlink_metadata(a)?, fs::symlink_metadata(b)?);
+    Ok((a.dev(), a.ino()) == (b.dev(), b.ino()))
+}
+
+/// Elsewhere the standard library cannot tell. The caller has compared the
+/// content.
+#[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)] // The other platforms can fail.
+pub(crate) fn are_one_file(_: &Path, _: &Path) -> io::Result<bool> {
+    Ok(true)
 }
 
 /// Whether two paths belong to the same user.

@@ -52,7 +52,9 @@ not built.
 ## Apply
 
 A run owns one work directory, and holds a lock on a file in it for as long as
-it lives. A second run sees the lock and stops. A work directory without a
+it lives. A second run sees the lock and stops. With the lock held, everything
+the plan looked at is compared once more: two runs can plan at the same time,
+and the second plan is wrong as soon as the first run has written. A work directory without a
 live lock is left over from a killed run.
 
 **One rename.** The tree is written to `.<name>.scaffold-staging` beside the
@@ -71,7 +73,8 @@ On an error or Ctrl+C the steps are undone from the journal before the command
 ends. After a kill the next `scaffold new` on that directory undoes them first
 and says so; `scaffold doctor` reports the state. The undo looks at what is on
 disk and not at how far the journal says it came, so it can be interrupted
-itself. A file the user changed after the kill is kept and named.
+itself. It removes a file only when this run put it there, which the prepared
+copy tells: the same content alone can be another run's work. A file the user changed after the kill is kept and named.
 
 The tool recognises its work directory by the text in the lock file and by the
 kind of every entry, never by names alone, and follows no link in it: a cloned

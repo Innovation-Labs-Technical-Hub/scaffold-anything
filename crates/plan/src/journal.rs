@@ -114,14 +114,17 @@ pub(crate) fn undo(root: &Path, staging: &Staging) -> Result<Vec<PathBuf>, PlanE
     let mut kept = Vec::new();
     for (index, step) in journal.steps.iter().enumerate().rev() {
         disk::refuse_links(root, &step.path)?;
-        let old = staging.old_files().join(index.to_string());
-        if !undo_step(root, step, &old)? {
+        let name = index.to_string();
+        let old = staging.old_files().join(&name);
+        if !undo_step(root, step, &old, &staging.new_files().join(&name))? {
             kept.push(step.path.under(root));
         }
     }
     for directory in journal.directories.iter().rev() {
         // Only an empty directory is removed; anything else is somebody's.
-        let _ = fs::remove_dir(directory.under(root));
+        if disk::refuse_links(root, directory).is_ok() {
+            let _ = fs::remove_dir(directory.under(root));
+        }
     }
     disk::remove_file(&staging.journal())?;
     kept.reverse();
@@ -129,10 +132,12 @@ pub(crate) fn undo(root: &Path, staging: &Staging) -> Result<Vec<PathBuf>, PlanE
 }
 
 /// Undoes one step. Returns false when the file is kept as it is now.
-fn undo_step(root: &Path, step: &Step, old: &Path) -> Result<bool, PlanError> {
+fn undo_step(root: &Path, step: &Step, old: &Path, new: &Path) -> Result<bool, PlanError> {
     let path = step.path.under(root);
     let now = disk::look(&path)?;
-    let is_ours = matches!((&now, &step.wrote), (Found::File(now), Some(wrote)) if now == wrote);
+    // The same content is not enough: another run can have written it.
+    let is_ours = matches!((&now, &step.wrote), (Found::File(now), Some(wrote)) if now == wrote)
+        && was_placed(new, &path)?;
     let saved = match disk::look(old)? {
         Found::Nothing => {
             // Nothing was moved away: a new file, or a step that never began.
@@ -165,6 +170,13 @@ fn undo_step(root: &Path, step: &Step, old: &Path) -> Result<bool, PlanError> {
         disk::place(old, &beside.path.under(root))?;
     }
     Ok(false)
+}
+
+/// Whether the run put its new file at `path`. It does so by a link, and then
+/// removes the prepared one.
+fn was_placed(new: &Path, path: &Path) -> Result<bool, PlanError> {
+    Ok(disk::look(new)? == Found::Nothing
+        || disk::are_one_file(new, path).map_err(PlanError::io("look at", path))?)
 }
 
 /// A path next to a file for another version of it.
@@ -225,6 +237,9 @@ mod tests {
         };
         staging.write_journal(&journal.to_text()).expect("written");
         put(&staging.old_files().join("0"));
+        if now != Some("two") {
+            fs::write(staging.new_files().join("0"), "two").expect("written");
+        }
         if let Some(now) = now {
             fs::write(space.path().join("README.md"), now).expect("written");
         }
@@ -250,6 +265,45 @@ mod tests {
         assert_eq!(kept, [space.path().join("README.md")]);
         let thesis = space.path().join("README.md.scaffold-old/thesis.txt");
         assert_eq!(fs::read(thesis).expect("saved"), b"years of work");
+    }
+
+    #[test]
+    fn a_file_of_another_run_with_the_same_content_is_kept() {
+        let space = tempfile::tempdir().expect("a directory");
+        let staging = Staging::create(&staging::inside(space.path())).expect("created");
+        let journal = Journal {
+            steps: vec![Step {
+                path: TreePath::new("README.md").expect("valid"),
+                had: None,
+                wrote: Some(hash(b"two")),
+            }],
+            directories: Vec::new(),
+        };
+        staging.write_journal(&journal.to_text()).expect("written");
+        // Prepared, and never placed.
+        fs::write(staging.new_files().join("0"), "two").expect("written");
+        fs::write(space.path().join("README.md"), "two").expect("written");
+        undo(space.path(), &staging).expect("undone");
+        let there = fs::read(space.path().join("README.md")).expect("kept");
+        assert_eq!(there, b"two");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_directory_behind_a_link_is_not_removed() {
+        let space = tempfile::tempdir().expect("a directory");
+        let root = space.path().join("demo");
+        fs::create_dir_all(space.path().join("outside/empty")).expect("created");
+        fs::create_dir(&root).expect("created");
+        std::os::unix::fs::symlink("../outside", root.join("link")).expect("linked");
+        let staging = Staging::create(&staging::inside(&root)).expect("created");
+        let journal = Journal {
+            steps: Vec::new(),
+            directories: vec![TreePath::new("link/empty").expect("valid")],
+        };
+        staging.write_journal(&journal.to_text()).expect("written");
+        undo(&root, &staging).expect("undone");
+        assert!(space.path().join("outside/empty").is_dir());
     }
 
     #[cfg(unix)]

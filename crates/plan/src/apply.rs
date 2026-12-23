@@ -147,8 +147,9 @@ impl Plan {
     }
 
     /// Writes the new files into the staging directory, then the journal. The
-    /// project is not touched.
+    /// project is not touched. From here on no other run can change it.
     fn prepare(&self, staging: &Staging, go_on: &dyn Fn() -> bool) -> Result<Journal, PlanError> {
+        self.check_seen()?;
         let root = &self.target.root;
         let mut journal = Journal::default();
         let mut seen = BTreeSet::new();

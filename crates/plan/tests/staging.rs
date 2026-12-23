@@ -79,6 +79,10 @@ fn a_directory_that_only_looks_like_the_tools_is_kept() {
         fs::write(staging.join("old/thesis.txt"), "years of work").expect("written");
         let error = refused(space.path(), target, &second());
         assert!(error.contains(".scaffold-staging"), "{error}");
+        // Also with a file named `lock` that no text can be read from.
+        fs::write(staging.join("lock"), [0xff, 0xfe]).expect("written");
+        let error = refused(space.path(), target, &second());
+        assert!(error.contains(".scaffold-staging"), "{error}");
     }
 }
 
@@ -91,9 +95,8 @@ fn files_of_others_next_to_the_prepared_ones_are_kept() {
         fs::write(staging.join(".DS_Store"), "somebody's").expect("written");
         fs::write(staging.join("lock"), SIGNATURE).expect("written");
         write(target, &second()).expect("written");
-        let left = picture(staging);
-        assert_eq!(left.len(), 1, "{left:?}");
-        assert!(left[".DS_Store"].ends_with("somebody's"));
+        let left: Vec<String> = picture(staging).into_keys().collect();
+        assert_eq!(left, [".DS_Store", "lock"]);
     }
 }
 
@@ -111,6 +114,11 @@ fn what_a_run_left_that_was_killed_at_its_end_is_removed() {
         fs::write(staging.join("lock"), SIGNATURE).expect("written");
     }
     // There is nothing to write, and it is cleaned up all the same.
+    write(&demo, &first()).expect("nothing to do");
+    assert_eq!(picture(space.path()), before);
+    // Killed between the last two steps, it leaves an empty directory.
+    fs::create_dir(demo.join(".scaffold-staging")).expect("created");
+    fs::create_dir(space.path().join(".demo.scaffold-staging")).expect("created");
     write(&demo, &first()).expect("nothing to do");
     assert_eq!(picture(space.path()), before);
 }

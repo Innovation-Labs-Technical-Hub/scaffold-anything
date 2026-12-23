@@ -4,7 +4,7 @@ mod support;
 
 use std::fs;
 
-use scaffold_plan::Change;
+use scaffold_plan::{Change, PlanError};
 use support::{changes, first, picture, plan, project, refused, second, tree, write};
 
 /// Scenario: generation-safety: Unchanged file updated
@@ -165,5 +165,47 @@ fn a_file_that_changes_after_the_plan_stops_everything() {
         let error = plan.apply(&|| true).expect_err("must stop").to_string();
         assert!(error.contains("run.sh") || error.contains("new"), "{error}");
         assert_eq!(picture(space.path()), before);
+    }
+}
+
+#[test]
+fn a_plan_made_before_another_run_wrote_is_refused() {
+    let space = project();
+    let target = space.path().join("demo");
+    let late = plan(&target, &second()).expect("a plan");
+    write(&target, &second()).expect("the other run");
+    let before = picture(space.path());
+    let error = late.apply(&|| true).expect_err("refused");
+    assert!(
+        matches!(error, PlanError::ChangedMeanwhile { .. }),
+        "{error}"
+    );
+    assert_eq!(picture(space.path()), before);
+}
+
+/// Scenario: generation-safety: Two runs at once on an existing project
+#[test]
+fn runs_at_once_on_a_project_leave_it_complete() {
+    let complete = project();
+    write(&complete.path().join("demo"), &second()).expect("applied");
+    let complete = picture(complete.path());
+    for _ in 0..200 {
+        let space = project();
+        let target = space.path().join("demo");
+        let barrier = std::sync::Barrier::new(3);
+        let done = std::thread::scope(|scope| {
+            let runs: Vec<_> = (0..3)
+                .map(|_| {
+                    scope.spawn(|| {
+                        barrier.wait();
+                        write(&target, &second()).is_ok()
+                    })
+                })
+                .collect();
+            let runs = runs.into_iter().map(|run| run.join().expect("no panic"));
+            runs.filter(|done| *done).count()
+        });
+        assert!(done > 0);
+        assert_eq!(picture(space.path()), complete);
     }
 }

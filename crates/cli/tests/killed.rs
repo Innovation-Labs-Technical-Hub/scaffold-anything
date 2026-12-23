@@ -185,6 +185,36 @@ fn a_run_that_is_told_to_stop_cleans_up_before_it_ends() {
 }
 
 #[test]
+fn several_runs_at_once_bring_a_project_up_to_date() {
+    let finished = outdated();
+    scaffold(finished.path(), NEW);
+    let finished = picture(finished.path());
+    for round in 0..60 {
+        let space = outdated();
+        let runs: Vec<_> = (0..2 + round % 2)
+            .map(|_| {
+                Command::new(SCAFFOLD)
+                    .args(NEW)
+                    .current_dir(space.path())
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .spawn()
+                    .expect("started")
+            })
+            .collect();
+        let codes: Vec<Option<i32>> = runs
+            .into_iter()
+            .map(|mut run| run.wait().expect("ended").code())
+            .collect();
+        // Those that did it kept the edited file; the others said why not.
+        assert!(codes.contains(&Some(3)), "{codes:?}");
+        assert!(codes.iter().all(|c| matches!(c, Some(1 | 3))), "{codes:?}");
+        assert_same(&picture(space.path()), &finished);
+    }
+}
+
+#[test]
 fn of_several_runs_at_once_one_creates_the_project() {
     let complete = picture(project().path());
     for _ in 0..20 {

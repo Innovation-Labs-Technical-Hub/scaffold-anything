@@ -168,6 +168,11 @@ Two runs MUST NOT write to one target at the same time.
 - **WHEN** two runs create the same project at the same time
 - **THEN** one completes, the other exits non-zero, and the project is complete
 
+#### Scenario: Two runs at once on an existing project
+
+- **WHEN** two runs bring the same project up to date at the same time
+- **THEN** at least one completes, one that planned for files the other changed exits non-zero, and the project is complete
+
 #### Scenario: Another run still working
 
 - **WHEN** the tool looks at a project that another run is changing
