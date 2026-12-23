@@ -20,9 +20,14 @@ id = "mobile"
 platforms = ["backend", "web", "mobile"]
 
 [[combination]]
-id = "mobile-tenants"
+id = "desktop"
 [combination.answers]
-platforms = ["backend", "web", "mobile"]
+platforms = ["backend", "web", "desktop"]
+
+[[combination]]
+id = "apps-tenants"
+[combination.answers]
+platforms = ["backend", "web", "mobile", "desktop"]
 service.api.tenancy = "shared-schema"
 
 [[combination]]

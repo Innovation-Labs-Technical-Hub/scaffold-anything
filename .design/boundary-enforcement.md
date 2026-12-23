@@ -43,6 +43,12 @@ that:
   declaring the table of another module again leads nowhere. The cost: a column
   has no computed default (`$defaultFn`).
 
+The Go code of the desktop app has two borders of its own: only `main.go` imports
+Wails, and only `internal/keychain/` the library for the store of the system. The
+front end adds one for all apps: none imports the code of another. The desktop
+app shows the screens of the web app by building them again, and its start is the
+one place that names them ([0029](decisions/0029-desktop-app-with-wails.md)).
+
 Every back-end or mobile module declares a `boundaries` check in its manifest;
 a module without one is not accepted. The CI matrix runs it on every
 combination, and the generated project runs it in its own CI and in

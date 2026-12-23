@@ -183,3 +183,7 @@
     Nothing to install. Run with `go run ./cmd/worker`, test with `go test ./...`, build with `docker build .`.
 ==> services/worker/cmd/worker/main.go (stack.service.beta)
     = modules/stack/service/beta/files/cmd/sample-service/main.go
+==> services/worker/go.mod (stack.service.beta)
+    module example.com/worker
+
+    go 1.27.5

@@ -1,0 +1,27 @@
+{
+  "name": "@repo/desktop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "start": "bun run build && go run .",
+    "app": "bun run build && bun run make-app.ts",
+    "typecheck": "tsc",
+    "test": "vitest run && bun run test:shell",
+    "test:shell": "CGO_ENABLED=0 golangci-lint run --build-tags server && CGO_ENABLED=0 go test -tags server ./..."
+  },
+  "dependencies": {
+    "@repo/web": "workspace:*",
+    "@tanstack/react-start": "1.170.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/bun": "1.4.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.4"
+  }
+}

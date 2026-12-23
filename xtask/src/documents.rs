@@ -154,7 +154,10 @@ impl<'a> Project<'a> {
             ["node", program, ..] if program.starts_with('-') => true,
             ["node", program, ..] | ["go", "run", program] => has(program),
             ["docker", "build", "."] => has("Dockerfile"),
-            ["go", "test", "./..."] => true,
+            ["go", "get" | "test" | "build"] | ["go", "mod", "tidy"] | ["go", "test", "./..."] => {
+                let mut files = self.paths.iter();
+                files.any(|path| path == "go.mod" || path.ends_with("/go.mod"))
+            }
             ["docker", "compose", ..] => self.has("compose.yaml"),
             _ => return Some("no check knows this command".to_owned()),
         };
@@ -285,7 +288,7 @@ mod tests {
                 "README.md",
                 "`bun run --cwd apps/web e2e` `bun run --cwd apps/web gone`\n\
                  [good](docs/guide.md) [out](https://example.com) [bad](docs/gone.md)\n\
-                 `docs/gone/` `apps/<name>/` `mise run check`\n\
+                 `docs/gone/` `apps/<name>/` `mise run check` `go mod tidy`\n\
                  ```sh\nmise run test  # comment\nnpm ci --prefix tools\nmake all\n```\n",
             ),
         ];
@@ -294,6 +297,7 @@ mod tests {
             [
                 "README.md: the link `docs/gone.md` leads nowhere",
                 "README.md: `bun run --cwd apps/web gone`: it is not defined in the project",
+                "README.md: `go mod tidy`: it is not defined in the project",
                 "README.md: `mise run test`: it is not defined in the project",
                 "README.md: `npm ci --prefix tools`: it is not defined in the project",
                 "README.md: `make all`: no check knows this command",

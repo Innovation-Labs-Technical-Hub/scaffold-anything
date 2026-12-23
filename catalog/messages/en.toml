@@ -15,6 +15,8 @@
 "web.framework.record" = "Web framework"
 "mobile.framework.label" = "Which framework does the mobile app use?"
 "mobile.framework.record" = "Mobile framework"
+"desktop.framework.label" = "Which framework does the desktop app use?"
+"desktop.framework.record" = "Desktop framework"
 
 [option]
 "project.license.mit.label" = "MIT License"
@@ -29,6 +31,8 @@
 "platforms.web.reason" = "An app for the browser, with sign-in. It needs the back end."
 "platforms.mobile.label" = "Mobile"
 "platforms.mobile.reason" = "An app for Android and iOS, with the accounts of the web app. It needs the back end and the web app."
+"platforms.desktop.label" = "Desktop"
+"platforms.desktop.reason" = "An app for Linux, macOS and Windows, with the screens and accounts of the web app. It needs the back end and the web app."
 "service.language.ts.label" = "TypeScript"
 "service.language.ts.reason" = "Runs on Bun, and shares types and tools with the web app."
 "service.framework.hono.label" = "Hono"
@@ -41,6 +45,8 @@
 "web.framework.react-start.reason" = "The server makes the first page. Comes with Tailwind and the components of Astryx."
 "mobile.framework.expo.label" = "React Native with Expo"
 "mobile.framework.expo.reason" = "One TypeScript code for Android and iOS. Comes with Expo Router, and Tailwind through NativeWind."
+"desktop.framework.wails.label" = "Wails"
+"desktop.framework.wails.reason" = "A small program in Go that uses the web view of the system. Shows the screens of the web app and keeps the session in the store of the system."
 
 [module]
 base = "The root of the project: rules, design, specs, agent files and checks."
@@ -49,9 +55,11 @@ license-mit = "The MIT License."
 license-apache = "The Apache License 2.0."
 license-proprietary = "All rights reserved."
 ecosystem-ts = "The TypeScript workspace: Bun, Turborepo, Biome, dependency-cruiser and Vitest."
+ecosystem-go = "Go with golangci-lint."
 kernel = "A library with what every part of the domain needs."
 web-react-start = "A web app with React, TanStack Start, Tailwind and Astryx."
 mobile-expo = "A mobile app with Expo, Expo Router and NativeWind."
+desktop-wails = "A desktop app with Wails that shows the screens of the web app."
 service-ts-hono = "A service on Bun with Hono, built from modules."
 database = "The database library: one door for modules, migrations and test databases."
 tenancy-none = "Data access without tenants."

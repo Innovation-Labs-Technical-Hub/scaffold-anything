@@ -1,0 +1,30 @@
+[module]
+id = "stack.desktop.go.wails"
+kind = "stack"
+summary = "module.desktop-wails"
+# Its screens are a member of the TypeScript workspace.
+ecosystem = "ts"
+
+[placement]
+root = "apps/desktop"
+
+[requires]
+modules = ["ecosystem.ts", "ecosystem.go", "stack.web.ts.react-start"]
+
+[interaction]
+consumes = ["openapi:api"]
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"
+
+[[contribute]]
+file = ".principles/README.md"
+format = "markdown-sections"
+fragment = "contrib/principles.md"
+
+[[contribute]]
+file = "mise.toml"
+format = "toml"
+fragment = "contrib/mise.toml"

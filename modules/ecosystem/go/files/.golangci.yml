@@ -1,0 +1,42 @@
+# How Go code is written here. The reasons are in .principles/go.md.
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - depguard
+    - errorlint
+    - gosec
+    - nolintlint
+    - revive
+    - unconvert
+    - unparam
+  settings:
+    depguard:
+      rules:
+        window:
+          files: ["$all", "!**/apps/*/main.go", "!**/apps/*/main_test.go"]
+          deny:
+            - pkg: github.com/wailsapp/wails
+              desc: Only main.go of an app knows Wails, so that everything else is tested without a window.
+        secrets:
+          files: ["$all", "!**/internal/keychain/*.go"]
+          deny:
+            - pkg: github.com/zalando/go-keyring
+              desc: Only internal/keychain knows the store of the system, where a review finds it.
+    nolintlint:
+      # Whoever silences a rule says which one, and why.
+      require-explanation: true
+      require-specific: true
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+
+issues:
+  # Everything there is: not the first few, and not one for each line.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

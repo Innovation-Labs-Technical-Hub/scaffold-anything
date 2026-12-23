@@ -1,0 +1,101 @@
+# wails-desktop Specification
+
+## Purpose
+
+What the generated desktop app shows, where it keeps the session of its user,
+and what its parts may reach.
+
+## Requirements
+
+### Requirement: Screens of the web app in a window
+
+The desktop app SHALL show the screens of the web app, made from the same code,
+and hold everything it needs to start without a network. It MUST remember what
+the screens remember, such as the chosen colors.
+
+#### Scenario: Address of a screen
+
+- **WHEN** the window opens the address of any screen
+- **THEN** it gets the page that starts the screens, while a file that does not exist is missing and not a page
+
+#### Scenario: Colors chosen in the window
+
+- **WHEN** a user chooses colors, closes the app and opens it again
+- **THEN** the app shows itself in them
+
+#### Scenario: Start of another app
+
+- **WHEN** the screens are made without the start of the desktop app
+- **THEN** a test fails, because they would forget what was chosen
+
+### Requirement: Session in the store of the system
+
+The shell SHALL keep the session in the store that the system has for secrets,
+and nowhere else. The pages MUST never see it.
+
+#### Scenario: Session hidden from the pages
+
+- **WHEN** the service answers a sign-in with a session
+- **THEN** the shell keeps it in the store, sends it with later requests, and the page gets the answer without it
+
+#### Scenario: Signing out of the desktop app
+
+- **WHEN** the service ends the session
+- **THEN** nothing of it is left in the store or in the shell
+
+#### Scenario: System without a store
+
+- **WHEN** the store cannot be used
+- **THEN** the session lasts until the app is closed, a warning says so, and it is not written anywhere
+
+#### Scenario: Address without encryption
+
+- **WHEN** the app is made for the address of a web app that is not https and not on the same computer
+- **THEN** it does not start, and says what is wrong
+
+### Requirement: Window that reaches one service
+
+The window SHALL reach the service through the shell and nothing else: no other
+website, and no function of the system. Every request MUST name the app and no
+website.
+
+#### Scenario: Request from the window
+
+- **WHEN** a page sends a request to the service
+- **THEN** the shell passes it on with the name of the app and the session, and without the address, the cookies and the other headers of the page
+
+#### Scenario: Script that somebody brought in
+
+- **WHEN** a script that is not part of the app gets into a page, or a page asks another website
+- **THEN** the policy of the page does not let it
+
+#### Scenario: Page that calls the system
+
+- **WHEN** a page asks for what Wails offers to pages
+- **THEN** it gets no answer from Wails
+
+### Requirement: Thin shell
+
+The shell SHALL hold no rules of the business. The checks of the project MUST
+keep Wails and the store of the system in one place each, and the apps of a
+project apart from each other.
+
+#### Scenario: Wails outside the entry point
+
+- **WHEN** a package of the shell imports Wails, or a package other than the one for it imports the library of the store
+- **THEN** the lint fails and says where it belongs
+
+#### Scenario: App that imports another app
+
+- **WHEN** a file of the desktop app imports a file of the web app, or the other way around
+- **THEN** the boundary check fails and names the rule
+
+### Requirement: Desktop app in the check of the project
+
+The check of a project with a desktop app SHALL include the lint and the tests of
+its Go code. It MUST pass on a machine without the libraries a window needs.
+
+#### Scenario: Fresh project with a desktop app
+
+- **WHEN** a project with a desktop app has just been created and installed
+- **THEN** its own check passes, and makes the screens for the window

@@ -137,6 +137,13 @@ module.exports = {
       to: { path: ['^services/(?![^/]+/contract/)', '^libs/core/ts/database/'] },
     },
     {
+      name: 'apps-stay-apart',
+      comment: 'An app that needs a file of another one cannot change alone. Share it as a library.',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/' },
+      to: { path: '^apps/', pathNot: '^apps/$1/' },
+    },
+    {
       name: 'features-stay-apart',
       comment: 'Features of an app meet in its pages. A feature uses itself, and what all of them share.',
       severity: 'error',

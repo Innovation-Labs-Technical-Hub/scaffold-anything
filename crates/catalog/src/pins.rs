@@ -1,6 +1,6 @@
 //! Every version a module uses is the one the catalog pins.
 
-use scaffold_manifest::{Library, Module, Problem};
+use scaffold_manifest::{Content, Library, Module, Problem};
 
 use crate::versions::is_exact;
 use crate::{Versions, lock_files, readers};
@@ -38,6 +38,7 @@ pub fn check_versions(versions: &Versions, library: &Library) -> Vec<Problem> {
             }
         }
         problems.extend(check_lock_files(module, locked(module)));
+        problems.extend(check_sums(module));
     }
     problems
 }
@@ -100,6 +101,33 @@ fn check_lock_files(module: &Module, is_member: bool) -> Vec<Problem> {
                     ),
                 )
             })),
+        }
+    }
+    problems
+}
+
+/// The sums of a Go module are what a lock file is elsewhere.
+fn check_sums(module: &Module) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    for (path, content) in &module.files {
+        let Some(directory) = path.strip_suffix("go.mod") else {
+            continue;
+        };
+        let sums = module.files.get(&format!("{directory}go.sum"));
+        let sums = sums.and_then(Content::text).unwrap_or_default();
+        // What cannot be read is reported with the versions.
+        let manifest = content.text().unwrap_or_default();
+        for name in lock_files::without_a_sum(manifest, sums).unwrap_or_default() {
+            problems.push(Problem::new(
+                format!(
+                    "modules/{}/files/{directory}go.sum",
+                    module.id().replace('.', "/")
+                ),
+                format!(
+                    "`{}` has no sum for `{name}`; run `go mod tidy`",
+                    module.id()
+                ),
+            ));
         }
     }
     problems

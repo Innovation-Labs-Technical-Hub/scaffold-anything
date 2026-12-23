@@ -18,7 +18,6 @@ const UNREADABLE: &[&str] = &[
     "build.gradle",
     "build.gradle.kts",
     "composer.json",
-    "go.mod",
     "libs.versions.toml",
     "pom.xml",
     "pubspec.yaml",
@@ -36,6 +35,8 @@ pub(crate) fn read(name: &str, text: &str) -> Result<Vec<Declared>, String> {
         package_json(text)
     } else if name == "mise.toml" {
         mise_toml(text)
+    } else if name == "go.mod" {
+        go_mod(text)
     } else if name.starts_with("Dockerfile") || extension == "Dockerfile" {
         Ok(dockerfile(text))
     } else if matches!(extension, "yaml" | "yml") {
@@ -117,6 +118,54 @@ fn mise_toml(text: &str) -> Result<Vec<Declared>, String> {
             declared(id, version)
         })
         .collect())
+}
+
+/// What a Go module asks for itself. What only its dependencies need is marked
+/// as indirect, and held by the sums next to it.
+fn go_mod(text: &str) -> Result<Vec<Declared>, String> {
+    Ok(go_requirements(text)?
+        .into_iter()
+        .filter(|(_, _, is_direct)| *is_direct)
+        .map(|(name, version, _)| {
+            let id = match name {
+                "go" => "tool:go".to_owned(),
+                name => format!("go:{name}"),
+            };
+            declared(id, version.trim_start_matches('v'))
+        })
+        .collect())
+}
+
+/// Every version in a `go.mod`, with whether the module asks for it itself. The
+/// version of Go is there under the name `go`.
+pub(crate) fn go_requirements(text: &str) -> Result<Vec<(&str, &str, bool)>, String> {
+    let mut found = Vec::new();
+    let mut is_block = false;
+    for line in text.lines() {
+        let (code, comment) = line.split_once("//").unwrap_or((line, ""));
+        let mut words: Vec<&str> = code.split_whitespace().collect();
+        if words.first() == Some(&"require") {
+            words.remove(0);
+            is_block = is_block || words == ["("];
+        } else if !is_block {
+            match words[..] {
+                [] | ["module", _] => {}
+                ["go", version] => found.push(("go", version, true)),
+                [word, ..] => {
+                    return Err(format!(
+                        "has a `{word}`, which the version check cannot read yet"
+                    ));
+                }
+            }
+            continue;
+        }
+        match words[..] {
+            [name, version] => found.push((name, version, comment.trim() != "indirect")),
+            [")"] => is_block = false,
+            _ => {}
+        }
+    }
+    Ok(found)
 }
 
 fn dockerfile(text: &str) -> Vec<Declared> {
@@ -216,6 +265,26 @@ mod tests {
             ),
             [pair("npm:b", "1.0.0"), pair("npm:d", "^2.0.0")]
         );
+    }
+
+    #[test]
+    fn reads_go_modules() {
+        let text = "module example.com/a\n\ngo 1.27.5\n\nrequire example.com/one v1.2.3\n\nrequire (\n\texample.com/two/v2 v2.0.0 // kept for a reason\n\texample.com/three v0.1.0 // indirect\n)\n";
+        assert_eq!(
+            pairs("go.mod", text),
+            [
+                pair("tool:go", "1.27.5"),
+                pair("go:example.com/one", "1.2.3"),
+                pair("go:example.com/two/v2", "2.0.0")
+            ]
+        );
+        for hidden in [
+            "replace example.com/one => example.com/other v1.2.4",
+            "toolchain go1.27.9",
+        ] {
+            let refused = read("go.mod", &format!("{text}\n{hidden}\n"));
+            assert!(refused.is_err(), "{hidden}");
+        }
     }
 
     #[test]

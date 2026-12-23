@@ -1,0 +1,25 @@
+[module]
+id = "ecosystem.go"
+kind = "ecosystem"
+summary = "module.ecosystem-go"
+ecosystem = "go"
+
+[[contribute]]
+file = "mise.toml"
+format = "toml"
+fragment = "contrib/mise.toml"
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"
+
+[[contribute]]
+file = "AGENTS.md"
+format = "markdown-sections"
+fragment = "contrib/AGENTS.md"
+
+[[contribute]]
+file = ".principles/README.md"
+format = "markdown-sections"
+fragment = "contrib/principles.md"

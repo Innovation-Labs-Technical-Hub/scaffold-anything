@@ -91,13 +91,34 @@ fn a_dependency_manifest_without_a_reader_is_refused() {
     let mut sources = fixture_sources();
     edit(
         &mut sources,
-        "modules/stack/service/beta/files/go.mod",
-        |_| "module example.com/x\n".to_owned(),
+        "modules/stack/service/beta/files/pyproject.toml",
+        |_| "[project]\n".to_owned(),
     );
     assert!(
         only(&problems(&sources))
-            .starts_with("modules/stack/service/beta/files/go.mod: declares versions")
+            .starts_with("modules/stack/service/beta/files/pyproject.toml: declares versions")
     );
+}
+
+/// Scenario: catalog: Go module without a sum
+#[test]
+fn a_go_module_with_a_missing_sum_is_refused() {
+    let directory = "modules/stack/service/beta/files";
+    let mut sources = fixture_sources();
+    edit(&mut sources, &format!("{directory}/go.mod"), |_| {
+        "module example.com/x\n\nrequire example.com/y v1.0.0 // indirect\n".to_owned()
+    });
+    let missing = "has no sum for `example.com/y`";
+    assert!(only(&problems(&sources)).contains(missing));
+    let sums = format!("{directory}/go.sum");
+    edit(&mut sources, &sums, |_| {
+        "example.com/y v0.9.0 h1:a=\n".to_owned()
+    });
+    assert!(only(&problems(&sources)).contains(missing));
+    edit(&mut sources, &sums, |_| {
+        "example.com/y v1.0.0 h1:a=\n".to_owned()
+    });
+    assert_eq!(problems(&sources), Vec::<String>::new());
 }
 
 /// Scenario: catalog: Lock file out of step

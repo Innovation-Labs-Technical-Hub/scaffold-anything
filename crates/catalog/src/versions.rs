@@ -26,8 +26,8 @@ pub struct Licenses {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pin {
-    /// Its source and name: `npm:<package>`, `tool:<name>`, `image:<name>` or
-    /// `action:<owner>/<repository>`.
+    /// Its source and name: `npm:<package>`, `go:<module>`, `tool:<name>`,
+    /// `image:<name>` or `action:<owner>/<repository>`.
     pub id: String,
     /// The exact version, an image tag with its digest, or a commit SHA.
     pub version: String,

@@ -35,3 +35,4 @@ the owner and from spikes.
 | [0026. Packages of a TypeScript workspace are called `@repo/…`](0026-workspace-package-scope.md) | Accepted (tech lead) |
 | [0027. Apps outside the browser use the session of the web app](0027-sign-in-outside-the-browser.md) | Proposed |
 | [0028. The mobile app: layers in every feature, versions of its own](0028-mobile-app-with-expo.md) | Proposed |
+| [0029. The desktop app shows the web app, built a second time](0029-desktop-app-with-wails.md) | Proposed |

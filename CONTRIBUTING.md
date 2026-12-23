@@ -11,6 +11,7 @@ coding agents alike. The full rules are in [`.principles/`](.principles/README.m
 | cargo-deny | 0.22.3 | `cargo install --locked cargo-deny@0.22.3`, or the release archive from its GitHub releases page, verified against the published SHA-256 |
 | Node.js | 24 | for the OpenSpec CLI and the checks of generated projects |
 | Bun | from `modules/ecosystem/ts/contrib/mise.toml` | for generated projects with TypeScript; its release archive, verified against the published SHA-256 |
+| Go, golangci-lint | from `modules/ecosystem/go/contrib/mise.toml` | for generated projects with a desktop app; their release archives, verified against the published SHA-256 |
 | PostgreSQL | 18 | for the tests of generated projects, at the address in `TEST_DATABASE_URL`, with a role that may create databases and roles. Without the variable: `postgres:postgres` at `127.0.0.1:5432` |
 | OpenSpec CLI | from `package-lock.json` | `npm ci --ignore-scripts` at the root |
 
@@ -37,7 +38,7 @@ can run alone, for example `cargo xtask clippy`.
 | `catalog` | a module breaks a rule, a version is not pinned, an option is not tested |
 | `matrix` | a combination the questions allow does not compose |
 | `golden` | generated output changed; accept it with `cargo xtask golden update` |
-| `combinations` | a generated project fails its own checks; needs the npm registry, Bun and PostgreSQL |
+| `combinations` | a generated project fails its own checks; needs the npm registry, the Go module proxy, Bun, Go, golangci-lint and PostgreSQL |
 
 After a change of a `package.json` in `modules/`, run `cargo xtask locks
 update`. To work on the TypeScript sources with an editor and their own

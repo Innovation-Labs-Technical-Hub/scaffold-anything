@@ -1,0 +1,7 @@
+[env]
+# Go uses the version below, and downloads no other one by itself.
+GOTOOLCHAIN = "local"
+
+[tools]
+go = "1.27.5"
+golangci-lint = "2.16.0"

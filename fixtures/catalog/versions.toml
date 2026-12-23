@@ -7,6 +7,12 @@ version = "24.23.0"
 license = "MIT"
 
 [[version]]
+id = "tool:go"
+version = "1.27.5"
+license = "BSD-3-Clause"
+exception = "A tool of the development machine."
+
+[[version]]
 id = "npm:alpha-framework"
 version = "2.0.1"
 license = "MIT"

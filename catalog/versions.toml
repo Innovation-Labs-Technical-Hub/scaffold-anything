@@ -420,3 +420,24 @@ exception = "Runs as a separate, unmodified service. The license is permissive."
 id = "image:axllent/mailpit"
 version = "v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721"
 license = "MIT"
+
+[[version]]
+id = "tool:go"
+version = "1.27.5"
+license = "BSD-3-Clause"
+
+[[version]]
+id = "tool:golangci-lint"
+version = "2.16.0"
+license = "GPL-3.0"
+exception = "A development tool. Nothing of it is linked into the code of a project."
+
+[[version]]
+id = "go:github.com/wailsapp/wails/v3"
+version = "3.1.0"
+license = "MIT"
+
+[[version]]
+id = "go:github.com/zalando/go-keyring"
+version = "0.2.9"
+license = "MIT"

@@ -272,7 +272,8 @@ plan; Astryx is published by Meta Open Source (`@astryxdesign/*`, repository
 | M6 | Now in Android | sample, last commit 2026-10-20 | Apache-2.0 | active |
 | M7 | Maestro | v2.14.0 (2026-12-14) | Apache-2.0 | active |
 | M7 | Detox | 20.51.4 (2026-10-28) | MIT | active |
-| D1 | Wails | v3.1.0 (2026-11-01) | MIT | active |
+| D1 | Wails | v3.1.0 (2026-11-01) | MIT | active ([0029](decisions/0029-desktop-app-with-wails.md)) |
+| D1 | go-keyring | v0.2.9 (2026-12-12) | MIT | active; the store of the system on macOS, Linux and Windows |
 | D2 | Tauri | 2.13.1 (2026-12-12) | Apache-2.0 OR MIT | active |
 | D2 | Electron | 45.8.2 (2026-12-22) | MIT | active |
 | H1 | Turborepo | 2.11.17 (2026-12-22) | MIT | active |

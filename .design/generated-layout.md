@@ -33,8 +33,8 @@ have their own directory so that a project without TypeScript has no
 `package.json` at its root.
 
 Each app and service has its own `README.md`, `AGENTS.md` (and `CLAUDE.md`
-importing it), `Dockerfile`, and its ecosystem's manifest. A TypeScript one
-also has a `wrangler.jsonc` for Cloudflare Workers.
+importing it), and its ecosystem's manifest. What runs on a server also has a
+`Dockerfile`, and in TypeScript a `wrangler.jsonc` for Cloudflare Workers.
 
 `docker compose up` starts what development needs, such as the database. The
 profile `app` adds the images of the project itself.
@@ -42,6 +42,14 @@ profile `app` adds the images of the project itself.
 Tools of a generated project send no usage data: Turborepo, Storybook,
 OpenSpec, Wrangler and Better Auth are switched off in its files, where a team
 that wants to send it can change that.
+
+## Desktop app
+
+`apps/desktop/` is a member of the TypeScript workspace and a Go module. It has no
+screens: it builds those of `apps/web/` as pages that need no server
+([decisions/0029-desktop-app-with-wails.md](decisions/0029-desktop-app-with-wails.md)).
+While it is the only Go module there is no `go.work` and nothing in
+`libs/core/go/`; both come with the second one, as in example 2.
 
 ## Libraries: always by ecosystem
 
@@ -83,10 +91,9 @@ shell with the web stack).
 ```text
 order-desk/
   apps/web/                     React (ts)
-  apps/desktop/                 Wails: Go shell + the web app's UI package (go + ts)
+  apps/desktop/                 Wails: Go shell + the screens of apps/web, built again (go + ts)
   services/api/                 Go service
   services/insights/            Python service
-  libs/core/ts/ui/              shared by apps/web and apps/desktop
   libs/core/go/kernel/          shared by services/api and apps/desktop
   libs/core/python/kernel/
   libs/utils/go/retry/

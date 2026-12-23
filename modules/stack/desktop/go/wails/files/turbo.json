@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // Made from the code of the web app, and not from what that is built into.
+    "build": { "dependsOn": ["transit"] },
+    // The shell holds the screens, so its code compiles only with them.
+    "test": {
+      "dependsOn": ["build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.golangci.yml"],
+      "env": ["GOFLAGS"],
+      "passThroughEnv": ["GO*", "HOME", "LOCALAPPDATA", "XDG_CACHE_HOME"]
+    }
+  }
+}

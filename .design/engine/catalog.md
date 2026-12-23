@@ -76,7 +76,7 @@ exception = "Runs as a separate, unmodified service."
 
 A module source keeps real versions in its own files, so that it stays a real
 project. The catalog check reads those files (`package.json` with its
-overrides, `mise.toml`, Dockerfiles, Compose files, workflows) and fails when
+overrides, `go.mod`, `mise.toml`, Dockerfiles, Compose files, workflows) and fails when
 a version differs from the catalog, floats, or is not listed. Nothing is
 substituted at generation time. A dependency manifest of an ecosystem without
 a reader is refused, so a module cannot bring versions nobody checks.
@@ -157,5 +157,6 @@ and the fixtures and fails when:
   none, or no combination is exactly the defaults;
 - a version floats, differs from the catalog, is not listed, or its license is
   not allowed;
+- a `go.mod` requires a module that has no sum in the `go.sum` next to it;
 - a manifest and its lock file disagree, or a tested combination has no
   stored lock file that fits.
