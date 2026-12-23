@@ -5,13 +5,15 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build && bun build src/serve.ts --target=bun --outdir=dist",
+    "workers": "wrangler deploy --dry-run --outdir dist/worker",
     "start": "bun run dist/serve.js",
     "typecheck": "tsc",
     "test": "vitest run --dir src",
     "e2e": "playwright test",
     "e2e:install": "playwright install chromium",
     "stories": "storybook dev --port 6006 --no-open",
-    "stories:build": "storybook build --output-dir dist/stories"
+    "stories:build": "storybook build --output-dir dist/stories",
+    "wrangler": "wrangler"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.29",
@@ -42,6 +44,7 @@
     "jsdom": "31.3.0",
     "storybook": "11.0.7",
     "tailwindcss": "4.3.5",
-    "vite": "8.4.4"
+    "vite": "8.4.4",
+    "wrangler": "4.176.0"
   }
 }

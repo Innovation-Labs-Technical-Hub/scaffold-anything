@@ -7,10 +7,11 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "check": "bun run lint && bun run boundaries && turbo run typecheck test build",
+    "check": "bun run lint && bun run boundaries && turbo run typecheck test build workers",
     "lint": "biome check --error-on-warnings . && node tools/lint/silenced-checks.mjs",
     "format": "biome check --write .",
     "boundaries": "depcruise --config .dependency-cruiser.cjs .",
+    "workers": "turbo run workers",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test"
   },

@@ -14,10 +14,12 @@ export interface ServiceNeeds {
   config: Pick<Config, 'DATABASE_URL' | 'AUTH_SECRET' | 'WEB_ORIGIN' | 'CLIENT_IP_HEADER'>;
   mailer: Mailer;
   log: Log;
+  /** Told about work that goes on after an answer, such as a mail on its way. */
+  later?: (task: Promise<void>) => void;
 }
 
 /** Puts the service together by hand: what each part needs is an argument. */
-export async function createService({ config, mailer, log }: ServiceNeeds) {
+export async function createService({ config, mailer, log, later = () => {} }: ServiceNeeds) {
   const { connection, ping, close } = connect({
     url: config.DATABASE_URL,
     onError: (error) => log('error', 'database connection lost', aboutError(error)),
@@ -31,7 +33,7 @@ export async function createService({ config, mailer, log }: ServiceNeeds) {
   const webOrigin = config.WEB_ORIGIN;
   const secret = config.AUTH_SECRET;
   const app = createApp({
-    identity: createIdentity({ connection, secret, webOrigin, addressHeader: ADDRESS, mailer, log }),
+    identity: createIdentity({ connection, secret, webOrigin, addressHeader: ADDRESS, mailer, log, later }),
     databaseFor: (scope) => openDatabase(connection, scope),
     ping,
     webOrigin,

@@ -44,6 +44,8 @@ Tasks:
   browser <project>
                  Use the web app of an installed project in a real browser;
                  needs its containers, so `check` leaves it to CI
+  images <project>
+                 The same with its images, started by its profile `app`
   catalog propose [--major]
                  Look for newer versions and write them into the catalog";
 
@@ -80,7 +82,7 @@ fn main() -> ExitCode {
         ["golden", "update"] => golden::update(&root),
         ["locks", "update"] => locks::update(&root),
         ["sample", combination, directory] => locks::sample(&root, combination, directory),
-        ["browser", project] => browser(&root, Path::new(project)),
+        [name @ ("browser" | "images"), project] => used(&root, name, Path::new(project)),
         ["catalog", "propose"] => propose::run(&root, false),
         ["catalog", "propose", "--major"] => propose::run(&root, true),
         [name] => match CHECKS.iter().find(|(step, _)| step == name) {
@@ -98,11 +100,12 @@ fn main() -> ExitCode {
     }
 }
 
-fn browser(root: &Path, project: &Path) -> Result<(), String> {
+/// Runs the tests that use a project a person has set up.
+fn used(root: &Path, name: &str, project: &Path) -> Result<(), String> {
     let project = project
         .canonicalize()
         .map_err(|error| format!("{}: {error}", project.display()))?;
-    tools::ignored_tests(root, "browser", ("SCAFFOLD_PROJECT", &project))
+    tools::ignored_tests(root, name, ("SCAFFOLD_PROJECT", &project))
 }
 
 fn check_all(root: &Path) -> Result<(), String> {

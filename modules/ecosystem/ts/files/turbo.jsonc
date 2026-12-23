@@ -8,6 +8,8 @@
     "transit": { "dependsOn": ["^transit"] },
     "dev": { "cache": false, "persistent": true, "passThroughEnv": ["*"] },
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".output/**"] },
+    // Whether it could be deployed to Cloudflare Workers. Needs no account.
+    "workers": { "dependsOn": ["build"], "outputs": ["dist/worker/**"] },
     "typecheck": { "dependsOn": ["transit"] },
     "test": {
       "dependsOn": ["transit"],

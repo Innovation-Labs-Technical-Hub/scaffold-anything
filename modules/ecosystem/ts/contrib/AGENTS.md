@@ -1,8 +1,8 @@
 ## Commands
 
 For TypeScript: `bun run lint`, `bun run boundaries`, `bun run typecheck`,
-`bun run test` and `bun run build` run one part of the check each, and
-`bun run format` repairs the format.
+`bun run test`, `bun run build` and `bun run workers` run one part of the
+check each, and `bun run format` repairs the format.
 
 ## Rules that are easy to break
 

@@ -94,8 +94,9 @@ This is the most expensive change.
   container (Testcontainers for Node, or the compose service). Slower; the
   isolation suite must still finish within the CI budget in
   [ci-matrix.md](ci-matrix.md).
-- **Cloudflare deploy.** Workers reach PostgreSQL through Hyperdrive or a
-  serverless driver; D1 remains the alternative for a Workers-only project.
+- **Cloudflare deploy.** Workers reach PostgreSQL through Hyperdrive
+  ([Two places to run](#two-places-to-run)); D1 remains the alternative for a
+  Workers-only project.
   The D1 path keeps the source's SQLite helpers, so both must stay tested
   (two database modules, one door interface).
 
@@ -139,6 +140,30 @@ The source wires modules with Inversify 8 (`@inject(Token)`, one
 `create<Module>(deps)` function and the service's composition root calls them:
 no library, explicit, the same as the Go choice
 ([decision 0020](decisions/0020-typescript-wiring-by-hand.md)).
+
+## Two places to run
+
+Every project has both ways into production, so there is no question about it:
+the files are few, and the check proves both without an account.
+
+- **Containers.** One image for each app and service, on the pinned Bun image,
+  with only the bundle and the migrations inside. The migrations run as a step
+  of their own before the service starts.
+- **Cloudflare Workers.** `src/worker.ts` is a second entry next to
+  `src/server.ts`; everything behind it is the same code. The web app reaches
+  the service through a binding, so the service needs no public address.
+- **PostgreSQL through Hyperdrive, with its cache off.** A cached answer could
+  show a session after it was ended. Migrations connect to the database
+  directly, because they hold a lock for the length of a session.
+- **A connection for each request.** A Worker may not share a connection
+  between requests. The service is made for the request and closed after its
+  answer and its mails are out.
+- **No Vite plugin of Cloudflare.** Version 2 no longer reads the Wrangler
+  configuration. The build makes the Worker as a second server bundle, and
+  `wrangler deploy --dry-run` in the check of the project proves it.
+
+A dry run and the local Workers runtime do not prove an account: limits,
+Hyperdrive's own behavior and mail over TLS show only on the first deploy.
 
 ## Gate before any copy
 

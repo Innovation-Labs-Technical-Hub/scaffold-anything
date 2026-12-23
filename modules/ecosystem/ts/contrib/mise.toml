@@ -12,6 +12,13 @@ depends = ["setup:code"]
 description = "Install the packages of the TypeScript workspace"
 run = "bun install"
 
+[tasks.locked]
+depends = ["locked:code"]
+
+[tasks."locked:code"]
+description = "Install the packages bun.lock names"
+run = ["node tools/lock-file.mjs", "bun install --frozen-lockfile"]
+
 [tasks.dev]
 description = "Start every app and service, and restart them on a change"
 run = "bun run dev"

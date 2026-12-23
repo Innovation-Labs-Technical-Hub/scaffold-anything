@@ -83,7 +83,14 @@ binary embeds that commit's matrix.
   `golden/`;
 - `cargo xtask combinations` creates each tested combination of the real
   templates, installs from its lock file and runs the checks its modules
-  declare (tiers 2 and 3, small enough to run whole).
+  declare (tiers 2 and 3, small enough to run whole). Then it breaks projects
+  on purpose, one rule at a time, and expects their own checks to refuse it.
 
-Selecting affected combinations, container images and other platforms arrive
-with the first stacks (tier 3) and the release phase (4 and 5).
+A second job, `first-project`, does what a new user does: it creates the
+default project, follows its README with real containers, and uses it in a
+browser, first in development (`cargo xtask browser <project>`) and then from
+the built images (`cargo xtask images <project>`).
+
+Selecting affected combinations, the images of other combinations and other
+platforms arrive when the matrix is too large to run whole (tier 3) and with
+the release phase (4 and 5).

@@ -145,6 +145,8 @@ impl<'a> Project<'a> {
             ["bun", "install" | "add", ..] => self.has("package.json"),
             ["bun", "run", program, ..] if program.contains('.') => has(program),
             // Documents name scripts of their own directory or of the root.
+            // Built by the script `build`, so it is not among the sources.
+            ["bun", program] if program.starts_with("dist/") => has_script(here, "build").is_some(),
             ["bun", "run", script, ..] => has_script(here, script)
                 .or(has_script("", script))
                 .is_some(),

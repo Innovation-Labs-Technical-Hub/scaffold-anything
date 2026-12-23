@@ -27,6 +27,7 @@ For the TypeScript code it runs `bun run check`, which is, in this order:
 | `bun run typecheck` | TypeScript finds an error |
 | `bun run test` | a test fails |
 | `bun run build` | something cannot be built |
+| `bun run workers` | Wrangler cannot make a Cloudflare Worker of it. This needs no account |
 
 ## Where things are
 

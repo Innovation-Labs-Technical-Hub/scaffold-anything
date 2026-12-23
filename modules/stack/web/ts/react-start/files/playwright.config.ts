@@ -15,12 +15,12 @@ export default defineConfig({
     { name: 'desktop', use: devices['Desktop Chrome'] },
     { name: 'phone', use: devices['Pixel 7'] },
   ],
-  // Starts everything, unless it runs already.
+  // Starts everything, unless it runs already: in development or in containers.
   webServer: {
     command: 'bun run dev',
     cwd: '../..',
     url: `${address}/api/auth/get-session`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: true,
     timeout: 120_000,
   },
 });

@@ -99,6 +99,8 @@
     = modules/base/files/.editorconfig
 ==> .gitattributes (base)
     = modules/base/files/.gitattributes
+==> .github/workflows/ci.yml (base)
+    = modules/base/files/.github/workflows/ci.yml
 ==> .gitignore (base)
     = modules/base/contrib/gitignore
 ==> .principles/README.md (base)

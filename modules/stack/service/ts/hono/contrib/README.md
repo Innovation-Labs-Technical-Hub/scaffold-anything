@@ -24,6 +24,21 @@ wrote. The tests read the address of theirs from `TEST_DATABASE_URL`.
 | http://localhost:3001 | The API of `services/sample-service/` |
 | http://localhost:8025 | Every mail the services sent. None leaves this machine |
 
+## Deploy
+
+Every part can run in two places, from the same code: in a container, and on
+Cloudflare Workers. The containers can be tried on this machine, with the
+settings the setup wrote:
+
+```sh
+docker compose --profile app up --build --detach --wait
+docker compose --profile app down
+```
+
+In production, give each image its settings in the environment, with values of
+its own. [services/sample-service/README.md](services/sample-service/README.md)
+names them, and has the steps for Cloudflare.
+
 ## Where things are
 
 | Path | Holds |

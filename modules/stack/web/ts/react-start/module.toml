@@ -32,3 +32,8 @@ fragment = "contrib/mise.toml"
 file = ".gitignore"
 format = "lines"
 fragment = "contrib/gitignore"
+
+[[contribute]]
+file = "compose.yaml"
+format = "compose-include"
+fragment = "contrib/compose.yaml"

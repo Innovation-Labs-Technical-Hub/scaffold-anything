@@ -1,0 +1,48 @@
+# Builds the images, starts them, and uses the app in a real browser.
+name: app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the tools `mise.toml` names
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+
+      - name: Install exactly what the lock files say
+        run: mise run locked
+
+      - name: Write the settings for development
+        run: mise run setup
+
+      - name: Build and start the app
+        run: docker compose --profile app up --build --detach --wait
+
+      - name: Install the browser
+        run: bun run --cwd apps/web e2e:install
+
+      - name: Use the app
+        run: bun run --cwd apps/web e2e
+
+      - name: Show what the containers said
+        if: failure()
+        run: docker compose --profile app logs --tail 200

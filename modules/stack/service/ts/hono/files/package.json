@@ -6,12 +6,14 @@
     "settings": "node scripts/local-settings.mjs",
     "dev": "bun run migrate && bun run --watch src/server.ts",
     "build": "bun build src/server.ts src/migrate.ts --target=bun --outdir=dist",
+    "workers": "wrangler deploy --dry-run --outdir dist/worker",
     "start": "bun run dist/server.js",
     "migrate": "bun run src/migrate.ts",
     "migration": "drizzle-kit generate",
     "openapi": "bun run src/write-openapi.ts",
     "typecheck": "tsc",
-    "test": "vitest run --dir src"
+    "test": "vitest run --dir src",
+    "wrangler": "wrangler"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.31",
@@ -30,6 +32,7 @@
   "devDependencies": {
     "@types/bun": "1.4.4",
     "@types/nodemailer": "8.0.2",
-    "drizzle-kit": "0.31.11"
+    "drizzle-kit": "0.31.11",
+    "wrangler": "4.176.0"
   }
 }

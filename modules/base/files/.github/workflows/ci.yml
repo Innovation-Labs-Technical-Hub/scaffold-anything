@@ -1,0 +1,42 @@
+# Runs every check, the same as `mise run check` on your machine.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the tools `mise.toml` names
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+
+      - name: Install exactly what the lock files say
+        run: mise run locked
+
+      - name: Write the settings for development
+        run: mise run setup
+
+      - name: Start what the checks need
+        if: hashFiles('infra/docker/compose/*.yaml') != ''
+        run: docker compose up --detach --wait
+
+      - name: Run every check
+        run: mise run check

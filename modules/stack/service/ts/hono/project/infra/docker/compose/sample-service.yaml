@@ -1,0 +1,41 @@
+# The service as it runs in production, to try it on this machine:
+#   docker compose --profile app up --build --detach --wait
+x-sample-service: &sample-service
+  build:
+    context: ../../..
+    dockerfile: services/sample-service/Dockerfile
+  profiles: [app]
+  # The secret and the sender, as the setup wrote them. Without a secret the
+  # service does not start.
+  env_file:
+    - path: ../../../services/sample-service/.env
+      required: false
+
+services:
+  sample-service-migrate:
+    <<: *sample-service
+    command: ["bun", "dist/migrate.js"]
+    environment:
+      DATABASE_ADMIN_URL: postgres://postgres:postgres@postgres:5432/postgres
+      DATABASE_URL: postgres://sample_service:sample_service@postgres:5432/postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  sample-service:
+    <<: *sample-service
+    environment:
+      # Only the one above changes tables.
+      DATABASE_ADMIN_URL: ""
+      DATABASE_URL: postgres://sample_service:sample_service@postgres:5432/postgres
+      SMTP_URL: smtp://mailpit:1025
+      # No port is published: only the web app reaches it, and says who asks.
+      CLIENT_IP_HEADER: x-client-address
+    depends_on:
+      sample-service-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bun", "-e", "process.exit((await fetch('http://127.0.0.1:3001/health')).ok ? 0 : 1)"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

@@ -32,6 +32,8 @@ Without mise, `npm --prefix tools run check` checks the documents for agents
 and the specs. It fails when the agent files are out of step with their source, or a spec is
 not valid.
 
+## Deploy
+
 ## Where things are
 
 | Path | Holds |

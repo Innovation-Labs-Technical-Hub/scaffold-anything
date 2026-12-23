@@ -44,6 +44,11 @@ update`. To work on the TypeScript sources with an editor and their own
 tools, write a sample project with `cargo xtask sample defaults <directory>`
 and install it.
 
+Two tasks use a running project in a real browser and are not part of
+`cargo xtask check`: `cargo xtask browser <project>` for development and
+`cargo xtask images <project>` for the built images, started with
+`docker compose --profile app up --build --wait`. CI runs both.
+
 Some tests run only on Linux: those in a pseudo-terminal, and those that fill a
 small file system of their own.
 

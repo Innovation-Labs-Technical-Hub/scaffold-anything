@@ -33,7 +33,8 @@ databases and roles; without it, the one of `docker compose`.
 | `modules/<name>/src/module.ts`, `tables.ts` | What this service uses to put the module together |
 | `src/modules.ts` | Who gets what: the only file that knows every module |
 | `src/identity/` | Accounts, sessions and their mails |
-| `src/service.ts`, `src/server.ts` | The service as a whole, and the process |
+| `src/service.ts` | The service as a whole |
+| `src/server.ts`, `src/worker.ts` | What starts it: a process of Bun, or Cloudflare Workers |
 | `migrations/` | The history of the tables. Written by `bun run migration`, never changed later |
 
 ## Settings
@@ -50,6 +51,36 @@ They come from the environment and are checked at the start, in
 | `SMTP_URL`, `MAIL_FROM` | The mail server and the sender |
 | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client. Sign-in attempts are counted by address |
 | `HOST`, `PORT` | Where it listens. Without them, `127.0.0.1` and 3001 |
+
+## Deploy
+
+**In a container.** `Dockerfile` makes an image that serves with
+`bun dist/server.js` and changes the tables with `bun dist/migrate.js`. Run the
+second one first, once for each new version, with `DATABASE_ADMIN_URL`. The
+running service never gets that one.
+
+**On Cloudflare Workers.** `src/worker.ts` is the entry, and `wrangler.jsonc`
+its configuration. Hashing a password takes more computing time than the free
+plan allows. Once:
+
+1. Make a PostgreSQL database that Cloudflare can reach with TLS. Bring it up
+   to date with `bun run migrate` and both addresses in the environment. This
+   goes to the database itself, not through Hyperdrive, which has no locks for
+   a session.
+2. Make a Hyperdrive configuration with the role of the service and **without a
+   cache** (`--caching-disabled`): with a cache, somebody who signed out or lost
+   their rights would keep them for a while.
+   `bun run wrangler hyperdrive create --help` lists what it asks for. Put its id
+   into `wrangler.jsonc`.
+3. Put the address of the web app and the sender of the mails into
+   `wrangler.jsonc`.
+4. `bun run wrangler secret put AUTH_SECRET` and
+   `bun run wrangler secret put SMTP_URL`. Workers cannot use port 25; take
+   an address that begins with `smtps://`.
+5. `bun run wrangler deploy`, which refuses while a secret is missing.
+
+After that, `bun run migrate` and `bun run wrangler deploy` for each new version.
+The Worker has no address of its own: only the web app reaches it.
 
 ## Add a module
 

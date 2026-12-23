@@ -17,6 +17,10 @@ depends = ["setup:tools"]
 description = "Install the pinned tools of the checks"
 run = "npm ci --prefix tools --ignore-scripts"
 
+[tasks.locked]
+description = "Install exactly what the lock files say, or fail, as CI does"
+depends = ["setup:tools"]
+
 [tasks.check]
 description = "Run every check"
 depends = ["check:agents", "check:specs"]

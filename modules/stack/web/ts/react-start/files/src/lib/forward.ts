@@ -1,4 +1,5 @@
 import '@tanstack/react-start/server-only';
+import { askApi } from './api.ts';
 
 /** The header in which the API expects the address of the client. */
 const ADDRESS = 'x-client-address';
@@ -14,7 +15,7 @@ const NOT_PASSED_ON = [
  * Passes a request for `/api/` on to the API. Browsers so talk to one origin
  * only: the session cookie stays on it, and the API needs no rules for others.
  */
-export async function forward(request: Request, origin: string, address?: string): Promise<Response> {
+export async function forward(request: Request, address?: string): Promise<Response> {
   const { pathname, search } = new URL(request.url);
   const headers = new Headers(request.headers);
   for (const name of NOT_PASSED_ON) headers.delete(name);
@@ -31,7 +32,7 @@ export async function forward(request: Request, origin: string, address?: string
     signal: request.signal,
   };
   try {
-    return await fetch(`${origin}${pathname}${search}`, init);
+    return await askApi(`${pathname}${search}`, init);
   } catch (error) {
     if (request.signal.aborted) throw error;
     console.error(JSON.stringify({ level: 'error', event: 'the API does not answer' }));

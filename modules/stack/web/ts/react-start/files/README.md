@@ -25,7 +25,7 @@ repository starts both. Here:
 | `src/features/<name>/` | What belongs to one subject: its queries, components and tests. `index.ts` says what the pages may use |
 | `src/components/`, `src/lib/` | What several features share |
 | `src/server.ts`, `src/lib/forward.ts` | Answers every request, and passes those for `/api/` on to the service, so that the browser talks to one origin only |
-| `src/serve.ts` | The process that serves the built app |
+| `src/serve.ts`, `src/worker.ts` | What serves the built app: a process of Bun, or Cloudflare Workers |
 | `src/styles/app.css` | The order of the styles, and the theme |
 | `e2e/` | Tests in a browser |
 
@@ -48,6 +48,23 @@ every request.
 The service gets the address of the client in `x-client-address`. Set its
 `CLIENT_IP_HEADER` to that name where only this app can reach it, so that it
 counts sign-in attempts by client.
+
+## Deploy
+
+**In a container.** `Dockerfile` makes an image. Set `API_ORIGIN`, and behind a
+proxy `CLIENT_IP_HEADER`.
+
+**On Cloudflare Workers.** `src/worker.ts` is the entry, and `wrangler.jsonc` its
+configuration. Deploy the service first; its README has the steps. Then put
+your domain into `wrangler.jsonc`, and for each new version:
+
+```sh
+bun run build
+bun run wrangler deploy
+```
+
+The Worker reaches the service through a binding, not over the network, so
+`API_ORIGIN` stays unset there.
 
 ## Remove the sample
 

@@ -48,6 +48,15 @@ impl Broken {
         self
     }
 
+    /// Takes a file away.
+    pub fn without(mut self, path: &str) -> Self {
+        let full = self.project.join(path);
+        let text = fs::read_to_string(&full).expect("a file of the project");
+        fs::remove_file(&full).expect("removed");
+        self.changed.push((full, text));
+        self
+    }
+
     /// The output of a script of the project, which has to fail.
     pub fn refused_by(&self, script: &str) -> String {
         self.refused(".", &["run", script])

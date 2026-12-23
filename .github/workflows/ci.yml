@@ -77,3 +77,48 @@ jobs:
 
       - name: Run every check
         run: cargo xtask check
+
+  # What a new user does: the steps of the generated README, with its containers
+  # and a real browser, first for development and then with the built images.
+  first-project:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SHOP: ${{ github.workspace }}/../shop
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create a project
+        run: |
+          rustup toolchain install
+          cargo run --locked -p scaffold-cli -- new "${SHOP}" --default
+
+      - name: Install the tools the project names
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+          working_directory: ${{ github.workspace }}/../shop
+
+      - name: Set up and start
+        run: |
+          cd "${SHOP}"
+          mise trust
+          mise run locked
+          mise run setup
+          docker compose up --detach --wait
+
+      - name: Check the project
+        run: cd "${SHOP}" && mise run check
+
+      - name: Use it in development
+        run: |
+          (cd "${SHOP}" && bun run --cwd apps/web e2e:install)
+          cargo xtask browser "${SHOP}"
+
+      - name: Use the built images
+        run: |
+          (cd "${SHOP}" && docker compose --profile app up --build --detach --wait)
+          cargo xtask images "${SHOP}"

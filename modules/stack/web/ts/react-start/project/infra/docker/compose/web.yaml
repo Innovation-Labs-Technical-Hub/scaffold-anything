@@ -1,0 +1,20 @@
+# The web app as it runs in production, to try it on this machine:
+#   docker compose --profile app up --build --detach --wait
+services:
+  web:
+    build:
+      context: ../../..
+      dockerfile: apps/web/Dockerfile
+    profiles: [app]
+    environment:
+      API_ORIGIN: http://sample-service:3001
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      sample-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bun", "-e", "process.exit((await fetch('http://127.0.0.1:3000/sign-in')).ok ? 0 : 1)"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

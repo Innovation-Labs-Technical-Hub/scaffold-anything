@@ -243,6 +243,23 @@ version = "8.4.4"
 license = "MIT"
 
 [[version]]
+id = "npm:wrangler"
+version = "4.176.0"
+license = "MIT OR Apache-2.0"
+
+# v7.0.1
+[[version]]
+id = "action:actions/checkout"
+version = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+license = "MIT"
+
+# v5.6.2
+[[version]]
+id = "action:jdx/mise-action"
+version = "409a78585f16b1cb5a75497118d8054c35839b01"
+license = "MIT"
+
+[[version]]
 id = "image:postgres"
 version = "18.7-alpine3.25@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5"
 license = "PostgreSQL"

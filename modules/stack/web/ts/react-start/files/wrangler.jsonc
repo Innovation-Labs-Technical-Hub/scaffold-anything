@@ -1,0 +1,16 @@
+{
+  // How this app runs on Cloudflare Workers. See "Deploy" in README.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "scaffold-sample-web",
+  // Both are written by `bun run build`.
+  "main": "dist/server/worker.js",
+  "assets": { "directory": "dist/client" },
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "www.example.com", "custom_domain": true }],
+  "services": [{ "binding": "API", "service": "scaffold-sample-sample-service" }],
+  "observability": { "enabled": true },
+  "send_metrics": false
+}

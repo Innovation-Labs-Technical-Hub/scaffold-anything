@@ -115,6 +115,10 @@
     = modules/base/files/.editorconfig
 ==> .gitattributes (base)
     = modules/base/files/.gitattributes
+==> .github/workflows/app.yml (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/project/.github/workflows/app.yml
+==> .github/workflows/ci.yml (base)
+    = modules/base/files/.github/workflows/ci.yml
 ==> .gitignore (base)
     # Values that belong to one machine, secrets included
     .env
@@ -218,8 +222,8 @@
     `openspec` command is `npx --prefix tools openspec`.
 
     For TypeScript: `bun run lint`, `bun run boundaries`, `bun run typecheck`,
-    `bun run test` and `bun run build` run one part of the check each, and
-    `bun run format` repairs the format.
+    `bun run test`, `bun run build` and `bun run workers` run one part of the
+    check each, and `bun run format` repairs the format.
 
     ## Rules that are easy to break
 
@@ -348,6 +352,7 @@
     | `bun run typecheck` | TypeScript finds an error |
     | `bun run test` | a test fails |
     | `bun run build` | something cannot be built |
+    | `bun run workers` | Wrangler cannot make a Cloudflare Worker of it. This needs no account |
 
     The tests in a real browser are not part of it, because they need the
     containers. The first command downloads the browser, once:
@@ -356,6 +361,21 @@
     bun run --cwd apps/web e2e:install
     bun run --cwd apps/web e2e
     ```
+
+    ## Deploy
+
+    Every part can run in two places, from the same code: in a container, and on
+    Cloudflare Workers. The containers can be tried on this machine, with the
+    settings the setup wrote:
+
+    ```sh
+    docker compose --profile app up --build --detach --wait
+    docker compose --profile app down
+    ```
+
+    In production, give each image its settings in the environment, with values of
+    its own. [services/api/README.md](services/api/README.md)
+    names them, and has the steps for Cloudflare.
 
     ## Where things are
 
@@ -535,6 +555,8 @@
     = modules/stack/web/ts/react-start/files/AGENTS.md
 ==> apps/web/CLAUDE.md (stack.web.ts.react-start)
     = modules/stack/service/ts/hono/files/CLAUDE.md
+==> apps/web/Dockerfile (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/Dockerfile
 ==> apps/web/README.md (stack.web.ts.react-start)
     # web
 
@@ -563,7 +585,7 @@
     | `src/features/<name>/` | What belongs to one subject: its queries, components and tests. `index.ts` says what the pages may use |
     | `src/components/`, `src/lib/` | What several features share |
     | `src/server.ts`, `src/lib/forward.ts` | Answers every request, and passes those for `/api/` on to the service, so that the browser talks to one origin only |
-    | `src/serve.ts` | The process that serves the built app |
+    | `src/serve.ts`, `src/worker.ts` | What serves the built app: a process of Bun, or Cloudflare Workers |
     | `src/styles/app.css` | The order of the styles, and the theme |
     | `e2e/` | Tests in a browser |
 
@@ -587,6 +609,23 @@
     `CLIENT_IP_HEADER` to that name where only this app can reach it, so that it
     counts sign-in attempts by client.
 
+    ## Deploy
+
+    **In a container.** `Dockerfile` makes an image. Set `API_ORIGIN`, and behind a
+    proxy `CLIENT_IP_HEADER`.
+
+    **On Cloudflare Workers.** `src/worker.ts` is the entry, and `wrangler.jsonc` its
+    configuration. Deploy the service first; its README has the steps. Then put
+    your domain into `wrangler.jsonc`, and for each new version:
+
+    ```sh
+    bun run build
+    bun run wrangler deploy
+    ```
+
+    The Worker reaches the service through a binding, not over the network, so
+    `API_ORIGIN` stays unset there.
+
     ## Remove the sample
 
     1. Delete `src/features/projects/`, `src/features/tasks/` and
@@ -609,13 +648,15 @@
       "scripts": {
         "dev": "vite dev",
         "build": "vite build && bun build src/serve.ts --target=bun --outdir=dist",
+        "workers": "wrangler deploy --dry-run --outdir dist/worker",
         "start": "bun run dist/serve.js",
         "typecheck": "tsc",
         "test": "vitest run --dir src",
         "e2e": "playwright test",
         "e2e:install": "playwright install chromium",
         "stories": "storybook dev --port 6006 --no-open",
-        "stories:build": "storybook build --output-dir dist/stories"
+        "stories:build": "storybook build --output-dir dist/stories",
+        "wrangler": "wrangler"
       },
       "dependencies": {
         "@astryxdesign/core": "0.7.29",
@@ -646,7 +687,8 @@
         "jsdom": "31.3.0",
         "storybook": "11.0.7",
         "tailwindcss": "4.3.5",
-        "vite": "8.4.4"
+        "vite": "8.4.4",
+        "wrangler": "4.176.0"
       }
     }
 ==> apps/web/playwright.config.ts (stack.web.ts.react-start)
@@ -1054,8 +1096,8 @@
         onSettled: (_task, _error, _change, _before, { client }) =>
           client.invalidateQueries(tasksQuery(projectId)),
       });
-==> apps/web/src/lib/api-origin.ts (stack.web.ts.react-start)
-    = modules/stack/web/ts/react-start/files/src/lib/api-origin.ts
+==> apps/web/src/lib/api.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/lib/api.ts
 ==> apps/web/src/lib/explain.ts (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/src/lib/explain.ts
 ==> apps/web/src/lib/field-messages.ts (stack.web.ts.react-start)
@@ -1208,12 +1250,31 @@
     = modules/stack/web/ts/react-start/files/src/styles/app.css
 ==> apps/web/src/testing.ts (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/src/testing.ts
+==> apps/web/src/worker.ts (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/worker.ts
 ==> apps/web/tsconfig.json (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/tsconfig.json
 ==> apps/web/vite.config.ts (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/vite.config.ts
 ==> apps/web/vitest.config.ts (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/vitest.config.ts
+==> apps/web/wrangler.jsonc (stack.web.ts.react-start)
+    {
+      // How this app runs on Cloudflare Workers. See "Deploy" in README.md.
+      "$schema": "node_modules/wrangler/config-schema.json",
+      "name": "order-desk-web",
+      // Both are written by `bun run build`.
+      "main": "dist/server/worker.js",
+      "assets": { "directory": "dist/client" },
+      "compatibility_date": "2026-12-01",
+      "compatibility_flags": ["nodejs_compat"],
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "www.example.com", "custom_domain": true }],
+      "services": [{ "binding": "API", "service": "order-desk-api" }],
+      "observability": { "enabled": true },
+      "send_metrics": false
+    }
 ==> biome.jsonc (ecosystem.ts)
     = modules/ecosystem/ts/files/biome.jsonc
 ==> bun.lock (ecosystem.ts)
@@ -1226,7 +1287,7 @@
           "devDependencies": {
             "@biomejs/biome": "2.6.11",
             "@types/node": "24.19.5",
-    ... 1205 lines
+    ... 1457 lines
 ==> bunfig.toml (ecosystem.ts)
     = modules/ecosystem/ts/files/bunfig.toml
 ==> compose.yaml (base)
@@ -1235,6 +1296,8 @@
     name: order-desk
 
     include:
+      - infra/docker/compose/api.yaml
+      - infra/docker/compose/web.yaml
       - infra/docker/compose/mailpit.yaml
       - infra/docker/compose/postgres.yaml
 ==> contracts/README.md (base)
@@ -1714,10 +1777,73 @@
     }
 ==> infra/docker/README.md (base)
     = modules/base/files/infra/docker/README.md
+==> infra/docker/compose/api.yaml (stack.service.ts.hono)
+    # The service as it runs in production, to try it on this machine:
+    #   docker compose --profile app up --build --detach --wait
+    x-api: &api
+      build:
+        context: ../../..
+        dockerfile: services/api/Dockerfile
+      profiles: [app]
+      # The secret and the sender, as the setup wrote them. Without a secret the
+      # service does not start.
+      env_file:
+        - path: ../../../services/api/.env
+          required: false
+
+    services:
+      api-migrate:
+        <<: *api
+        command: ["bun", "dist/migrate.js"]
+        environment:
+          DATABASE_ADMIN_URL: postgres://postgres:postgres@postgres:5432/postgres
+          DATABASE_URL: postgres://api:api@postgres:5432/postgres
+        depends_on:
+          postgres:
+            condition: service_healthy
+
+      api:
+        <<: *api
+        environment:
+          # Only the one above changes tables.
+          DATABASE_ADMIN_URL: ""
+          DATABASE_URL: postgres://api:api@postgres:5432/postgres
+          SMTP_URL: smtp://mailpit:1025
+          # No port is published: only the web app reaches it, and says who asks.
+          CLIENT_IP_HEADER: x-client-address
+        depends_on:
+          api-migrate:
+            condition: service_completed_successfully
+        healthcheck:
+          test: ["CMD", "bun", "-e", "process.exit((await fetch('http://127.0.0.1:3001/health')).ok ? 0 : 1)"]
+          interval: 2s
+          timeout: 5s
+          retries: 30
 ==> infra/docker/compose/mailpit.yaml (infra.mailpit)
     = modules/infra/mailpit/files/infra/docker/compose/mailpit.yaml
 ==> infra/docker/compose/postgres.yaml (infra.postgres)
     = modules/infra/postgres/files/infra/docker/compose/postgres.yaml
+==> infra/docker/compose/web.yaml (stack.web.ts.react-start)
+    # The web app as it runs in production, to try it on this machine:
+    #   docker compose --profile app up --build --detach --wait
+    services:
+      web:
+        build:
+          context: ../../..
+          dockerfile: apps/web/Dockerfile
+        profiles: [app]
+        environment:
+          API_ORIGIN: http://api:3001
+        ports:
+          - "127.0.0.1:3000:3000"
+        depends_on:
+          api:
+            condition: service_healthy
+        healthcheck:
+          test: ["CMD", "bun", "-e", "process.exit((await fetch('http://127.0.0.1:3000/sign-in')).ok ? 0 : 1)"]
+          interval: 2s
+          timeout: 5s
+          retries: 30
 ==> infra/terraform/README.md (base)
     = modules/base/files/infra/terraform/README.md
 ==> libs/core/README.md (base)
@@ -1791,6 +1917,10 @@
     description = "Install the pinned tools of the checks"
     run = "npm ci --prefix tools --ignore-scripts"
 
+    [tasks.locked]
+    description = "Install exactly what the lock files say, or fail, as CI does"
+    depends = ["setup:tools", "locked:code"]
+
     [tasks.check]
     description = "Run every check"
     depends = ["check:agents", "check:specs", "check:code"]
@@ -1810,6 +1940,10 @@
     [tasks."setup:code"]
     description = "Install the packages of the TypeScript workspace"
     run = "bun install"
+
+    [tasks."locked:code"]
+    description = "Install the packages bun.lock names"
+    run = ["node tools/lock-file.mjs", "bun install --frozen-lockfile"]
 
     [tasks.dev]
     description = "Start every app and service, and restart them on a change"
@@ -1859,10 +1993,11 @@
       "scripts": {
         "dev": "turbo run dev",
         "build": "turbo run build",
-        "check": "bun run lint && bun run boundaries && turbo run typecheck test build",
+        "check": "bun run lint && bun run boundaries && turbo run typecheck test build workers",
         "lint": "biome check --error-on-warnings . && node tools/lint/silenced-checks.mjs",
         "format": "biome check --write .",
         "boundaries": "depcruise --config .dependency-cruiser.cjs .",
+        "workers": "turbo run workers",
         "typecheck": "turbo run typecheck",
         "test": "turbo run test"
       },
@@ -1910,13 +2045,15 @@
     RUN bun run --cwd services/api build
 
     # The bundle holds everything the service needs, so nothing is installed here.
+    # `bun dist/migrate.js` brings the database up to date.
     FROM oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a
     WORKDIR /app
-    COPY --from=build /repository/services/api/dist ./
+    COPY --from=build /repository/services/api/dist ./dist
+    COPY --from=build /repository/services/api/migrations ./migrations
     ENV HOST=0.0.0.0 PORT=3001
     USER bun
     EXPOSE 3001
-    CMD ["bun", "server.js"]
+    CMD ["bun", "dist/server.js"]
 ==> services/api/README.md (stack.service.ts.hono)
     # api
 
@@ -1953,7 +2090,8 @@
     | `modules/<name>/src/module.ts`, `tables.ts` | What this service uses to put the module together |
     | `src/modules.ts` | Who gets what: the only file that knows every module |
     | `src/identity/` | Accounts, sessions and their mails |
-    | `src/service.ts`, `src/server.ts` | The service as a whole, and the process |
+    | `src/service.ts` | The service as a whole |
+    | `src/server.ts`, `src/worker.ts` | What starts it: a process of Bun, or Cloudflare Workers |
     | `migrations/` | The history of the tables. Written by `bun run migration`, never changed later |
 
     ## Settings
@@ -1970,6 +2108,36 @@
     | `SMTP_URL`, `MAIL_FROM` | The mail server and the sender |
     | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client. Sign-in attempts are counted by address |
     | `HOST`, `PORT` | Where it listens. Without them, `127.0.0.1` and 3001 |
+
+    ## Deploy
+
+    **In a container.** `Dockerfile` makes an image that serves with
+    `bun dist/server.js` and changes the tables with `bun dist/migrate.js`. Run the
+    second one first, once for each new version, with `DATABASE_ADMIN_URL`. The
+    running service never gets that one.
+
+    **On Cloudflare Workers.** `src/worker.ts` is the entry, and `wrangler.jsonc`
+    its configuration. Hashing a password takes more computing time than the free
+    plan allows. Once:
+
+    1. Make a PostgreSQL database that Cloudflare can reach with TLS. Bring it up
+       to date with `bun run migrate` and both addresses in the environment. This
+       goes to the database itself, not through Hyperdrive, which has no locks for
+       a session.
+    2. Make a Hyperdrive configuration with the role of the service and **without a
+       cache** (`--caching-disabled`): with a cache, somebody who signed out or lost
+       their rights would keep them for a while.
+       `bun run wrangler hyperdrive create --help` lists what it asks for. Put its id
+       into `wrangler.jsonc`.
+    3. Put the address of the web app and the sender of the mails into
+       `wrangler.jsonc`.
+    4. `bun run wrangler secret put AUTH_SECRET` and
+       `bun run wrangler secret put SMTP_URL`. Workers cannot use port 25; take
+       an address that begins with `smtps://`.
+    5. `bun run wrangler deploy`, which refuses while a secret is missing.
+
+    After that, `bun run migrate` and `bun run wrangler deploy` for each new version.
+    The Worker has no address of its own: only the web app reaches it.
 
     ## Add a module
 
@@ -2388,12 +2556,14 @@
         "settings": "node scripts/local-settings.mjs",
         "dev": "bun run migrate && bun run --watch src/server.ts",
         "build": "bun build src/server.ts src/migrate.ts --target=bun --outdir=dist",
+        "workers": "wrangler deploy --dry-run --outdir dist/worker",
         "start": "bun run dist/server.js",
         "migrate": "bun run src/migrate.ts",
         "migration": "drizzle-kit generate",
         "openapi": "bun run src/write-openapi.ts",
         "typecheck": "tsc",
-        "test": "vitest run --dir src"
+        "test": "vitest run --dir src",
+        "wrangler": "wrangler"
       },
       "dependencies": {
         "@better-auth/drizzle-adapter": "1.7.31",
@@ -2412,7 +2582,8 @@
       "devDependencies": {
         "@types/bun": "1.4.4",
         "@types/nodemailer": "8.0.2",
-        "drizzle-kit": "0.31.11"
+        "drizzle-kit": "0.31.11",
+        "wrangler": "4.176.0"
       }
     }
 ==> services/api/scripts/local-settings.mjs (stack.service.ts.hono)
@@ -2487,10 +2658,12 @@
       addressHeader: string;
       mailer: Mailer;
       log: Log;
+      /** Gets the work that goes on after an answer. */
+      later: (task: Promise<void>) => void;
     }
 
     export function createIdentity(needs: IdentityNeeds): Identity {
-      const { connection, secret, webOrigin, addressHeader, mailer, log } = needs;
+      const { connection, secret, webOrigin, addressHeader, mailer, log, later } = needs;
       const auth = betterAuth({
         ...scoped(connection),
         appName: product.name,
@@ -2525,7 +2698,12 @@
           // An answer that waits for the mail would tell whether an account exists.
           backgroundTasks: {
             handler: (task) => {
-              task.catch((error: unknown) => log('error', 'mail not sent', aboutError(error)));
+              later(
+                task.then(
+                  () => undefined,
+                  (error: unknown) => log('error', 'mail not sent', aboutError(error)),
+                ),
+              );
             },
           },
         },
@@ -2703,6 +2881,10 @@
     = modules/stack/service/ts/hono/files/src/service.ts
 ==> services/api/src/testing.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/src/testing.ts
+==> services/api/src/worker.test.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/src/worker.test.ts
+==> services/api/src/worker.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/src/worker.ts
 ==> services/api/src/workspaces.test.ts (feature.tenancy.shared-schema)
     = modules/feature/tenancy/shared-schema/files/src/workspaces.test.ts
 ==> services/api/src/write-openapi.ts (stack.service.ts.hono)
@@ -2713,6 +2895,29 @@
     await writeFile(file, `${JSON.stringify(describeApi(), null, 2)}\n`);
 ==> services/api/tsconfig.json (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/tsconfig.json
+==> services/api/wrangler.jsonc (stack.service.ts.hono)
+    {
+      // How this service runs on Cloudflare Workers. See "Deploy" in README.md.
+      "$schema": "node_modules/wrangler/config-schema.json",
+      "name": "order-desk-api",
+      "main": "src/worker.ts",
+      "compatibility_date": "2026-12-01",
+      "compatibility_flags": ["nodejs_compat"],
+      // Only the web app reaches it, through a binding. That is why it can believe
+      // the web app about the address of a client.
+      "workers_dev": false,
+      "preview_urls": false,
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "the-id-of-your-hyperdrive" }],
+      "vars": {
+        "WEB_ORIGIN": "https://www.example.com",
+        "MAIL_FROM": "no-reply@example.com",
+        "CLIENT_IP_HEADER": "x-client-address"
+      },
+      // Set with `wrangler secret put`, and never written down here.
+      "secrets": { "required": ["AUTH_SECRET", "SMTP_URL"] },
+      "observability": { "enabled": true },
+      "send_metrics": false
+    }
 ==> tools/README.md (base)
     = modules/base/files/tools/README.md
 ==> tools/agent-files.mjs (base)
@@ -2721,6 +2926,8 @@
     = modules/ecosystem/ts/files/tools/lint/module-syntax.grit
 ==> tools/lint/silenced-checks.mjs (ecosystem.ts)
     = modules/ecosystem/ts/files/tools/lint/silenced-checks.mjs
+==> tools/lock-file.mjs (ecosystem.ts)
+    = modules/ecosystem/ts/files/tools/lock-file.mjs
 ==> tools/package-lock.json (base)
     {
       "name": "order-desk-tools",

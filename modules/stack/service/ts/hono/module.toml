@@ -27,3 +27,8 @@ fragment = "contrib/principles.md"
 file = "mise.toml"
 format = "toml"
 fragment = "contrib/mise.toml"
+
+[[contribute]]
+file = "compose.yaml"
+format = "compose-include"
+fragment = "contrib/compose.yaml"

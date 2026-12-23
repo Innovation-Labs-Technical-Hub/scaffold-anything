@@ -42,6 +42,7 @@ cargo xtask <step>          # one step: hygiene, fmt, clippy, test, deny, spec, 
 cargo xtask golden update   # accept a change of the generated output; review the diff
 cargo xtask locks update    # after a dependency change in modules/: needs Bun and the network
 cargo xtask sample <combination> <directory>   # a tested combination to work in
+cargo xtask browser <project>   # its browser tests in development; `images` for its built images
 cargo xtask agents sync     # regenerate .claude/skills/ and CLAUDE.md from the source
 cargo xtask agents check    # fail when generated agent files drift
 cargo run -p scaffold-cli -- new <directory> --default

@@ -2,6 +2,7 @@
 //! rule in a project `cargo xtask combinations` has created and installed.
 
 mod broken;
+mod deployment;
 mod service;
 mod tenancy;
 mod web;

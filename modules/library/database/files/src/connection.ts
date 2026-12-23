@@ -41,15 +41,21 @@ export function connect({ url, max = 10, onError = () => {} }: ConnectOptions): 
     statement_timeout: 15_000,
     idle_in_transaction_session_timeout: 15_000,
   });
+  let isClosing = false;
   // Without a listener, a restart of the database would end this process.
-  pool.on('error', onError);
+  pool.on('error', (error) => {
+    if (!isClosing) onError(error);
+  });
   const connection = drizzle(pool, { casing: CASING });
   return {
     connection,
     ping: async () => {
       await connection.execute(sql`select 1`);
     },
-    close: () => pool.end(),
+    close: () => {
+      isClosing = true;
+      return pool.end();
+    },
   };
 }
 

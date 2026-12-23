@@ -24,6 +24,7 @@ in a README what belongs in it.
   .scaffold/            answers and file hashes
   AGENTS.md  CLAUDE.md  README.md  LICENSE  THIRD_PARTY_NOTICES.md
   compose.yaml          includes infra/docker/compose/*.yaml
+  .github/workflows/    every check; with a web app also its browser tests against the images
   mise.toml             toolchain pins and the common dev, test, build commands
 ```
 
@@ -32,7 +33,15 @@ have their own directory so that a project without TypeScript has no
 `package.json` at its root.
 
 Each app and service has its own `README.md`, `AGENTS.md` (and `CLAUDE.md`
-importing it), `Dockerfile`, and its ecosystem's manifest.
+importing it), `Dockerfile`, and its ecosystem's manifest. A TypeScript one
+also has a `wrangler.jsonc` for Cloudflare Workers.
+
+`docker compose up` starts what development needs, such as the database. The
+profile `app` adds the images of the project itself.
+
+Tools of a generated project send no usage data: Turborepo, Storybook,
+OpenSpec, Wrangler and Better Auth are switched off in its files, where a team
+that wants to send it can change that.
 
 ## Libraries: always by ecosystem
 

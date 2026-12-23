@@ -30,10 +30,12 @@ export interface IdentityNeeds {
   addressHeader: string;
   mailer: Mailer;
   log: Log;
+  /** Gets the work that goes on after an answer. */
+  later: (task: Promise<void>) => void;
 }
 
 export function createIdentity(needs: IdentityNeeds): Identity {
-  const { connection, secret, webOrigin, addressHeader, mailer, log } = needs;
+  const { connection, secret, webOrigin, addressHeader, mailer, log, later } = needs;
   const auth = betterAuth({
     ...scoped(connection),
     appName: product.name,
@@ -68,7 +70,12 @@ export function createIdentity(needs: IdentityNeeds): Identity {
       // An answer that waits for the mail would tell whether an account exists.
       backgroundTasks: {
         handler: (task) => {
-          task.catch((error: unknown) => log('error', 'mail not sent', aboutError(error)));
+          later(
+            task.then(
+              () => undefined,
+              (error: unknown) => log('error', 'mail not sent', aboutError(error)),
+            ),
+          );
         },
       },
     },

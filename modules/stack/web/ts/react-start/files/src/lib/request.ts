@@ -1,7 +1,7 @@
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { appendResponseHeader, getRequestHeader } from '@tanstack/react-start/server';
 import { z } from 'zod';
-import { apiOrigin } from './api-origin.ts';
+import { askApi } from './api.ts';
 
 /** The API said no. `code` is stable; `explain` makes a sentence of it. */
 export class Refused extends Error {
@@ -23,7 +23,7 @@ const send = createIsomorphicFn()
     const headers = new Headers(init.headers);
     const cookie = getRequestHeader('cookie');
     if (cookie) headers.set('cookie', cookie);
-    const answer = await fetch(`${apiOrigin()}${path}`, { ...init, headers });
+    const answer = await askApi(path, { ...init, headers });
     // A session that was just extended comes with a new cookie.
     for (const renewed of answer.headers.getSetCookie()) appendResponseHeader('set-cookie', renewed);
     return answer;
