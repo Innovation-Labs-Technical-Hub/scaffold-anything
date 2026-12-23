@@ -42,3 +42,9 @@ question = "service.tenancy"
 value = "none"
 rank = 1
 modules = ["feature.tenancy.none", "library.tenancy.none"]
+
+[[option]]
+question = "service.tenancy"
+value = "shared-schema"
+rank = 2
+modules = ["feature.tenancy.shared-schema", "library.tenancy.shared-schema"]

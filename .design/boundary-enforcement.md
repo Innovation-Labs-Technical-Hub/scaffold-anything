@@ -28,5 +28,5 @@ combination, and the generated project runs it in its own CI and in
 Each of these checks has a negative test in this repository: a file that
 crosses the boundary on purpose and must fail, so a misconfigured rule that
 passes everything is caught. For TypeScript they are in
-`xtask/tests/generated.rs`, which breaks a generated project once per rule;
+`xtask/tests/generated/`, which breaks a generated project once per rule;
 `cargo xtask combinations` runs them.

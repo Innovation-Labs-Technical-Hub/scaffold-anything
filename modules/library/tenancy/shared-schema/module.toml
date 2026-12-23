@@ -1,0 +1,14 @@
+[module]
+id = "library.tenancy.shared-schema"
+kind = "library"
+summary = "module.tenancy-shared-schema"
+ecosystem = "ts"
+
+[placement]
+root = "{libs_core}/database"
+
+[requires]
+modules = ["library.database"]
+
+[conflicts]
+modules = ["library.tenancy.none"]

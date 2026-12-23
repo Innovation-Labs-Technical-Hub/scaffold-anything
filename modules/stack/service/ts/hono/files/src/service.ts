@@ -32,7 +32,7 @@ export async function createService({ config, mailer, log }: ServiceNeeds) {
   const secret = config.AUTH_SECRET;
   const app = createApp({
     identity: createIdentity({ connection, secret, webOrigin, addressHeader: ADDRESS, mailer, log }),
-    databaseFor: ({ scope }) => openDatabase(connection, scope),
+    databaseFor: (scope) => openDatabase(connection, scope),
     ping,
     webOrigin,
     clock: systemClock,

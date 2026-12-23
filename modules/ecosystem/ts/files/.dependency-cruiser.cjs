@@ -127,7 +127,9 @@ module.exports = {
       name: 'tests-stay-out',
       comment: 'Code that runs does not import a test or what is made for tests.',
       severity: 'error',
-      from: { pathNot: [TESTS, '/(tests|e2e)/', '[.]config[.]ts$', '[.]stories[.]tsx$'] },
+      from: {
+        pathNot: [TESTS, '/src/testing[.]ts$', '/(tests|e2e)/', '[.]config[.]ts$', '[.]stories[.]tsx$'],
+      },
       to: { path: [TESTS, '/src/testing[.]ts$', '/(tests|e2e)/'] },
     },
   ],

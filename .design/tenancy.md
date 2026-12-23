@@ -30,6 +30,31 @@ every language (see [default-typescript-template.md](default-typescript-template
 - row-level security policies are generated from the same declarations, so
   a mistake in the access layer is still refused by the database.
 
+## How TypeScript does it
+
+- **One file decides.** `libs/core/ts/database/src/scope.ts` declares tables,
+  conditions and transactions. Each answer to the question about tenants ships
+  its own version of this file, so no code asks at run time whether there are
+  tenants, and a project without them has no trace of it.
+- **The first wall** is that file: the tenant is added to keys, unique and
+  other indexes, foreign keys, conditions, joins and new rows. A module does
+  not see the column.
+- **The second wall** is a policy per table on `app.tenant_id`, which is set
+  for one transaction. Outside of one there is no tenant, and no row. The
+  policies are forced on the owner of the tables too. The service refuses to
+  start with a superuser, a role that goes around policies, or an owner of
+  tables: for them the second wall would not be there.
+- **Workspaces** are the organizations of Better Auth. The first session of a
+  user makes one with the id of the user, so that two sign-ins at once make
+  one. Deleting a workspace is switched off, because the rows of the modules
+  would stay behind.
+- **Proof.** The isolation suite of the service tries every table it finds in
+  `schema.ts`. The first wall is tried as a superuser, whom no policy stops,
+  the second with plain statements in the role of the service.
+  `xtask/tests/generated/tenancy.rs` removes each wall from a generated
+  project: the suite fails for that wall, and only for that one.
+- **Open:** pages for workspaces and members. The API has them.
+
 ## Relation to ports and BaaS
 
 Tenancy is independent of provider-agnostic integrations, but adapters that

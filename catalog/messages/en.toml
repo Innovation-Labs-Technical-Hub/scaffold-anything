@@ -27,6 +27,8 @@
 "service.framework.hono.reason" = "Small, built on web standards, and runs on Bun and on Cloudflare Workers."
 "service.tenancy.none.label" = "No tenants"
 "service.tenancy.none.reason" = "Every user has their own data. The simplest start."
+"service.tenancy.shared-schema.label" = "Tenants in one shared schema"
+"service.tenancy.shared-schema.reason" = "Users work in workspaces. The code and PostgreSQL each keep the rows of a workspace apart from others."
 
 [module]
 base = "The root of the project: rules, design, specs, agent files and checks."
@@ -39,5 +41,6 @@ kernel = "A library with what every part of the domain needs."
 service-ts-hono = "A service on Bun with Hono, built from modules."
 database = "The database library: one door for modules, migrations and test databases."
 tenancy-none = "Data access without tenants."
+tenancy-shared-schema = "Workspaces, and data access that keeps their rows apart."
 postgres = "PostgreSQL for development and tests."
 mailpit = "Catches the mail of the services during development."

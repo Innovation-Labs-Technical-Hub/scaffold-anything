@@ -9,10 +9,10 @@ import type { Mailer } from './mail.ts';
 import { mails } from './mail.ts';
 import * as tables from './tables.ts';
 
-/** Who asks, and which rows they may see at all. */
+/** Who asks, and which rows they may see at all: none, without a scope. */
 export interface Actor {
   userId: string;
-  scope: Scope;
+  scope: Scope | undefined;
 }
 
 export interface Identity {
@@ -83,8 +83,7 @@ export function createIdentity(needs: IdentityNeeds): Identity {
     async actorOf(headers) {
       const session = await auth.api.getSession({ headers });
       if (!session) return undefined;
-      const scope = await scopeOf(connection, session);
-      return scope && { userId: session.user.id, scope };
+      return { userId: session.user.id, scope: await scopeOf(connection, session) };
     },
   };
 }

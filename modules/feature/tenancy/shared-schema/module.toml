@@ -1,0 +1,24 @@
+[module]
+id = "feature.tenancy.shared-schema"
+kind = "feature"
+summary = "module.tenancy-shared-schema"
+ecosystem = "ts"
+
+[placement]
+root = "services/{service}"
+
+[requires]
+modules = ["library.tenancy.shared-schema", "stack.service.ts.hono"]
+
+[conflicts]
+modules = ["feature.tenancy.none"]
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"
+
+[[contribute]]
+file = ".principles/README.md"
+format = "markdown-sections"
+fragment = "contrib/principles.md"

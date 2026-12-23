@@ -80,7 +80,12 @@ fn without_a_platform() -> (Catalog, Library) {
         text[..text.find(platforms).expect("it is offered")].to_owned()
     });
     edit(&mut sources, "catalog/matrix.toml", |text| {
-        text.replace("platforms = []\n", "")
+        // What answers a question about a service has no place without one.
+        let combinations: Vec<&str> = text
+            .split_inclusive("\n\n")
+            .filter(|combination| !combination.contains("\nservice."))
+            .collect();
+        combinations.concat().replace("platforms = []\n", "")
     });
     parts(&sources)
 }

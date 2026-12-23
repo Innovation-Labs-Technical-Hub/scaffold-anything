@@ -5,6 +5,11 @@
 id = "defaults"
 
 [[combination]]
+id = "tenants"
+[combination.answers]
+service.api.tenancy = "shared-schema"
+
+[[combination]]
 id = "baseline"
 [combination.answers]
 platforms = []

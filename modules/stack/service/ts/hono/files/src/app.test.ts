@@ -1,76 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import { createTestDatabase } from '@repo/database/testing';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import type { Mail } from './identity/mail.ts';
-import { createService } from './service.ts';
+import type { Visit, Visitor } from './testing.ts';
+import { PASSWORD, startTestService, WEB } from './testing.ts';
 
-const WEB = 'http://localhost:3000';
-const PASSWORD = 'correct horse battery';
-
-const mailbox: Mail[] = [];
-const logged: string[] = [];
-let testing: Awaited<ReturnType<typeof createTestDatabase>>;
-let service: Awaited<ReturnType<typeof createService>>;
-
-const start = (url: string) =>
-  createService({
-    config: { DATABASE_URL: url, AUTH_SECRET: randomUUID(), WEB_ORIGIN: WEB, CLIENT_IP_HEADER: undefined },
-    mailer: { send: async (mail) => void mailbox.push(mail) },
-    log: (...line) => void logged.push(JSON.stringify(line)),
-  });
-
+let testing: Awaited<ReturnType<typeof startTestService>>;
 beforeAll(async () => {
-  const migrations = fileURLToPath(new URL('../migrations', import.meta.url));
-  testing = await createTestDatabase({ migrations });
-  service = await start(testing.urls.service);
+  testing = await startTestService();
 });
-afterAll(async () => {
-  await service.close();
-  await testing.drop();
-});
+afterAll(() => testing.stop());
 
-/** A browser: it keeps cookies and names the page it is on. */
-function browser(origin = WEB) {
-  const jar = new Map<string, string>();
-  const address = `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
-  return async (method: string, path: string, body?: unknown) => {
-    const headers = new Headers({ origin, cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') });
-    if (body !== undefined) headers.set('content-type', 'application/json');
-    const response = await service.fetch(
-      new Request(new URL(path, WEB), {
-        method,
-        headers,
-        body: body === undefined ? null : JSON.stringify(body),
-      }),
-      address,
-    );
-    for (const cookie of response.headers.getSetCookie()) {
-      const [, name = '', value = ''] = /^([^=]+)=([^;]*)/.exec(cookie) ?? [];
-      if (value) jar.set(name, value);
-      else jar.delete(name);
-    }
-    const text = await response.text();
-    const type = response.headers.get('content-type') ?? '';
-    return { status: response.status, type, body: text && type.includes('json') ? JSON.parse(text) : text };
-  };
-}
-
-async function mailTo(address: string) {
-  const mail = await expect.poll(() => mailbox.findLast(({ to }) => to === address)).toBeDefined();
-  void mail;
-  const { subject, text } = mailbox.findLast(({ to }) => to === address) as Mail;
-  return { subject, link: /https?:\S+/.exec(text)?.[0] ?? '' };
-}
-
-/** Somebody who has an account and is signed in. */
-async function signedIn() {
-  const email = `${randomUUID()}@example.com`;
-  const visit = browser();
-  await visit('POST', '/api/auth/sign-up/email', { name: 'Ann', email, password: PASSWORD });
-  await visit('GET', (await mailTo(email)).link);
-  return { email, visit };
-}
+const browser = (): Visit => testing.browser();
+const signedIn = (): Promise<Visitor> => testing.signedIn();
+const mailTo = (address: string, subject: string) => testing.mailTo(address, subject);
 
 test('the service says that it is up and ready', async () => {
   const visit = browser();
@@ -85,7 +26,7 @@ test('an account works after its address is confirmed', async () => {
   expect((await visit('POST', '/api/auth/sign-up/email', account)).status).toBe(200);
   expect((await visit('GET', '/api/projects')).status).toBe(401);
   expect((await visit('POST', '/api/auth/sign-in/email', account)).status).toBe(403);
-  await visit('GET', (await mailTo(email)).link);
+  await visit('GET', (await mailTo(email, 'Confirm your e-mail address')).link);
   expect((await visit('GET', '/api/projects')).body).toEqual({ items: [], more: false });
   await visit('POST', '/api/auth/sign-out', {});
   expect((await visit('GET', '/api/projects')).status).toBe(401);
@@ -98,15 +39,15 @@ test('nobody learns from the answer that an address has an account', async () =>
   const visit = browser();
   const again = await visit('POST', '/api/auth/sign-up/email', { name: 'Bob', email, password: PASSWORD });
   expect(again.status).toBe(200);
-  await expect.poll(async () => (await mailTo(email)).subject).toBe('You already have an account');
+  await mailTo(email, 'You already have an account');
 });
 
 test('a new password ends the sessions of the old one', async () => {
   const { email, visit } = await signedIn();
   const other = browser();
   await other('POST', '/api/auth/request-password-reset', { email, redirectTo: '/new-password' });
-  await expect.poll(async () => (await mailTo(email)).subject).toBe('Choose a new password');
-  const token = /reset-password\/([^?]+)/.exec((await mailTo(email)).link)?.[1];
+  const { link } = await mailTo(email, 'Choose a new password');
+  const token = /reset-password\/([^?]+)/.exec(link)?.[1];
   const newPassword = 'another long password';
   expect((await other('POST', '/api/auth/reset-password', { token, newPassword })).status).toBe(200);
   expect((await visit('GET', '/api/projects')).status).toBe(401);
@@ -135,9 +76,9 @@ test('another website cannot use the session', async () => {
     headers: elsewhere,
     body: JSON.stringify({ name: 'Mine now' }),
   });
-  expect((await service.fetch(forged)).status).toBe(403);
+  expect((await testing.service.fetch(forged)).status).toBe(403);
   const unnamed = new Request(`${WEB}/api/auth/sign-out`, { method: 'POST' });
-  expect((await service.fetch(unnamed)).status).toBe(403);
+  expect((await testing.service.fetch(unnamed)).status).toBe(403);
   expect((await visit('GET', '/api/projects')).body.items).toEqual([]);
 });
 
@@ -176,11 +117,13 @@ test('a request that is not valid is told which fields are wrong', async () => {
 test('the log has no address, password or name of anybody', async () => {
   const { email, visit } = await signedIn();
   await visit('POST', '/api/projects', { name: 'Surprise party' });
-  const log = logged.join('\n');
+  const log = testing.logged.join('\n');
   expect(log).toContain('/api/projects');
   for (const secret of [email, PASSWORD, 'Surprise party']) expect(log).not.toContain(secret);
 });
 
 test('the service does not run with the rights of the owner', async () => {
-  await expect(start(testing.urls.admin)).rejects.toThrow('Use the role that `bun run migrate` makes');
+  await expect(testing.start(testing.urls.admin)).rejects.toThrow(
+    'Use the role that `bun run migrate` makes',
+  );
 });

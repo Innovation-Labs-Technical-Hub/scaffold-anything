@@ -1,10 +1,11 @@
 import type { Database } from '@repo/database';
+import type { Scope } from '@repo/database/service';
 import type { Clock } from '@repo/kernel';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { routePath } from 'hono/route';
 import { secureHeaders } from 'hono/secure-headers';
-import type { Actor, Identity } from './identity/identity.ts';
+import type { Identity } from './identity/identity.ts';
 import type { Log } from './log.ts';
 import type { Api } from './modules.ts';
 import { createRoutes, openModules } from './modules.ts';
@@ -12,8 +13,8 @@ import { answerError, problem } from './problems.ts';
 
 export interface AppNeeds {
   identity: Identity;
-  /** Opens the database for the rows one actor may see. */
-  databaseFor: (actor: Actor) => Database;
+  /** Opens the database for the rows of one scope. */
+  databaseFor: (scope: Scope) => Database;
   /** Fails when the database does not answer. */
   ping: () => Promise<void>;
   webOrigin: string;
@@ -57,7 +58,8 @@ export function createApp({ identity, databaseFor, ping, webOrigin, clock, log }
   app.use('/api/*', async (c, next) => {
     const actor = await identity.actorOf(c.req.raw.headers);
     if (!actor) return problem(401, 'sign-in-needed');
-    c.set('modules', openModules({ userId: actor.userId, database: databaseFor(actor), clock }));
+    if (!actor.scope) return problem(403, 'no-access');
+    c.set('modules', openModules({ userId: actor.userId, database: databaseFor(actor.scope), clock }));
     return next();
   });
   app.route('/', createRoutes());
