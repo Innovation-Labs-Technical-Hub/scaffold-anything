@@ -47,7 +47,9 @@ and install it.
 Two tasks use a running project in a real browser and are not part of
 `cargo xtask check`: `cargo xtask browser <project>` for development and
 `cargo xtask images <project>` for the built images, started with
-`docker compose --profile app up --build --wait`. CI runs both.
+`docker compose --profile app up --build --wait`. The first one starts the app
+itself and checks that it ends again, so nothing may run on ports 3000 and
+3001. CI runs both.
 
 Some tests run only on Linux: those in a pseudo-terminal, and those that fill a
 small file system of their own.

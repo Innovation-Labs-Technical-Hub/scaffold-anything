@@ -1,17 +1,43 @@
 //! What a person does with a generated project, in a real browser. Its tests
 //! are the browser tests of the project, which start the API and the web app.
 
+use std::net::TcpStream;
 use std::path::PathBuf;
 use std::process::Command;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+/// A script of a directory of the project.
+fn script(directory: &str, arguments: &[&str]) -> Command {
+    let project = std::env::var_os("SCAFFOLD_PROJECT").expect("set by the task");
+    let mut command = Command::new("bun");
+    command
+        .arg("run")
+        .args(arguments)
+        .current_dir(PathBuf::from(project).join(directory));
+    command
+}
 
 /// Runs the browser tests with this title, at every size of the screen.
 fn assert_works(title: &str) {
-    let project = std::env::var_os("SCAFFOLD_PROJECT").expect("set by the task");
-    let ran = Command::new("bun")
-        .args(["run", "e2e", "--grep", title])
-        .current_dir(PathBuf::from(project).join("apps/web"))
-        .status();
+    let ran = script("apps/web", &["e2e", "--grep", title]).status();
     assert!(ran.expect("bun runs").success(), "{title}");
+}
+
+/// Waits until the web app and the API both answer, or both do not.
+fn assert_servers(running: bool, when: &str) {
+    let start = Instant::now();
+    for port in [3000, 3001] {
+        while TcpStream::connect(("localhost", port)).is_ok() != running {
+            let waited = start.elapsed();
+            assert!(waited < Duration::from_secs(60), "port {port}: {when}");
+            assert!(
+                running || waited < Duration::from_secs(5),
+                "port {port}: {when}"
+            );
+            sleep(Duration::from_millis(100));
+        }
+    }
 }
 
 /// Scenario: typescript-web: From sign-up to work
@@ -40,4 +66,43 @@ fn a_form_that_is_not_ready_sends_nothing() {
 #[ignore = "needs a project, its containers and a browser"]
 fn a_button_waits_until_it_works() {
     assert_works("buttons wait until they work");
+}
+
+/// Scenario: typescript-web: End of the browser tests
+#[cfg(unix)]
+#[test]
+#[ignore = "needs a project, its containers and a browser"]
+fn the_browser_tests_end_only_what_they_started() {
+    use std::os::unix::process::CommandExt;
+    use std::process::Child;
+
+    // In a process group of its own, which gets the signal as from a terminal.
+    let start = |mut command: Command| command.process_group(0).spawn().expect("bun runs");
+    let interrupt = |mut child: Child| {
+        let group = format!("-{}", child.id());
+        let sent = Command::new("kill").args(["-INT", "--", &group]).status();
+        assert!(sent.expect("kill runs").success());
+        child.wait().expect("it ends")
+    };
+    let title = "buttons wait until they work";
+    assert_servers(false, "stop what runs there, this test starts its own");
+
+    assert_works(title);
+    assert_servers(false, "still used after a success");
+
+    let failing = script("apps/web", &["e2e", "--grep", title, "--timeout", "1"]).status();
+    assert!(!failing.expect("bun runs").success(), "nothing takes 1 ms");
+    assert_servers(false, "still used after a failure");
+
+    let tests = start(script("apps/web", &["e2e"]));
+    assert_servers(true, "not started by the tests");
+    assert!(!interrupt(tests).success(), "the tests ended before Ctrl-C");
+    assert_servers(false, "still used after Ctrl-C");
+
+    let servers = start(script(".", &["dev"]));
+    assert_servers(true, "not started for development");
+    assert_works(title);
+    assert_servers(true, "ended by tests that did not start it");
+    interrupt(servers);
+    assert_servers(false, "still used after the end of development");
 }

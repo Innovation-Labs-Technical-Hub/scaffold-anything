@@ -1192,8 +1192,14 @@
     | `AUTH_SECRET` | Signs the sessions: 32 random characters or more. There is no default |
     | `WEB_ORIGIN` | The address of the web app. A request from another origin changes nothing |
     | `SMTP_URL`, `MAIL_FROM` | The mail server and the sender |
-    | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client. Sign-in attempts are counted by address |
+    | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client |
     | `HOST`, `PORT` | Where it listens. Without them, `127.0.0.1` and 3001 |
+
+    Sign-in attempts are counted by the address of the client, not by account.
+    Counted by account, anybody could lock somebody else out with wrong passwords.
+    An attack from many addresses is therefore not slowed down here. Behind a proxy
+    without `CLIENT_IP_HEADER`, all clients have the address of the proxy and are
+    counted as one.
 
     ## Deploy
 

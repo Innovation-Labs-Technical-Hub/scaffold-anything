@@ -22,5 +22,8 @@ export default defineConfig({
     url: `${address}/api/auth/get-session`,
     reuseExistingServer: true,
     timeout: 120_000,
+    // Asks, instead of killing at once: only then can Turborepo end the servers
+    // it started, which would keep running and keep their ports.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
   },
 });

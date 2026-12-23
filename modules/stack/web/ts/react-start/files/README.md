@@ -13,7 +13,7 @@ repository starts both. Here:
 | --- | --- |
 | `bun run dev` | Starts only the app at http://localhost:3000 |
 | `bun run test` | The tests of components and functions |
-| `bun run e2e` | Signs up, works and signs in with a real browser. Needs the containers of `docker compose up` and, once, `bun run e2e:install`, which downloads the browser |
+| `bun run e2e` | Signs up, works and signs in with a real browser. Starts the app and the API if they do not run, and ends what it started. Needs the containers of `docker compose up` and, once, `bun run e2e:install`, which downloads the browser |
 | `bun run stories` | Shows the components one by one at http://localhost:6006 |
 | `bun run build`, `bun run start` | Builds the app, and serves what was built |
 
