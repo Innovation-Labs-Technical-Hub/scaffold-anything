@@ -19,8 +19,8 @@ for what is taken, changed and left out.
   Vitest, Biome, dependency-cruiser, React web with TanStack Start, Tailwind,
   Astryx, TanStack Query, Form, Zustand, Playwright, Storybook, compose
   services (PostgreSQL, Mailpit), Workers deploy configuration.
-- The Inversify question is decided by the owner before the service module is
-  written.
+- Services are wired by hand, without Inversify
+  (`.design/decisions/0020-typescript-wiring-by-hand.md`).
 - Biome GritQL rules prove each syntax ban of the source with a failing
   fixture, or a small ESLint config keeps them.
 - Tiers 1 to 3 of the CI matrix run on pull requests.

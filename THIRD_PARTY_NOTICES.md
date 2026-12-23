@@ -14,7 +14,9 @@ stacks the tool generates.
 - Source: OpenSpec, https://github.com/Fission-AI/OpenSpec, npm package
   `@fission-ai/openspec` version 2.4.2, written by its `init` command.
 - Paths: `.agents/skills/openspec*/`, their generated copies in
-  `.claude/skills/openspec*/`, and `openspec/config.yaml`.
+  `.claude/skills/openspec*/`, `openspec/config.yaml`, and
+  `modules/base/skills/openspec*/`, which every generated project receives
+  together with this notice.
 - License: MIT.
 
 ```text
@@ -40,3 +42,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Apache License text
+
+- Source: The Apache Software Foundation,
+  https://www.apache.org/licenses/LICENSE-2.0.txt.
+- Path: `modules/license/apache/files/LICENSE`, given to projects whose user
+  chose this license. The text is unchanged.

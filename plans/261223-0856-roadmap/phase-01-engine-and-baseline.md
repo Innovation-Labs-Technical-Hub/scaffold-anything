@@ -1,6 +1,6 @@
 # Phase 01: Engine and generated baseline
 
-Depends on: none. Status: pending.
+Depends on: none. Status: built, in review.
 
 ## Context
 

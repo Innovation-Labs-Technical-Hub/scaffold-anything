@@ -8,8 +8,22 @@ web, desktop and mobile apps, containers, infrastructure code, and the
 principles, design records, specs and agent files that keep the project
 coherent.
 
-**Status:** foundation only. Nothing can be generated yet. `scaffold
---version` and `scaffold --help` work; the rest is design and specs.
+**Status:** early. The engine works, and it creates a baseline: a repository
+with principles, design records, specs, agent files, a license and its own
+checks, but no app or service yet. Those arrive one tested stack at a time;
+what is not tested is not offered. Nothing is released: build it from source.
+
+## Try it
+
+```sh
+cargo run -p scaffold-cli -- new ../demo             # asks
+cargo run -p scaffold-cli -- new ../demo --default   # does not ask
+cargo run -p scaffold-cli -- new ../demo --dry-run   # writes nothing
+cargo run -p scaffold-cli -- doctor ../demo          # checks a project
+```
+
+It writes only into a new or empty directory, or into a project it created
+itself, and never over a file you changed.
 
 ## Where to look
 
@@ -22,14 +36,14 @@ coherent.
   scenarios.
 - [`spikes/`](spikes): three experiments that back the design with running
   code.
+- [`modules/`](modules) and [`catalog/`](catalog): what a project is made of.
 - [`plans/`](plans): the roadmap.
 
 ## Build and check
 
 ```sh
-npm ci                 # once, for the OpenSpec CLI
-cargo xtask check      # every check
-cargo run -p scaffold-cli -- --help
+npm ci --ignore-scripts   # once, for the OpenSpec CLI
+cargo xtask check         # every check
 ```
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the tool versions.

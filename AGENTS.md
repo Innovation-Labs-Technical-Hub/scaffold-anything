@@ -10,8 +10,8 @@ under 32 KiB; `cargo xtask agents check` fails above that.
 `scaffold` is a Rust command line tool that asks what a user wants to build
 and writes a monorepo for it: back end, web, desktop and mobile apps, shared
 libraries, containers, infrastructure, principles, design records, OpenSpec
-and agent files. Nothing user-facing is generated yet; the repository holds
-the rules, the design, the specs, three spikes and the Cargo workspace.
+and agent files. Today it creates the baseline, without an app or service;
+every stack is added as modules and catalog entries, not as engine code.
 
 ## Map
 
@@ -21,8 +21,11 @@ the rules, the design, the specs, three spikes and the Cargo workspace.
 | `.design/` | Architecture, layout, stacks, decisions (`.design/decisions/`) |
 | `openspec/specs/` | Behavior users see, as requirements with scenarios |
 | `openspec/changes/` | Proposed changes to specs, one directory each |
-| `crates/cli/` | The `scaffold` binary (`--version`, `--help` only for now) |
-| `crates/agent-files/` | Checks and generates agent instruction and skill files |
+| `modules/` | What generated projects are made of, as real projects with a manifest |
+| `catalog/` | Questions, options, pinned versions, texts, tested combinations |
+| `fixtures/` | The same two for tests of the engine; never offered to a user |
+| `golden/` | The output of every tested combination; written by `cargo xtask golden update` |
+| `crates/` | The engine and the `scaffold` command; one job per crate, listed in `.design/engine/overview.md` |
 | `xtask/` | Repository tasks: `cargo xtask <task>` |
 | `spikes/` | Experiments with their results; not part of the product |
 | `plans/` | Roadmap and reports; stateful records, not product authority |
@@ -32,12 +35,14 @@ the rules, the design, the specs, three spikes and the Cargo workspace.
 ## Commands
 
 ```sh
-npm ci                      # once: installs the pinned OpenSpec CLI
+npm ci --ignore-scripts     # once: installs the pinned OpenSpec CLI
 cargo xtask check           # every check, in CI order; must pass before a commit
-cargo xtask <step>          # one step: hygiene, fmt, clippy, test, deny, spec
+cargo xtask <step>          # one step: hygiene, fmt, clippy, test, deny, spec, scenarios,
+                            # boundaries, catalog, matrix, golden, combinations
+cargo xtask golden update   # accept a change of the generated output; review the diff
 cargo xtask agents sync     # regenerate .claude/skills/ and CLAUDE.md from the source
 cargo xtask agents check    # fail when generated agent files drift
-cargo run -p scaffold-cli -- --help
+cargo run -p scaffold-cli -- new <directory> --default
 ```
 
 `cargo-deny` must be installed at the version given in `CONTRIBUTING.md`.
@@ -50,7 +55,8 @@ On a shared machine, run builds, tests and installs one at a time.
 2. Behavior changes start as an OpenSpec change: use the `openspec-propose`
    skill (or `openspec` CLI) to write the proposal, the spec delta and the
    tasks. Run `cargo xtask spec`.
-3. Write a failing test for each scenario, then the code.
+3. Write a failing test for each scenario, then the code. The comment before
+   the test names it: `/// Scenario: <capability>: <title>`.
 4. Run `cargo xtask check`. Fix the cause of a failure; never weaken a check,
    add an allow list or silence a lint without a reason on the same line.
 5. Archive the change once it is merged (`openspec-archive-change` skill).
@@ -70,7 +76,7 @@ concern, the trade-off and the options, and ask.
   CI matrix tests it.
 - **Versions pinned** in the catalog; never `latest` or a range.
 - **No network and no process spawning** in engine and CLI crates. Only
-  `xtask` runs other programs.
+  `xtask` runs other programs. `cargo xtask boundaries` checks it.
 - **Generated projects never depend on the tool.**
 - **Terminal texts** live in a messages module or catalog, English first;
   never inline in logic.
@@ -101,5 +107,6 @@ code, tests or file names.
 
 Skills are written once in `.agents/skills/<name>/SKILL.md` and copied for
 Claude Code with `cargo xtask agents sync`. The OpenSpec skills there are
-written by `openspec init`/`openspec update`; run the sync after updating
-them.
+written by `openspec update`; run the sync after it. Never run `openspec init`
+in a directory without `skillsScope: project` in its `openspec/config.yaml`:
+it installs skills into the home directory.

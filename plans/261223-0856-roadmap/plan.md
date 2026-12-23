@@ -22,7 +22,7 @@ rollback. Every option still obeys decision 3: offered only once tested.
 
 | Phase | Depends on | Status |
 | --- | --- | --- |
-| [01. Engine and generated baseline](phase-01-engine-and-baseline.md) | none | pending |
+| [01. Engine and generated baseline](phase-01-engine-and-baseline.md) | none | built, in review |
 | [02. Default TypeScript back end and web](phase-02-default-backend-and-web.md) | phase 01 | pending |
 | [03. Early release for testers](phase-03-early-release.md) | phase 02 | pending |
 | [04. Default mobile and desktop](phase-04-default-mobile-and-desktop.md) | phase 02 | pending |
@@ -35,7 +35,6 @@ rollback. Every option still obeys decision 3: offered only once tested.
 ## Decisions needed before phases start
 
 - Phase 2: which lock file a project gets when its exact set of options is not a stored combination.
-- Phase 4 (asked): always use the ecosystem level in `libs/` (decision record 0024).
 
 Open questions and the reasons are in the foundation report in
 [`../reports/`](../reports/).

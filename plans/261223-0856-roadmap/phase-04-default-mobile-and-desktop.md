@@ -6,9 +6,8 @@ Depends on: phase 02. Status: pending.
 
 Defaults: Expo with Expo Router and NativeWind for mobile, Maestro for
 device tests; Wails 3 with the default web stack for desktop. The desktop
-default adds Go, a second ecosystem: the layout question in
-`.design/decisions/0011-generated-layout.md` must be decided before this
-phase.
+default adds Go, a second ecosystem; its libraries go to `libs/core/go/`
+(`.design/decisions/0024-ecosystem-level-in-libs.md`).
 
 ## Requirements
 

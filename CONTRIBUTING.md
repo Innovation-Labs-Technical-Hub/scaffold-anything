@@ -9,8 +9,8 @@ coding agents alike. The full rules are in [`.principles/`](.principles/README.m
 | --- | --- | --- |
 | Rust | from `rust-toolchain.toml` | `rustup` installs it on first use |
 | cargo-deny | 0.22.3 | `cargo install --locked cargo-deny@0.22.3`, or the release archive from its GitHub releases page, verified against the published SHA-256 |
-| Node.js | 24 | needed only for the OpenSpec CLI |
-| OpenSpec CLI | from `package-lock.json` | `npm ci` at the root |
+| Node.js | 24 | for the OpenSpec CLI and the checks of generated projects |
+| OpenSpec CLI | from `package-lock.json` | `npm ci --ignore-scripts` at the root |
 
 The spikes under `spikes/` need their own toolchains (Go, Java, Python with
 `uv`, Node.js); each spike's README says which.
@@ -21,10 +21,24 @@ The spikes under `spikes/` need their own toolchains (Go, Java, Python with
 cargo xtask check
 ```
 
-runs, in order: repository hygiene, formatting, clippy (warnings are errors),
-tests, `cargo deny`, the agent-files check and strict OpenSpec validation. CI
-runs the same command. Each step can run alone, for example
-`cargo xtask clippy`.
+runs every step below, in this order, and CI runs the same command. Each step
+can run alone, for example `cargo xtask clippy`.
+
+| Step | Fails when |
+| --- | --- |
+| `hygiene` | a file is too long, has a local path or another trace of a machine |
+| `fmt`, `clippy`, `test`, `deny` | the Rust code or its dependencies have a problem; warnings are errors |
+| `agents check` | agent files differ from their source |
+| `spec` | a spec or an open change is not valid |
+| `scenarios` | a scenario has no test that names it |
+| `boundaries` | an engine crate uses a clock, files, a process or a crate it may not |
+| `catalog` | a module breaks a rule, a version is not pinned, an option is not tested |
+| `matrix` | a combination the questions allow does not compose |
+| `golden` | generated output changed; accept it with `cargo xtask golden update` |
+| `combinations` | a generated project fails its own checks; needs the npm registry |
+
+Some tests run only on Linux: those in a pseudo-terminal, and those that fill a
+small file system of their own.
 
 ## Changes
 
