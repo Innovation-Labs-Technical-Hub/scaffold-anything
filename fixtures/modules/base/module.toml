@@ -1,0 +1,32 @@
+[module]
+id = "base"
+kind = "base"
+summary = "module.base"
+
+[placement]
+executable = ["run.sh"]
+
+[[contribute]]
+file = "AGENTS.md"
+format = "markdown-sections"
+fragment = "contrib/AGENTS.md"
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"
+
+[[contribute]]
+file = ".gitignore"
+format = "lines"
+fragment = "contrib/gitignore"
+
+[[contribute]]
+file = "compose.yaml"
+format = "compose-include"
+fragment = "contrib/compose.yaml"
+
+[[contribute]]
+file = "mise.toml"
+format = "toml"
+fragment = "contrib/mise.toml"

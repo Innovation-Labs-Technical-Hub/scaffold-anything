@@ -1,0 +1,11 @@
+[module]
+id = "library.kernel"
+kind = "library"
+summary = "module.kernel"
+ecosystem = "ts"
+
+[placement]
+root = "{libs_core}/kernel"
+
+[requires]
+modules = ["ecosystem.ts"]

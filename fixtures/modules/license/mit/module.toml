@@ -1,0 +1,4 @@
+[module]
+id = "license.mit"
+kind = "license"
+summary = "module.mit"

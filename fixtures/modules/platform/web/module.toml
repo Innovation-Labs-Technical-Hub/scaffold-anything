@@ -1,0 +1,4 @@
+[module]
+id = "platform.web"
+kind = "platform"
+summary = "module.web"

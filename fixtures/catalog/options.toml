@@ -1,0 +1,131 @@
+[[option]]
+question = "project.license"
+value = "mit"
+rank = 1
+modules = ["license.mit"]
+
+[[option]]
+question = "project.license"
+value = "apache-2.0"
+rank = 2
+modules = ["license.apache"]
+
+[[option]]
+question = "baas.use"
+value = "no"
+rank = 1
+modules = []
+
+[[option]]
+question = "baas.use"
+value = "yes"
+rank = 2
+modules = []
+
+[[option]]
+question = "baas.provider"
+value = "one"
+rank = 1
+modules = ["provider.baas.one"]
+
+[[option]]
+question = "baas.provider"
+value = "two"
+rank = 2
+modules = ["provider.baas.two"]
+
+[[option]]
+question = "baas.sign-in"
+value = "own"
+rank = 1
+modules = []
+
+[[option]]
+question = "baas.sign-in"
+value = "external"
+rank = 2
+modules = ["feature.external-sign-in"]
+
+[[option]]
+question = "baas.payments"
+value = "none"
+rank = 1
+modules = []
+
+[[option]]
+question = "baas.payments"
+value = "cards"
+rank = 2
+modules = ["feature.payments"]
+
+[[option]]
+question = "baas.observability"
+value = "basic"
+rank = 1
+modules = ["feature.observability"]
+
+[[option]]
+question = "baas.observability"
+value = "none"
+rank = 2
+modules = []
+
+[[option]]
+question = "platforms"
+value = "backend"
+rank = 1
+modules = ["platform.backend"]
+
+[[option]]
+question = "platforms"
+value = "web"
+rank = 2
+modules = ["platform.web"]
+
+[[option]]
+question = "service.language"
+value = "ts"
+rank = 1
+modules = ["ecosystem.ts"]
+
+[[option]]
+question = "service.language"
+value = "go"
+rank = 2
+modules = ["stack.service.beta"]
+
+[[option]]
+question = "service.framework"
+value = "alpha"
+rank = 1
+modules = ["stack.service.alpha"]
+
+[[option]]
+question = "web.framework"
+value = "gamma"
+rank = 1
+modules = ["stack.web.gamma"]
+
+[[option]]
+question = "backend.jobs"
+value = "none"
+rank = 1
+modules = []
+
+[[option]]
+question = "backend.jobs"
+value = "queue"
+rank = 2
+modules = ["feature.queue"]
+
+[[option]]
+question = "infrastructure.services"
+value = "database"
+rank = 1
+modules = ["infra.database"]
+
+[[option]]
+question = "infrastructure.services"
+value = "cache"
+rank = 2
+modules = ["infra.cache"]

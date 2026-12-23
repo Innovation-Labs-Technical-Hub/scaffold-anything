@@ -1,0 +1,24 @@
+[module]
+id = "stack.web.gamma"
+kind = "stack"
+summary = "module.gamma"
+ecosystem = "ts"
+
+[placement]
+root = "apps/web"
+
+[requires]
+modules = ["library.kernel"]
+
+[interaction]
+consumes = ["openapi:api"]
+
+[[contribute]]
+file = "package.json"
+format = "json"
+fragment = "contrib/package.json"
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"

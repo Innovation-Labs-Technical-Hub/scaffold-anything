@@ -1,0 +1,4 @@
+[module]
+id = "feature.external-sign-in"
+kind = "feature"
+summary = "module.external"

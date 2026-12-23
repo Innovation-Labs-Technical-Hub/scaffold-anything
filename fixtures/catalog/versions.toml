@@ -1,0 +1,28 @@
+[licenses]
+allow = ["MIT", "Apache-2.0"]
+
+[[version]]
+id = "tool:node"
+version = "24.23.0"
+license = "MIT"
+
+[[version]]
+id = "npm:alpha-framework"
+version = "2.0.1"
+license = "MIT"
+
+[[version]]
+id = "npm:gamma-framework"
+version = "3.1.0"
+license = "Apache-2.0"
+
+[[version]]
+id = "image:database"
+version = "18.1@sha256:0000000000000000000000000000000000000000000000000000000000000001"
+license = "Database-License"
+exception = "Runs as a separate, unmodified service."
+
+[[version]]
+id = "image:cache"
+version = "9.0@sha256:0000000000000000000000000000000000000000000000000000000000000002"
+license = "MIT"

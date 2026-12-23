@@ -1,0 +1,4 @@
+[module]
+id = "license.apache"
+kind = "license"
+summary = "module.apache"

@@ -1,0 +1,33 @@
+[module]
+id = "stack.service.alpha"
+kind = "stack"
+summary = "module.alpha"
+ecosystem = "ts"
+
+[placement]
+root = "services/{service}"
+
+[requires]
+modules = ["library.kernel"]
+
+[interaction]
+provides = ["openapi:api"]
+
+[[contribute]]
+file = "package.json"
+format = "json"
+fragment = "contrib/package.json"
+
+[[contribute]]
+file = "compose.yaml"
+format = "compose-include"
+fragment = "contrib/compose.yaml"
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"
+
+[[checks]]
+name = "test"
+run = ["node", "--test"]

@@ -1,0 +1,32 @@
+[[combination]]
+id = "defaults"
+
+[[combination]]
+id = "two-languages"
+[combination.answers]
+services = ["api", "worker"]
+project.license = "apache-2.0"
+service.api.language = "ts"
+service.worker.language = "go"
+infrastructure.services = ["database", "cache"]
+
+[[combination]]
+id = "jobs"
+[combination.answers]
+service.api.language = "ts"
+backend.jobs = "queue"
+
+[[combination]]
+id = "baas-one"
+[combination.answers]
+baas.use = "yes"
+baas.provider = "one"
+baas.sign-in = "external"
+baas.payments = "cards"
+
+[[combination]]
+id = "baas-two"
+[combination.answers]
+baas.use = "yes"
+baas.provider = "two"
+baas.observability = "none"

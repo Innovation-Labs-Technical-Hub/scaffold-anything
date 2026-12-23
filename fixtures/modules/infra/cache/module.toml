@@ -1,0 +1,9 @@
+[module]
+id = "infra.cache"
+kind = "infrastructure"
+summary = "module.cache"
+
+[[contribute]]
+file = "compose.yaml"
+format = "compose-include"
+fragment = "contrib/compose.yaml"

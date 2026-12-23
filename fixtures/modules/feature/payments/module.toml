@@ -1,0 +1,4 @@
+[module]
+id = "feature.payments"
+kind = "feature"
+summary = "module.payments"

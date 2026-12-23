@@ -1,0 +1,79 @@
+[[question]]
+id = "project.license"
+stage = "project"
+kind = "one"
+
+[[question]]
+id = "baas.use"
+stage = "baas"
+kind = "one"
+
+[[question]]
+id = "baas.provider"
+stage = "baas"
+kind = "one"
+when = ["baas.use=yes"]
+
+[[question]]
+id = "baas.sign-in"
+stage = "baas"
+kind = "one"
+when = ["baas.use=yes"]
+
+[[question]]
+id = "baas.payments"
+stage = "baas"
+kind = "one"
+when = ["baas.use=yes"]
+
+[[question]]
+id = "baas.observability"
+stage = "baas"
+kind = "one"
+when = ["baas.use=yes"]
+
+[[question]]
+id = "platforms"
+stage = "platforms"
+kind = "several"
+when = ["baas.use=no"]
+default = ["backend", "web"]
+
+[[question]]
+id = "services"
+stage = "platforms"
+kind = "names"
+when = ["platforms=backend"]
+default = ["api"]
+
+[[question]]
+id = "service.language"
+stage = "stack"
+kind = "one"
+each = "services"
+
+[[question]]
+id = "service.framework"
+stage = "stack"
+kind = "one"
+each = "services"
+when = ["service.language=ts"]
+
+[[question]]
+id = "web.framework"
+stage = "stack"
+kind = "one"
+when = ["platforms=web"]
+
+[[question]]
+id = "backend.jobs"
+stage = "cross-cutting"
+kind = "one"
+when = ["platforms=backend"]
+
+[[question]]
+id = "infrastructure.services"
+stage = "infrastructure"
+kind = "several"
+when = ["platforms=backend"]
+default = ["database"]

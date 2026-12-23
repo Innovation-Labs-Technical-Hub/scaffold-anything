@@ -1,0 +1,4 @@
+[module]
+id = "platform.backend"
+kind = "platform"
+summary = "module.backend"

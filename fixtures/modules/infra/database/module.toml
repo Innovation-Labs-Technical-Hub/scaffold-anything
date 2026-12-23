@@ -1,0 +1,9 @@
+[module]
+id = "infra.database"
+kind = "infrastructure"
+summary = "module.database"
+
+[[contribute]]
+file = "compose.yaml"
+format = "compose-include"
+fragment = "contrib/compose.yaml"

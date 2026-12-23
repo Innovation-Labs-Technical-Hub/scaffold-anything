@@ -1,0 +1,11 @@
+[module]
+id = "feature.queue"
+kind = "feature"
+summary = "module.queue"
+ecosystem = "ts"
+
+[requires]
+modules = ["ecosystem.ts"]
+
+[conflicts]
+modules = ["stack.service.beta"]

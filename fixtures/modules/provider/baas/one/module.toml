@@ -1,0 +1,4 @@
+[module]
+id = "provider.baas.one"
+kind = "provider"
+summary = "module.one"

@@ -1,0 +1,5 @@
+{
+  "name": "scaffold-sample",
+  "private": true,
+  "workspaces": ["services/*", "apps/*", "libs/*/ts/*"]
+}

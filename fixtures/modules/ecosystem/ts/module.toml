@@ -1,0 +1,10 @@
+[module]
+id = "ecosystem.ts"
+kind = "ecosystem"
+summary = "module.ts"
+ecosystem = "ts"
+
+[[contribute]]
+file = "package.json"
+format = "json"
+fragment = "contrib/package.json"

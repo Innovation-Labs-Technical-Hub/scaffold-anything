@@ -1,0 +1,18 @@
+[module]
+id = "stack.service.beta"
+kind = "stack"
+summary = "module.beta"
+ecosystem = "go"
+
+[placement]
+root = "services/{service}"
+
+[[contribute]]
+file = "compose.yaml"
+format = "compose-include"
+fragment = "contrib/compose.yaml"
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"
