@@ -129,7 +129,7 @@ This is the most expensive change.
   is generated for the web app; other languages use the OpenAPI file.
 - Astryx is beta and pinned. About half of the 376 kB (compressed) the browser
   loads first is Astryx, because its entry points import more than a page
-  uses. Accepted for now; look at it again with its next version.
+  uses. Accepted for now; measure it again when Astryx leaves beta.
 - The boundary check knows apps: features meet in pages only, and no app
   reaches the database or the inside of a service.
 
@@ -161,6 +161,8 @@ the files are few, and the check proves both without an account.
 - **No Vite plugin of Cloudflare.** Version 2 no longer reads the Wrangler
   configuration. The build makes the Worker as a second server bundle, and
   `wrangler deploy --dry-run` in the check of the project proves it.
+- **Wrangler, not `cf`.** Wrangler names `cf` as its successor. It is taken when
+  its documentation makes it the way to go.
 
 A dry run and the local Workers runtime do not prove an account: limits,
 Hyperdrive's own behavior and mail over TLS show only on the first deploy.

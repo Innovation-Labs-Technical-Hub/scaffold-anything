@@ -1,7 +1,7 @@
 # Phase 02: Default TypeScript back end and web
 
-Depends on: phase 01. Status: built, in review. Open: the first run with real
-containers (`docker compose up`).
+Depends on: phase 01. Status: merged. Development with real containers is
+proven in CI; a sign-in from the built images there is the last open proof.
 
 ## Context
 

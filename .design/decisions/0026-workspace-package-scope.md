@@ -1,6 +1,6 @@
 # 0026. Packages of a TypeScript workspace are called `@repo/…`
 
-- Status: Proposed by the implementer, 2026-12-23; for the tech lead to accept
+- Status: Accepted (tech lead)
 - Date: 2026-12-23
 
 ## Context

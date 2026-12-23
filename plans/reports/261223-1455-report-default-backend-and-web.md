@@ -9,18 +9,21 @@ person who follows the generated README gets a running app in which a user can
 create an account, confirm it by mail, sign in and work. The project's own
 check passes, and it fails for each border that was broken on purpose.
 
-One criterion is open: `docker compose up` has not run, because Docker was not
-available. Everything around it was run in other ways, listed below.
-
-The final commit and the result of the full check on it are in the message
-that hands this over.
+It is merged. The [first CI run](https://github.com/Innovation-Labs-Technical-Hub/scaffold-anything/actions/runs/51285688043)
+followed the README with real Docker: setup, `docker compose up`,
+`mise run check` and the browser tests in development passed. The images were
+built, and their containers became healthy. The browser tests against them did
+not start: servers of the browser tests in development still ran and held port
+3001. That was a fault of the template, and is fixed. The images are proven once
+`cargo xtask images` passes in CI.
 
 ## Acceptance criteria
 
 | Criterion | How it was checked | Result |
 | --- | --- | --- |
-| README commands start the API and the web app, and the web page signs a user in | An independent reader followed the README alone, with PostgreSQL and Mailpit started from binaries in place of the containers. Browser tests: 10 of 10 in development, at desktop and phone width | Met, except for the containers |
-| ... with `docker compose up` | The files are valid for `docker compose config`. Every instruction of both Dockerfiles ran in the real pinned base image under bubblewrap; the results were started like the Compose profile does, and passed the browser tests, 10 of 10 | **Open** until it has run with Docker |
+| README commands start the API and the web app, and the web page signs a user in | An independent reader followed the README alone, with PostgreSQL and Mailpit started from binaries in place of the containers. Browser tests: 10 of 10 in development, at desktop and phone width | Met |
+| ... with `docker compose up` | The first CI run, in development | Met |
+| The built images, beyond the criterion | They build and become healthy in CI. Before that, every instruction of both Dockerfiles ran in the real pinned base image under bubblewrap; the results were started like the Compose profile does, and passed the browser tests, 10 of 10 | **Open** until the browser tests pass against them in CI |
 | `mise run check` passes in the generated project | `cargo xtask combinations` for every tested combination; the reader ran it with mise in two projects | Met |
 | A cross-module import and a raw database import fail the boundary check | `xtask/tests/generated/workspace.rs` | Met |
 | The isolation suite fails without the tenant filter, and row-level security still refuses | `xtask/tests/generated/tenancy.rs` removes each wall in turn; the suite fails for that wall only. The second wall is tried with a role that owns no table and is no superuser | Met |
@@ -63,7 +66,9 @@ Known and left as they are:
   what the code does. The principles of the project say so.
 - When Better Auth refuses a change of the workspace, it also clears the one the
   session was in. The user gets no data until they choose one or sign in again.
-- Sign-in attempts are counted by address of the client, not by account.
+- Sign-in attempts are counted by address of the client, not by account. The
+  tech lead confirmed it: counting by account would let anybody lock somebody
+  else out. The generated README says so.
 - Several reset links used in the same instant can all work. Their owner is the
   only one who has them.
 - A path alias in a `tsconfig.json` is refused, because the boundary check
@@ -73,7 +78,7 @@ Known and left as they are:
 
 - **Lock file of a set that is no stored combination** (decision 0025), as the
   tech lead decided.
-- **Packages are called `@repo/...`** (decision 0026, proposed): a name that
+- **Packages are called `@repo/...`** (decision 0026): a name that
   follows the project would change the format of its code.
 - **No ESLint.** Biome's rules, two GritQL plugins and one script keep every ban.
 - **No Vite plugin of Cloudflare.** Its version 2 does not read the Wrangler
@@ -88,17 +93,16 @@ Known and left as they are:
 
 ## Not proven
 
-- `docker compose up` and the profile `app` with Docker, and the workflows of
-  this repository and of generated projects on GitHub.
+- A sign-in from the built images with Docker, and the workflow of a generated
+  project on GitHub.
 - A deploy to Cloudflare: Hyperdrive itself, mail over TLS, limits of a plan.
 - Windows and macOS.
 
-## Questions
+## Questions, answered
 
-1. Is decision 0026 accepted?
-2. Wrangler now recommends its successor `cf`. It is not used here. Move to it
-   when it is the documented way, or now?
-3. The browser loads 376 kB (compressed) first, about half of it Astryx, which
-   is beta. Is that accepted for the first release?
-4. Should sign-in attempts also be counted by account? That slows an attack
-   from many addresses, and lets anybody lock somebody else out for a while.
+1. Decision 0026 is accepted.
+2. Wrangler stays. Its successor `cf` comes when its documentation makes it the
+   way to go.
+3. The 376 kB (compressed) the browser loads first are accepted for now. They
+   are measured again when Astryx leaves beta.
+4. Sign-in attempts stay counted by address.

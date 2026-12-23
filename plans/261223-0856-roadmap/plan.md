@@ -22,8 +22,8 @@ rollback. Every option still obeys decision 3: offered only once tested.
 
 | Phase | Depends on | Status |
 | --- | --- | --- |
-| [01. Engine and generated baseline](phase-01-engine-and-baseline.md) | none | built, in review |
-| [02. Default TypeScript back end and web](phase-02-default-backend-and-web.md) | phase 01 | built, in review |
+| [01. Engine and generated baseline](phase-01-engine-and-baseline.md) | none | merged |
+| [02. Default TypeScript back end and web](phase-02-default-backend-and-web.md) | phase 01 | merged |
 | [03. Early release for testers](phase-03-early-release.md) | phase 02 | pending |
 | [04. Default mobile and desktop](phase-04-default-mobile-and-desktop.md) | phase 02 | pending |
 | [05. Go, Rust, Java and Python back ends with ports and tenancy](phase-05-backend-languages.md) | phase 02 | pending |
