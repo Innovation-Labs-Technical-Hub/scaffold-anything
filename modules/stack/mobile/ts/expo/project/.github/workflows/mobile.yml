@@ -8,9 +8,12 @@ on:
     branches: [main]
     paths:
       - apps/mobile/**
+      # The app reaches the service through it.
+      - apps/web/**
       - services/**
       - libs/**
       - bun.lock
+      - mise.toml
       - .github/workflows/mobile.yml
 
 permissions:

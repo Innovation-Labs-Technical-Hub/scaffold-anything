@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -21,17 +22,18 @@ func TestTheScreensStartWithTheStartOfThisApp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	isOurs := false
+	// What src/client.tsx brings along: a place for cookies, and no start in a frame.
+	missing := []string{"desktop.cookies", "does not start in a frame"}
 	err = fs.WalkDir(files, ".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || !strings.HasSuffix(entry.Name(), ".js") {
 			return err
 		}
 		script, err := fs.ReadFile(files, path)
-		isOurs = isOurs || bytes.Contains(script, []byte("desktop.cookies"))
+		missing = slices.DeleteFunc(missing, func(part string) bool { return bytes.Contains(script, []byte(part)) })
 		return err
 	})
-	if err != nil || !isOurs {
-		t.Fatalf("no script is from src/client.tsx: see `client.entry` in vite.config.ts; %v", err)
+	if err != nil || len(missing) > 0 {
+		t.Fatalf("no script has %q: see src/client.tsx, and `client.entry` in vite.config.ts; %v", missing, err)
 	}
 }
 

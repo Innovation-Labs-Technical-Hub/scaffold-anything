@@ -8,7 +8,8 @@ to the same service and shows the same projects and tasks.
 
 The app reaches the service through the web app, so start both first: `docker
 compose up` for the database and the mail, and `mise run dev` at the root of the
-repository. Here:
+repository. Without mise, set `APP_ORIGINS` to `scaffold-sample://` in the
+terminal of `bun run dev`, or nobody can sign in here. Here:
 
 | Command | Does |
 | --- | --- |
@@ -16,13 +17,13 @@ repository. Here:
 | `bun run app` | Makes the program for this system, into `dist/` |
 | `bun run app:try` | Opens that program and waits until its screens reach the service. Stands in for the web app, so stop that one first |
 | `bun run build` | Makes only the screens. The Go code compiles once they are there |
-| `bun run test` | Lint and tests of the Go code, and the tests of `src/` |
+| `bun run test` | Lint and tests of the Go code, and the tests of `src/`. Needs the screens, so run `bun run build` once before |
 
 Work on a screen in the browser, with the web app: there it changes while you type.
 The window shows a change after the next `bun run start`.
 
 **What a system needs.** The lint and the tests need nothing but the tools in
-`mise.toml`. The program needs a compiler for C on macOS and Linux, and a web view:
+`mise.toml`, and look at the code for all three systems on each of them. The program needs a compiler for C on macOS and Linux, and a web view:
 
 | System | To make the program | To run it |
 | --- | --- | --- |
@@ -47,6 +48,7 @@ machine with macOS costs more in a private repository.
 | `src/` | How the screens start in the window, and where they keep what they remember |
 | `vite.config.ts` | Makes the screens from the code in `apps/web/` |
 | `make-app.ts`, `try-app.ts` | Make the program, and open it to see that it works |
+| `lint.ts` | Lints the Go code as each system gets it |
 
 ## How sign-in works
 
@@ -55,7 +57,14 @@ and asks for `/api/` at the shell. The shell passes that on to the web app, whic
 passes it on to the service.
 
 - **The shell keeps the session.** It takes the cookie out of an answer, keeps it in
-  the store of the system, and adds it to the next request. The pages never see it.
+  the store of the system, and adds it to the next request. A page never gets the
+  cookie. The service tells it who is signed in, with a part of the cookie that is
+  worth nothing alone.
+- **Only the pages of the app may use it.** They do not start in a frame. Nothing in
+  the app leads to another website, but Wails cannot keep the window from going to
+  one. So the shell takes a change only as JSON and without the name of a website:
+  what a page of another website sends always lacks one of the two. Send a change
+  through the client of the contract, which does this by itself.
 - **A Linux without a Secret Service**, such as one without a desktop environment, has
   no such store. The app then works and writes a warning, and the user signs in
   again after each start.

@@ -86,7 +86,8 @@ Remove the sample of the service first: its README says how.
    `src/routes/_signed-in/projects.*`.
 3. Lead to the new page: `/projects` is in `src/routes/index.tsx`, `sign-in.tsx`
    and `_signed-in.tsx`.
-4. Remove the sentences about projects and tasks in `src/lib/explain.ts`.
+4. Remove the sentences about projects and tasks in `src/lib/explain.ts`, and the
+   last statement of `src/lib/request.ts` with what only it uses.
 5. In `e2e/sign-in.e2e.ts`, remove the steps with projects and tasks, and put
    the heading of your page in place of `Your projects`. The test about buttons
    that wait keeps `Sign out` alone.

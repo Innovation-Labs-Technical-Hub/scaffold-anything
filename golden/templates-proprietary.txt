@@ -215,7 +215,8 @@
     ```
 
     Without mise, install the tools `mise.toml` names under `[tools]`, in the
-    same versions, and run:
+    same versions. Every name in capitals under `[env]` there is a variable: set it in
+    each terminal you work in. Then run:
 
     ```sh
     npm ci --prefix tools --ignore-scripts
@@ -227,9 +228,9 @@
     mise run check                  # every check
     ```
 
-    Without mise, `npm --prefix tools run check` checks the documents for agents
-    and the specs. It fails when the agent files are out of step with their source, or a spec is
-    not valid.
+    It checks the documents for agents and the specs first, and fails when the agent
+    files are out of step with their source, or a spec is not valid. Without mise,
+    `npm --prefix tools run check` does this part.
 
     ## Where things are
 

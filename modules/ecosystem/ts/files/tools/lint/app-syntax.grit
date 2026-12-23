@@ -1,14 +1,40 @@
-// Imports of an app whose target the boundary check cannot see.
+// What leads around the way of an app to its service, or around the checks that
+// keep it. The rules of Biome in biome.jsonc cover the rest.
 engine biome(1.0)
 language js(typescript, jsx)
 
 or {
-  `import.meta.glob($...)` as $found,
-  JsImportCallExpression() as $found where { $found <: not r"import\(\s*['\"][^'\"]*['\"]\s*\)" }
+  or {
+    `import.meta.glob($...)` as $found,
+    JsImportCallExpression() as $found where { $found <: not r"import\(\s*['\"][^'\"]*['\"]\s*\)" }
+  } where {
+    $why = "Name one file, as a plain text, so that the boundary check sees it."
+  },
+  `$_.sendBeacon` as $found where {
+    $why = "Send requests through the client of the contract."
+  },
+  JsStaticMemberExpression() as $found where {
+    $found <: r"window\??\.(?:caches|EventSource|fetch|indexedDB|localStorage|sessionStorage|WebSocket|XMLHttpRequest)",
+    $why = "Use the name itself, so that the checks see it."
+  },
+  or { `window[$_]` as $found, `$_ = window` as $found } where {
+    $why = "Use the name itself, so that the checks see it."
+  },
+  or {
+    `import * as $_ from "expo"` as $found,
+    `import * as $_ from "react-native"` as $found
+  } where {
+    $why = "Name what you import, so that the checks see it."
+  },
+  // React Native takes a picture in this way, and the boundary check sees it.
+  or {
+    `require($file)` as $found where {
+      $file <: not r"['\"]\.[^'\"]*\.(?:gif|jpe?g|mp3|mp4|otf|png|svg|ttf|webp)['\"]"
+    },
+    JsReferenceIdentifier() as $found where { $found <: r"require", $found <: not within `require($_)` }
+  } where {
+    $why = "Use an import statement, which the boundary check reads."
+  }
 } where {
-  register_diagnostic(
-    span = $found,
-    message = "Name one file, as a plain text, so that the boundary check sees it.",
-    severity = "error"
-  )
+  register_diagnostic(span = $found, message = $why, severity = "error")
 }

@@ -69,13 +69,14 @@ func TestAPageRunsOnlyWhatBelongsToTheApp(t *testing.T) {
 	}
 	sum := sha256.Sum256([]byte(inline))
 	for name, want := range map[string]string{
-		"default-src": "'self'",
-		"script-src":  "'self' 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'",
-		"connect-src": "",
-		"base-uri":    "'none'",
-		"form-action": "'none'",
-		"frame-src":   "'none'",
-		"object-src":  "'none'",
+		"default-src":     "'self'",
+		"script-src":      "'self' 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'",
+		"connect-src":     "",
+		"base-uri":        "'none'",
+		"form-action":     "'none'",
+		"frame-src":       "'none'",
+		"frame-ancestors": "'none'",
+		"object-src":      "'none'",
 	} {
 		if rules[name] != want {
 			t.Errorf("%s is %q; want %q", name, rules[name], want)

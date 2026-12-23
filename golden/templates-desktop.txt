@@ -136,6 +136,8 @@
           - apps/web/**
           - services/*/contract/**
           - bun.lock
+          - mise.toml
+          - .golangci.yml
           - .github/workflows/desktop.yml
 
     permissions:
@@ -373,7 +375,8 @@
     ```
 
     Without mise, install the tools `mise.toml` names under `[tools]`, in the
-    same versions, and run:
+    same versions. Every name in capitals under `[env]` there is a variable: set it in
+    each terminal you work in. Then run:
 
     ```sh
     npm ci --prefix tools --ignore-scripts
@@ -404,7 +407,7 @@
     ## Develop
 
     ```sh
-    mise run dev      # every app and service; they restart when a file changes
+    mise run dev      # the services and the web app; they restart when a file changes
     mise run test     # the tests
     bun run format    # formats the code and repairs what can be repaired
     ```
@@ -432,16 +435,16 @@
     mise run check                  # every check
     ```
 
-    Without mise, `npm --prefix tools run check` checks the documents for agents
-    and the specs. It fails when the agent files are out of step with their source, or a spec is
-    not valid.
+    It checks the documents for agents and the specs first, and fails when the agent
+    files are out of step with their source, or a spec is not valid. Without mise,
+    `npm --prefix tools run check` does this part.
 
-    For the TypeScript code it runs `bun run check`: first the lint and the
+    Then comes the code, which `bun run check` checks alone: first the lint and the
     boundaries, then the others side by side.
 
     | Script | Fails when |
     | --- | --- |
-    | `bun run lint` | Biome finds a format or a mistake, or a module uses syntax that leads around its borders |
+    | `bun run lint` | Biome finds a format or a mistake, or code that leads around the borders of a module or an app |
     | `bun run boundaries` | dependency-cruiser finds an import that crosses a border |
     | `bun run typecheck` | TypeScript finds an error |
     | `bun run test` | a test fails |
@@ -642,7 +645,8 @@
 
     The app reaches the service through the web app, so start both first: `docker
     compose up` for the database and the mail, and `mise run dev` at the root of the
-    repository. Here:
+    repository. Without mise, set `APP_ORIGINS` to `order-desk://` in the
+    terminal of `bun run dev`, or nobody can sign in here. Here:
 
     | Command | Does |
     | --- | --- |
@@ -650,13 +654,13 @@
     | `bun run app` | Makes the program for this system, into `dist/` |
     | `bun run app:try` | Opens that program and waits until its screens reach the service. Stands in for the web app, so stop that one first |
     | `bun run build` | Makes only the screens. The Go code compiles once they are there |
-    | `bun run test` | Lint and tests of the Go code, and the tests of `src/` |
+    | `bun run test` | Lint and tests of the Go code, and the tests of `src/`. Needs the screens, so run `bun run build` once before |
 
     Work on a screen in the browser, with the web app: there it changes while you type.
     The window shows a change after the next `bun run start`.
 
     **What a system needs.** The lint and the tests need nothing but the tools in
-    `mise.toml`. The program needs a compiler for C on macOS and Linux, and a web view:
+    `mise.toml`, and look at the code for all three systems on each of them. The program needs a compiler for C on macOS and Linux, and a web view:
 
     | System | To make the program | To run it |
     | --- | --- | --- |
@@ -681,6 +685,7 @@
     | `src/` | How the screens start in the window, and where they keep what they remember |
     | `vite.config.ts` | Makes the screens from the code in `apps/web/` |
     | `make-app.ts`, `try-app.ts` | Make the program, and open it to see that it works |
+    | `lint.ts` | Lints the Go code as each system gets it |
 
     ## How sign-in works
 
@@ -689,7 +694,14 @@
     passes it on to the service.
 
     - **The shell keeps the session.** It takes the cookie out of an answer, keeps it in
-      the store of the system, and adds it to the next request. The pages never see it.
+      the store of the system, and adds it to the next request. A page never gets the
+      cookie. The service tells it who is signed in, with a part of the cookie that is
+      worth nothing alone.
+    - **Only the pages of the app may use it.** They do not start in a frame. Nothing in
+      the app leads to another website, but Wails cannot keep the window from going to
+      one. So the shell takes a change only as JSON and without the name of a website:
+      what a page of another website sends always lacks one of the two. Send a change
+      through the client of the contract, which does this by itself.
     - **A Linux without a Secret Service**, such as one without a desktop environment, has
       no such store. The app then works and writes a warning, and the user signs in
       again after each start.
@@ -879,10 +891,14 @@
 
     const unreachable = `{"title":"The service does not answer","status":502,"code":"api-unreachable"}`
 
-    // NewAPI passes requests on to the web app, as the app called origin and with
-    // its session.
+    // An answer that is opened as a page can do nothing. What is not from the app has
+    // no place in its window.
+    const nothing = "default-src 'none'; frame-ancestors 'none'; sandbox"
+
+    // NewAPI passes the requests of the app on to the web app, as the app called
+    // origin and with its session.
     func NewAPI(web *url.URL, origin string, kept *session.Session) http.Handler {
-    	return &httputil.ReverseProxy{
+    	return onlyFromTheApp(&httputil.ReverseProxy{
     		Transport: &http.Transport{
     			Proxy:                 http.ProxyFromEnvironment,
     			ForceAttemptHTTP2:     true,
@@ -903,18 +919,24 @@
     			kept.AddTo(request.Out.Header)
     		},
     		ModifyResponse: func(answer *http.Response) error {
-    			kept.TakeFrom(answer.Header)
+    			kept.TakeFrom(answer.Header, onlyReads(answer.Request))
+    			answer.Header.Set("Content-Security-Policy", nothing)
+    			answer.Header.Set("X-Content-Type-Options", "nosniff")
     			return nil
     		},
     		ErrorHandler: func(answer http.ResponseWriter, request *http.Request, err error) {
     			if request.Context().Err() == nil {
     				slog.Error("the web app does not answer", "error", err)
     			}
-    			answer.Header().Set("Content-Type", "application/problem+json")
-    			answer.WriteHeader(http.StatusBadGateway)
-    			_, _ = io.WriteString(answer, unreachable)
+    			refuse(answer, http.StatusBadGateway, unreachable)
     		},
-    	}
+    	})
+    }
+
+    func refuse(answer http.ResponseWriter, status int, problem string) {
+    	answer.Header().Set("Content-Type", "application/problem+json")
+    	answer.WriteHeader(status)
+    	_, _ = io.WriteString(answer, problem)
     }
 ==> apps/desktop/internal/pages/api_test.go (stack.desktop.go.wails)
     package pages_test
@@ -1105,13 +1127,14 @@
     	}
     	sum := sha256.Sum256([]byte(inline))
     	for name, want := range map[string]string{
-    		"default-src": "'self'",
-    		"script-src":  "'self' 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'",
-    		"connect-src": "",
-    		"base-uri":    "'none'",
-    		"form-action": "'none'",
-    		"frame-src":   "'none'",
-    		"object-src":  "'none'",
+    		"default-src":     "'self'",
+    		"script-src":      "'self' 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'",
+    		"connect-src":     "",
+    		"base-uri":        "'none'",
+    		"form-action":     "'none'",
+    		"frame-src":       "'none'",
+    		"frame-ancestors": "'none'",
+    		"object-src":      "'none'",
     	} {
     		if rules[name] != want {
     			t.Errorf("%s is %q; want %q", name, rules[name], want)
@@ -1126,6 +1149,10 @@
     }
 ==> apps/desktop/internal/pages/policy.go (stack.desktop.go.wails)
     = modules/stack/desktop/go/wails/files/internal/pages/policy.go
+==> apps/desktop/internal/pages/sender.go (stack.desktop.go.wails)
+    = modules/stack/desktop/go/wails/files/internal/pages/sender.go
+==> apps/desktop/internal/pages/sender_test.go (stack.desktop.go.wails)
+    = modules/stack/desktop/go/wails/files/internal/pages/sender_test.go
 ==> apps/desktop/internal/session/session.go (stack.desktop.go.wails)
     = modules/stack/desktop/go/wails/files/internal/session/session.go
 ==> apps/desktop/internal/session/session_test.go (stack.desktop.go.wails)
@@ -1188,7 +1215,7 @@
 
     func (s *started) answered(cookies ...string) http.Header {
     	answer := http.Header{"Set-Cookie": cookies}
-    	s.TakeFrom(answer)
+    	s.TakeFrom(answer, false)
     	return answer
     }
 
@@ -1241,6 +1268,36 @@
     	}
     }
 
+    func TestAnAnswerThatWasOnlyReadBeginsNoSession(t *testing.T) {
+    	kept := &store{}
+    	app := start(kept)
+    	read := func(cookie string) {
+    		answer := http.Header{"Set-Cookie": {cookie}}
+    		app.TakeFrom(answer, true)
+    		if len(answer) > 0 {
+    			t.Errorf("the answer still has %v", answer)
+    		}
+    	}
+    	read("session=of-a-website; Max-Age=3600")
+    	if app.sent() != "" || kept.secret != "" {
+    		t.Errorf("began with %q", app.sent())
+    	}
+    	app.answered("session=secret; Max-Age=3600")
+    	read("session=of-a-website; Max-Age=3600")
+    	if got := app.sent(); got != "session=secret" {
+    		t.Errorf("sent %q", got)
+    	}
+    	read("session=secret; Max-Age=7200")
+    	app.now = app.now.Add(90 * time.Minute)
+    	if got := app.sent(); got != "session=secret" {
+    		t.Errorf("sent %q, though the session was made longer", got)
+    	}
+    	read("session=; Max-Age=0")
+    	if app.sent() != "" || kept.secret != "" {
+    		t.Errorf("sent %q after the end", app.sent())
+    	}
+    }
+
     func TestWithoutAStoreASessionLastsUntilTheAppIsClosed(t *testing.T) {
     	broken := &store{err: errors.New("no such service")}
     	app := start(broken)
@@ -1263,6 +1320,8 @@
     		t.Errorf("sent %q, warned %q", app.sent(), app.warnings)
     	}
     }
+==> apps/desktop/lint.ts (stack.desktop.go.wails)
+    = modules/stack/desktop/go/wails/files/lint.ts
 ==> apps/desktop/main.go (stack.desktop.go.wails)
     // The desktop app: a window with the screens of the web app. This file is the
     // only one that knows Wails.
@@ -1411,6 +1470,10 @@
     = modules/stack/desktop/go/wails/files/src/cookies.test.ts
 ==> apps/desktop/src/cookies.ts (stack.desktop.go.wails)
     = modules/stack/desktop/go/wails/files/src/cookies.ts
+==> apps/desktop/src/own-window.test.ts (stack.desktop.go.wails)
+    = modules/stack/desktop/go/wails/files/src/own-window.test.ts
+==> apps/desktop/src/own-window.ts (stack.desktop.go.wails)
+    = modules/stack/desktop/go/wails/files/src/own-window.ts
 ==> apps/desktop/try-app.ts (stack.desktop.go.wails)
     = modules/stack/desktop/go/wails/files/try-app.ts
 ==> apps/desktop/tsconfig.json (stack.desktop.go.wails)
@@ -1522,7 +1585,8 @@
        `src/routes/_signed-in/projects.*`.
     3. Lead to the new page: `/projects` is in `src/routes/index.tsx`, `sign-in.tsx`
        and `_signed-in.tsx`.
-    4. Remove the sentences about projects and tasks in `src/lib/explain.ts`.
+    4. Remove the sentences about projects and tasks in `src/lib/explain.ts`, and the
+       last statement of `src/lib/request.ts` with what only it uses.
     5. In `e2e/sign-in.e2e.ts`, remove the steps with projects and tasks, and put
        the heading of your page in place of `Your projects`. The test about buttons
        that wait keeps `Sign out` alone.
@@ -2119,6 +2183,8 @@
         queryCache: new QueryCache({ onError }),
         mutationCache: new MutationCache({ onError }),
         defaultOptions: {
+          // What was sent, such as a password, is forgotten with the form it came from.
+          mutations: { gcTime: 0 },
           queries: {
             staleTime: 10_000,
             // A refusal stays one, however often it is asked.
@@ -2202,6 +2268,7 @@
     }
 ==> apps/web/src/routes/_signed-in.tsx (stack.web.ts.react-start)
     import { AppShell } from '@astryxdesign/core/AppShell';
+    import { Banner } from '@astryxdesign/core/Banner';
     import { Button } from '@astryxdesign/core/Button';
     import { TopNav, TopNavHeading } from '@astryxdesign/core/TopNav';
     import { product } from '@repo/api-contract';
@@ -2210,6 +2277,7 @@
     import { Usable } from '../components/usable.tsx';
     import { sessionQuery, signOut } from '../features/account/index.ts';
     import { AppearanceSwitch } from '../features/appearance/index.ts';
+    import { explain } from '../lib/explain.ts';
 
     // Every page below this one needs a session. This is for the comfort of the
     // user: what they may see is decided by the API, with every request.
@@ -2253,6 +2321,11 @@
           }
         >
           <div className="mx-auto w-full max-w-2xl">
+            {leave.error && (
+              <div className="mb-4">
+                <Banner status="error" title="You are still signed in" description={explain(leave.error)} />
+              </div>
+            )}
             <Outlet />
           </div>
         </AppShell>
@@ -3196,7 +3269,8 @@
     for apps does. This opens nothing to websites: a browser puts the website into
     the header `origin`, which no page can change, and then only that one counts. For
     development, `[env]` in `mise.toml` is the place for `APP_ORIGINS`: `mise run dev`
-    and the containers both read it there.
+    and the containers both read it there. Without mise, set it in the terminal before
+    `bun run dev`, or no app outside the browser can sign in.
 
     Links in mails lead to the web app, also for a request from an app. Such a link
     can carry a session, and another app on a phone could claim the same scheme.
@@ -3262,7 +3336,9 @@
        they are about accounts and safety.
     2. Remove the lines that name the two in `package.json`, `src/schema.ts`,
        `contract/src/index.ts` and `contract/src/client.ts`. Until you have a module,
-       `createClient` is `(_request: Request) => ({})`.
+       `createClient` is `(_request: Request) => ({})`, and the test in
+       `src/contract.test.ts` about a call for every route has nothing to compare:
+       remove it, and write it again from the history with your first route.
     3. In `src/modules.ts`, remove their imports, fields and routes. Until you have a
        module, `openModules` gives back `{ userId }`. `bun run lint` at the root names
        what nobody uses any more.
@@ -3273,8 +3349,8 @@
        `docker compose down --volumes` and start it again. Later, `bun run migration`
        alone writes a migration that drops the two tables.
     6. Run `bun run openapi`.
-    7. With a web app, remove its sample pages too, as its README says. They use the
-       shapes you deleted. Then run `bun run check` at the root.
+    7. Remove the sample from each app too, as its README says. They use the shapes
+       you deleted. Then run `bun run check` at the root.
 ==> services/api/contract/package.json (stack.service.ts.hono)
     {
       "name": "@repo/api-contract",

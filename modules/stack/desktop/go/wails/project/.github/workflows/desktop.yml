@@ -11,6 +11,8 @@ on:
       - apps/web/**
       - services/*/contract/**
       - bun.lock
+      - mise.toml
+      - .golangci.yml
       - .github/workflows/desktop.yml
 
 permissions:

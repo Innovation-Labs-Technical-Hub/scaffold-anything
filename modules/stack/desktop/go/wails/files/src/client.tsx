@@ -5,7 +5,9 @@ import { StartClient } from '@tanstack/react-start/client';
 import { StrictMode, startTransition } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { keepCookiesIn } from './cookies.ts';
+import { stayOutOfFrames } from './own-window.ts';
 
+stayOutOfFrames(window);
 keepCookiesIn(localStorage, document);
 
 startTransition(() => {

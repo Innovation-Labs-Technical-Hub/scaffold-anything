@@ -215,8 +215,8 @@
     **Why.** The client is the one that is compared with the routes of the service.
     And there is one place that decides what goes along with a request.
 
-    **Checked by.** `bun run lint` (`noRestrictedGlobals`) and `bun run boundaries`
-    (`apps-use-contracts`).
+    **Checked by.** `bun run lint` (`noRestrictedGlobals`, `noRestrictedImports`) and
+    `bun run boundaries` (`apps-use-contracts`).
 
     ## The session is in the secure store, and nowhere else
 
@@ -224,12 +224,14 @@
     and encrypted with the Keystore of Android. It is never in a file, in
     `AsyncStorage`, in a log, in an address or in the state of a screen. It is sent
     to the address of the web app only, and in an app for others only over https.
+    A password is forgotten as soon as it was sent.
 
     **Why.** Whoever has the session is the user. Files of an app end up in backups,
     and any app can claim an address like `order-desk://`.
 
     **Checked by.** `bun run boundaries` (`session-behind-a-port`), and
-    `src/composition.test.ts` and `src/platform/api-origin.test.ts` of the app.
+    `src/composition.test.ts`, `src/platform/api-origin.test.ts` and
+    `src/lib/query-client.test.ts` of the app.
 
     ## The service decides
 
@@ -370,7 +372,8 @@
     ```
 
     Without mise, install the tools `mise.toml` names under `[tools]`, in the
-    same versions, and run:
+    same versions. Every name in capitals under `[env]` there is a variable: set it in
+    each terminal you work in. Then run:
 
     ```sh
     npm ci --prefix tools --ignore-scripts
@@ -401,7 +404,7 @@
     ## Develop
 
     ```sh
-    mise run dev      # every app and service; they restart when a file changes
+    mise run dev      # the services and the web app; they restart when a file changes
     mise run test     # the tests
     bun run format    # formats the code and repairs what can be repaired
     ```
@@ -429,16 +432,16 @@
     mise run check                  # every check
     ```
 
-    Without mise, `npm --prefix tools run check` checks the documents for agents
-    and the specs. It fails when the agent files are out of step with their source, or a spec is
-    not valid.
+    It checks the documents for agents and the specs first, and fails when the agent
+    files are out of step with their source, or a spec is not valid. Without mise,
+    `npm --prefix tools run check` does this part.
 
-    For the TypeScript code it runs `bun run check`: first the lint and the
+    Then comes the code, which `bun run check` checks alone: first the lint and the
     boundaries, then the others side by side.
 
     | Script | Fails when |
     | --- | --- |
-    | `bun run lint` | Biome finds a format or a mistake, or a module uses syntax that leads around its borders |
+    | `bun run lint` | Biome finds a format or a mistake, or code that leads around the borders of a module or an app |
     | `bun run boundaries` | dependency-cruiser finds an import that crosses a border |
     | `bun run typecheck` | TypeScript finds an error |
     | `bun run test` | a test fails |
@@ -714,8 +717,9 @@
 
     The app reaches the service through the web app, so start both first: `docker
     compose up` for the database and the mail, and `mise run dev` at the root of the
-    repository. The app starts without the web app, and then says that the service
-    does not answer. Here:
+    repository. Without mise, set `APP_ORIGINS` to `order-desk://` in the
+    terminal of `bun run dev`, or nobody can sign in here. The app starts without the
+    web app, and then says that the service does not answer. Here:
 
     | Command | Does |
     | --- | --- |
@@ -727,14 +731,34 @@
     | `bun run e2e` | Uses the app in an emulator or a simulator as a person does, with [Maestro](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli) 2.14.0 |
     | `bun run doctor` | Asks Expo whether the packages fit together. Needs the network |
 
-    **On a phone.** A phone does not know this computer as `localhost`. With a cable
-    and Android, `adb reverse tcp:3000 tcp:3000` changes that: set
-    `EXPO_PUBLIC_API_ORIGIN` to `http://localhost:3000` and run `bun run start`.
-    Otherwise start the web app so that the network reaches it, with
-    `bun run --cwd apps/web dev --host`, set `EXPO_PUBLIC_API_ORIGIN` to the address
-    of this computer, such as `http://192.168.0.7:3000`, and run `bun run start:lan`.
+    **On a phone.** A phone does not know this computer as `localhost`, so the app
+    needs another address. Put it into a file `.env.local` next to `app.json`, which
+    Git ignores and Expo reads when it starts:
 
-    Everybody in that network can then reach the web app and the service behind it.
+    ```dotenv
+    EXPO_PUBLIC_API_ORIGIN=http://localhost:3000
+    ```
+
+    With a cable and Android, this address is right after
+    `adb reverse tcp:3000 tcp:3000`. Run `bun run start`.
+
+    Without a cable, put the address of this computer there, such as
+    `http://192.168.0.7:3000`, and let the network reach the web app. `mise run dev`
+    does not do that, so end it, and start both by themselves at the root of the
+    repository, each in its own terminal:
+
+    ```sh
+    bun run --cwd services/api dev
+    ```
+
+    ```sh
+    bun run --cwd apps/web dev --host
+    ```
+
+    Then run `bun run start:lan` here. Everybody in that network can now reach the web
+    app and the service behind it. A link in a mail still names `localhost`: open it on
+    this computer.
+
     Expo Go takes one version of the SDK: the emulator and the simulator get the
     right one by themselves, and for a phone it is at <https://expo.dev/go>.
 
@@ -750,6 +774,7 @@
     | `src/composition.ts` | Puts the adapters together. The only file that knows all of them |
     | `src/platform/` | The secure store, the address of the service, and how a request is sent |
     | `src/components/`, `src/lib/` | What several features share |
+    | `assets/` | Pictures and fonts, once you have some: `require('../../assets/logo.png')` |
     | `.maestro/` | What a person does with the app, for a device |
 
     The features of projects and tasks have no adapter. Their port is the client
@@ -774,8 +799,8 @@
 
     The service keeps the accounts. After the sign-in the app keeps the session
     cookie in the secure store of the phone, and sends it with each request to the
-    web app, which passes `/api/` on. The cookie is not in a backup, and can be read
-    only while the phone is unlocked.
+    web app, which passes `/api/` on. The cookie is not in a backup. On iOS it can be
+    read only while the phone is unlocked; Android has no such setting.
 
     - **The app names itself** as `order-desk://` in the header `expo-origin`.
       The service takes a change from it because `APP_ORIGINS` in `mise.toml` has
@@ -801,7 +826,8 @@
     2. Set `APP_ORIGINS=order-desk://` for the service where it runs.
     3. Set `EXPO_PUBLIC_API_ORIGIN` to the address of the web app when you build.
        It has to be `https://`, or the app does not start. It becomes a part of the
-       app, so it is no place for a secret.
+       app, so it is no place for a secret. An address you set for a phone, as above,
+       has to go first.
     4. Build with `bun run android --variant release` or
        `bun run ios --configuration Release`. Both make the native project
        from `app.json` first. For a store the app is signed with your own key:
@@ -835,7 +861,9 @@
     4. In `src/lib/explain.ts`, remove the sentences about projects and tasks.
     5. In `src/composition.test.ts` and `src/screens.test.tsx`, remove the tests
        about them, and put `Welcome` where a test waits for `Garden`.
-    6. Run `bun run check` at the root. It names what nobody uses any more.
+    6. In `.maestro/sign-in.yaml`, remove the steps from the name of the project to the
+       picture, and put `Welcome` in place of `Your projects` and `Garden`.
+    7. Run `bun run check` at the root. It names what nobody uses any more.
 ==> apps/mobile/app.json (stack.mobile.ts.expo)
     {
       "expo": {
@@ -889,7 +917,7 @@
         "ios": "expo run:ios",
         "build": "expo export --platform android --platform ios --output-dir dist",
         "typecheck": "tsc",
-        "test": "jest",
+        "test": "EXPO_PUBLIC_API_ORIGIN= jest",
         "e2e": "maestro test --test-output-dir dist/e2e .maestro",
         "doctor": "expo-doctor"
       },
@@ -1533,6 +1561,8 @@
     = modules/stack/mobile/ts/expo/files/src/lib/field-messages.ts
 ==> apps/mobile/src/lib/given.ts (stack.mobile.ts.expo)
     = modules/stack/mobile/ts/expo/files/src/lib/given.ts
+==> apps/mobile/src/lib/query-client.test.ts (stack.mobile.ts.expo)
+    = modules/stack/mobile/ts/expo/files/src/lib/query-client.test.ts
 ==> apps/mobile/src/lib/query-client.ts (stack.mobile.ts.expo)
     import { Refused } from '@repo/api-contract';
     import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
@@ -1546,6 +1576,8 @@
         queryCache: new QueryCache({ onError }),
         mutationCache: new MutationCache({ onError }),
         defaultOptions: {
+          // What was sent, such as a password, is forgotten with the form it came from.
+          mutations: { gcTime: 0 },
           queries: {
             staleTime: 10_000,
             // A refusal stays one, however often it is asked.
@@ -1848,7 +1880,8 @@
        `src/routes/_signed-in/projects.*`.
     3. Lead to the new page: `/projects` is in `src/routes/index.tsx`, `sign-in.tsx`
        and `_signed-in.tsx`.
-    4. Remove the sentences about projects and tasks in `src/lib/explain.ts`.
+    4. Remove the sentences about projects and tasks in `src/lib/explain.ts`, and the
+       last statement of `src/lib/request.ts` with what only it uses.
     5. In `e2e/sign-in.e2e.ts`, remove the steps with projects and tasks, and put
        the heading of your page in place of `Your projects`. The test about buttons
        that wait keeps `Sign out` alone.
@@ -2445,6 +2478,8 @@
         queryCache: new QueryCache({ onError }),
         mutationCache: new MutationCache({ onError }),
         defaultOptions: {
+          // What was sent, such as a password, is forgotten with the form it came from.
+          mutations: { gcTime: 0 },
           queries: {
             staleTime: 10_000,
             // A refusal stays one, however often it is asked.
@@ -2528,6 +2563,7 @@
     }
 ==> apps/web/src/routes/_signed-in.tsx (stack.web.ts.react-start)
     import { AppShell } from '@astryxdesign/core/AppShell';
+    import { Banner } from '@astryxdesign/core/Banner';
     import { Button } from '@astryxdesign/core/Button';
     import { TopNav, TopNavHeading } from '@astryxdesign/core/TopNav';
     import { product } from '@repo/api-contract';
@@ -2536,6 +2572,7 @@
     import { Usable } from '../components/usable.tsx';
     import { sessionQuery, signOut } from '../features/account/index.ts';
     import { AppearanceSwitch } from '../features/appearance/index.ts';
+    import { explain } from '../lib/explain.ts';
 
     // Every page below this one needs a session. This is for the comfort of the
     // user: what they may see is decided by the API, with every request.
@@ -2579,6 +2616,11 @@
           }
         >
           <div className="mx-auto w-full max-w-2xl">
+            {leave.error && (
+              <div className="mb-4">
+                <Banner status="error" title="You are still signed in" description={explain(leave.error)} />
+              </div>
+            )}
             <Outlet />
           </div>
         </AppShell>
@@ -3521,7 +3563,8 @@
     for apps does. This opens nothing to websites: a browser puts the website into
     the header `origin`, which no page can change, and then only that one counts. For
     development, `[env]` in `mise.toml` is the place for `APP_ORIGINS`: `mise run dev`
-    and the containers both read it there.
+    and the containers both read it there. Without mise, set it in the terminal before
+    `bun run dev`, or no app outside the browser can sign in.
 
     Links in mails lead to the web app, also for a request from an app. Such a link
     can carry a session, and another app on a phone could claim the same scheme.
@@ -3587,7 +3630,9 @@
        they are about accounts and safety.
     2. Remove the lines that name the two in `package.json`, `src/schema.ts`,
        `contract/src/index.ts` and `contract/src/client.ts`. Until you have a module,
-       `createClient` is `(_request: Request) => ({})`.
+       `createClient` is `(_request: Request) => ({})`, and the test in
+       `src/contract.test.ts` about a call for every route has nothing to compare:
+       remove it, and write it again from the history with your first route.
     3. In `src/modules.ts`, remove their imports, fields and routes. Until you have a
        module, `openModules` gives back `{ userId }`. `bun run lint` at the root names
        what nobody uses any more.
@@ -3598,8 +3643,8 @@
        `docker compose down --volumes` and start it again. Later, `bun run migration`
        alone writes a migration that drops the two tables.
     6. Run `bun run openapi`.
-    7. With a web app, remove its sample pages too, as its README says. They use the
-       shapes you deleted. Then run `bun run check` at the root.
+    7. Remove the sample from each app too, as its README says. They use the shapes
+       you deleted. Then run `bun run check` at the root.
 ==> services/api/contract/package.json (stack.service.ts.hono)
     {
       "name": "@repo/api-contract",

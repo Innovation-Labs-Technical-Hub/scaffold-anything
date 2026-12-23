@@ -47,7 +47,8 @@ library refuses SQL that it did not make itself.
 **Not a wall.** All modules run in one process. The checks stop mistakes and
 shortcuts, and make a way around them visible in a review. They do not hold an
 author who hides what the code does; for code you do not trust, use a service
-of its own.
+of its own. The same holds for the rules of an app: a library can send a request
+or keep a secret in its own way, and nobody but a reviewer sees that.
 
 ## Checks are not switched off inside a module
 

@@ -31,7 +31,11 @@ interface Asked {
   signal?: AbortSignal | undefined;
 }
 
-/** Asks the service, and checks that the answer has the shape it promises. */
+/**
+ * Asks the service, and checks that the answer has the shape it promises. A
+ * change is always JSON, also an empty one: no website can send that unnoticed,
+ * and so the desktop app knows its own pages by it.
+ */
 export type Request = <Shape extends z.ZodType>(
   shape: Shape,
   path: string,
@@ -44,7 +48,10 @@ export const requestThrough =
     const answer = await send(path, {
       method,
       ...(signal && { signal }),
-      ...(body && { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }),
+      ...(method !== 'GET' && {
+        body: JSON.stringify(body ?? {}),
+        headers: { 'content-type': 'application/json' },
+      }),
     });
     const content: unknown = await answer.json().catch(() => undefined);
     if (answer.ok) return shape.parse(content);

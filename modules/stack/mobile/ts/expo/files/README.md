@@ -8,8 +8,9 @@ as the web app and shows the same projects and tasks.
 
 The app reaches the service through the web app, so start both first: `docker
 compose up` for the database and the mail, and `mise run dev` at the root of the
-repository. The app starts without the web app, and then says that the service
-does not answer. Here:
+repository. Without mise, set `APP_ORIGINS` to `scaffold-sample://` in the
+terminal of `bun run dev`, or nobody can sign in here. The app starts without the
+web app, and then says that the service does not answer. Here:
 
 | Command | Does |
 | --- | --- |
@@ -21,14 +22,34 @@ does not answer. Here:
 | `bun run e2e` | Uses the app in an emulator or a simulator as a person does, with [Maestro](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli) 2.14.0 |
 | `bun run doctor` | Asks Expo whether the packages fit together. Needs the network |
 
-**On a phone.** A phone does not know this computer as `localhost`. With a cable
-and Android, `adb reverse tcp:3000 tcp:3000` changes that: set
-`EXPO_PUBLIC_API_ORIGIN` to `http://localhost:3000` and run `bun run start`.
-Otherwise start the web app so that the network reaches it, with
-`bun run --cwd apps/web dev --host`, set `EXPO_PUBLIC_API_ORIGIN` to the address
-of this computer, such as `http://192.168.0.7:3000`, and run `bun run start:lan`.
+**On a phone.** A phone does not know this computer as `localhost`, so the app
+needs another address. Put it into a file `.env.local` next to `app.json`, which
+Git ignores and Expo reads when it starts:
 
-Everybody in that network can then reach the web app and the service behind it.
+```dotenv
+EXPO_PUBLIC_API_ORIGIN=http://localhost:3000
+```
+
+With a cable and Android, this address is right after
+`adb reverse tcp:3000 tcp:3000`. Run `bun run start`.
+
+Without a cable, put the address of this computer there, such as
+`http://192.168.0.7:3000`, and let the network reach the web app. `mise run dev`
+does not do that, so end it, and start both by themselves at the root of the
+repository, each in its own terminal:
+
+```sh
+bun run --cwd services/sample-service dev
+```
+
+```sh
+bun run --cwd apps/web dev --host
+```
+
+Then run `bun run start:lan` here. Everybody in that network can now reach the web
+app and the service behind it. A link in a mail still names `localhost`: open it on
+this computer.
+
 Expo Go takes one version of the SDK: the emulator and the simulator get the
 right one by themselves, and for a phone it is at <https://expo.dev/go>.
 
@@ -44,6 +65,7 @@ right one by themselves, and for a phone it is at <https://expo.dev/go>.
 | `src/composition.ts` | Puts the adapters together. The only file that knows all of them |
 | `src/platform/` | The secure store, the address of the service, and how a request is sent |
 | `src/components/`, `src/lib/` | What several features share |
+| `assets/` | Pictures and fonts, once you have some: `require('../../assets/logo.png')` |
 | `.maestro/` | What a person does with the app, for a device |
 
 The features of projects and tasks have no adapter. Their port is the client
@@ -68,8 +90,8 @@ machine costs more in a private repository.
 
 The service keeps the accounts. After the sign-in the app keeps the session
 cookie in the secure store of the phone, and sends it with each request to the
-web app, which passes `/api/` on. The cookie is not in a backup, and can be read
-only while the phone is unlocked.
+web app, which passes `/api/` on. The cookie is not in a backup. On iOS it can be
+read only while the phone is unlocked; Android has no such setting.
 
 - **The app names itself** as `scaffold-sample://` in the header `expo-origin`.
   The service takes a change from it because `APP_ORIGINS` in `mise.toml` has
@@ -95,7 +117,8 @@ same in both, except for what is new in Tailwind 4.
 2. Set `APP_ORIGINS=scaffold-sample://` for the service where it runs.
 3. Set `EXPO_PUBLIC_API_ORIGIN` to the address of the web app when you build.
    It has to be `https://`, or the app does not start. It becomes a part of the
-   app, so it is no place for a secret.
+   app, so it is no place for a secret. An address you set for a phone, as above,
+   has to go first.
 4. Build with `bun run android --variant release` or
    `bun run ios --configuration Release`. Both make the native project
    from `app.json` first. For a store the app is signed with your own key:
@@ -129,4 +152,6 @@ Remove the sample of the service first: its README says how.
 4. In `src/lib/explain.ts`, remove the sentences about projects and tasks.
 5. In `src/composition.test.ts` and `src/screens.test.tsx`, remove the tests
    about them, and put `Welcome` where a test waits for `Garden`.
-6. Run `bun run check` at the root. It names what nobody uses any more.
+6. In `.maestro/sign-in.yaml`, remove the steps from the name of the project to the
+   picture, and put `Welcome` in place of `Your projects` and `Garden`.
+7. Run `bun run check` at the root. It names what nobody uses any more.

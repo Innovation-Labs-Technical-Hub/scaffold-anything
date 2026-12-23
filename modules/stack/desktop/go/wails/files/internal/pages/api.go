@@ -16,10 +16,14 @@ const appOrigin = "Expo-Origin"
 
 const unreachable = `{"title":"The service does not answer","status":502,"code":"api-unreachable"}`
 
-// NewAPI passes requests on to the web app, as the app called origin and with
-// its session.
+// An answer that is opened as a page can do nothing. What is not from the app has
+// no place in its window.
+const nothing = "default-src 'none'; frame-ancestors 'none'; sandbox"
+
+// NewAPI passes the requests of the app on to the web app, as the app called
+// origin and with its session.
 func NewAPI(web *url.URL, origin string, kept *session.Session) http.Handler {
-	return &httputil.ReverseProxy{
+	return onlyFromTheApp(&httputil.ReverseProxy{
 		Transport: &http.Transport{
 			Proxy:                 http.ProxyFromEnvironment,
 			ForceAttemptHTTP2:     true,
@@ -40,16 +44,22 @@ func NewAPI(web *url.URL, origin string, kept *session.Session) http.Handler {
 			kept.AddTo(request.Out.Header)
 		},
 		ModifyResponse: func(answer *http.Response) error {
-			kept.TakeFrom(answer.Header)
+			kept.TakeFrom(answer.Header, onlyReads(answer.Request))
+			answer.Header.Set("Content-Security-Policy", nothing)
+			answer.Header.Set("X-Content-Type-Options", "nosniff")
 			return nil
 		},
 		ErrorHandler: func(answer http.ResponseWriter, request *http.Request, err error) {
 			if request.Context().Err() == nil {
 				slog.Error("the web app does not answer", "error", err)
 			}
-			answer.Header().Set("Content-Type", "application/problem+json")
-			answer.WriteHeader(http.StatusBadGateway)
-			_, _ = io.WriteString(answer, unreachable)
+			refuse(answer, http.StatusBadGateway, unreachable)
 		},
-	}
+	})
+}
+
+func refuse(answer http.ResponseWriter, status int, problem string) {
+	answer.Header().Set("Content-Type", "application/problem+json")
+	answer.WriteHeader(status)
+	_, _ = io.WriteString(answer, problem)
 }

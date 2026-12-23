@@ -64,7 +64,10 @@ func (s *Session) AddTo(header http.Header) {
 }
 
 // TakeFrom keeps the cookies in the header of an answer, and removes them from it.
-func (s *Session) TakeFrom(header http.Header) {
+// An answer to a request that only reads can end a session or make it last
+// longer. It cannot begin another one: a website in the window can ask for that,
+// with the link from a mail of its own, and the user would work in its account.
+func (s *Session) TakeFrom(header http.Header, onlyReads bool) {
 	lines := header.Values("Set-Cookie")
 	header.Del("Set-Cookie")
 	if len(lines) == 0 {
@@ -80,14 +83,25 @@ func (s *Session) TakeFrom(header http.Header) {
 			s.warn("the service sent a cookie that is none", err)
 			continue
 		}
+		fresh := s.of(one)
+		ends := one.Value == "" || s.isOver(fresh)
+		if onlyReads && !ends && !s.has(fresh) {
+			continue
+		}
 		s.kept = slices.DeleteFunc(s.kept, func(old cookie) bool { return old.Name == one.Name })
-		if fresh := s.of(one); one.Value != "" && !s.isOver(fresh) {
+		if !ends {
 			s.kept = append(s.kept, fresh)
 		}
 	}
 	if !slices.Equal(before, s.kept) {
 		s.write()
 	}
+}
+
+func (s *Session) has(one cookie) bool {
+	return slices.ContainsFunc(s.kept, func(old cookie) bool {
+		return old.Name == one.Name && old.Value == one.Value
+	})
 }
 
 func (s *Session) of(set *http.Cookie) cookie {

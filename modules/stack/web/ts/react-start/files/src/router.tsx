@@ -18,6 +18,8 @@ export function getRouter() {
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
+      // What was sent, such as a password, is forgotten with the form it came from.
+      mutations: { gcTime: 0 },
       queries: {
         staleTime: 10_000,
         // A refusal stays one, however often it is asked.

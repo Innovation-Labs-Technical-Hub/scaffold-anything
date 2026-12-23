@@ -9,7 +9,7 @@
     "app:try": "bun run try-app.ts",
     "typecheck": "tsc",
     "test": "vitest run && bun run test:shell",
-    "test:shell": "CGO_ENABLED=0 golangci-lint run --build-tags server && CGO_ENABLED=0 go test -tags server ./..."
+    "test:shell": "bun run lint.ts && CGO_ENABLED=0 go test -tags server ./..."
   },
   "dependencies": {
     "@repo/web": "workspace:*",

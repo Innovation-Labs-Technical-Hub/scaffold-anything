@@ -8,7 +8,6 @@ use crate::workspace::assert_border_in;
 
 const PROJECT: &str = "mobile";
 const APP: &str = "apps/mobile";
-const ACCOUNT: &str = "apps/mobile/src/features/account";
 
 fn assert_borders(cases: &[(&str, &str, &str)]) {
     for (file, target, rule) in cases {
@@ -198,19 +197,19 @@ fn only_the_composition_knows_an_adapter() {
     ]);
 }
 
-/// Scenario: typescript-mobile: Request sent past the client
+/// Scenario: typescript-mobile: Password after signing in
 #[test]
 #[ignore = "needs an installed project"]
-fn a_feature_sends_no_request_itself() {
-    let code = "export const x = () => fetch('/api/projects');\n";
-    for file in [
-        format!("{ACCOUNT}/ui/broken.ts"),
-        format!("{APP}/src/components/broken.ts"),
-        format!("{APP}/src/app/broken.ts"),
-    ] {
-        let output = Broken::new(PROJECT).add(&file, code).refused_by("lint");
-        assert!(output.contains("through the client"), "{file}:\n{output}");
-    }
+fn a_password_that_stays_in_memory_would_be_noticed() {
+    assert_noticed(
+        (
+            "src/lib/query-client.ts",
+            "mutations: { gcTime: 0 },",
+            "mutations: {},",
+        ),
+        "src/lib/query-client.test.ts",
+        "what was sent is forgotten",
+    );
 }
 
 /// Scenario: typescript-mobile: Mobile app that reaches into the service
@@ -264,6 +263,17 @@ fn a_field_the_flow_cannot_find_would_be_noticed() {
         SCREENS,
         "from the sign-up there is a way back",
     );
+}
+
+#[test]
+#[ignore = "needs an installed project"]
+fn the_tests_know_nothing_of_the_address_for_a_phone() {
+    let ran = Command::new("bun")
+        .args(["run", "test", COMPOSITION])
+        .current_dir(Broken::new(PROJECT).project.join(APP))
+        .env("EXPO_PUBLIC_API_ORIGIN", "http://192.168.0.7:3000")
+        .status();
+    assert!(ran.expect("bun runs").success());
 }
 
 /// Scenario: typescript-mobile: Fresh project with a mobile app

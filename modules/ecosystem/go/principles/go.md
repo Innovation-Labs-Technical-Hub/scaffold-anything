@@ -9,7 +9,9 @@ interface that they name themselves.
 **Why.** The rest is then tested in milliseconds, without that system. And whoever
 reviews what happens to a secret has one package to read.
 
-**Checked by.** `golangci-lint run` (`depguard` in `.golangci.yml`).
+**Checked by.** `golangci-lint run` (`depguard` in `.golangci.yml`). It sees only
+the files of one system and one build, so what is made for several is linted for
+each.
 
 ## An error is handled once
 

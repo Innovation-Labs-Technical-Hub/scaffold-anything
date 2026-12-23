@@ -40,7 +40,10 @@ fn assert_servers(running: bool, when: &str) {
     }
 }
 
+/// The sign-out of this test fails once, and then works.
+///
 /// Scenario: typescript-web: From sign-up to work
+/// Scenario: typescript-web: Sign-out that fails
 #[test]
 #[ignore = "needs a project, its containers and a browser"]
 fn somebody_signs_up_and_works() {

@@ -57,7 +57,7 @@ func start(kept *store) *started {
 
 func (s *started) answered(cookies ...string) http.Header {
 	answer := http.Header{"Set-Cookie": cookies}
-	s.TakeFrom(answer)
+	s.TakeFrom(answer, false)
 	return answer
 }
 
@@ -107,6 +107,36 @@ func TestNothingIsLeftOfASessionThatEnds(t *testing.T) {
 		if app.sent() != "" || kept.secret != "" || len(app.warnings) > 0 {
 			t.Errorf("after %q: sent %q, kept %q, warned %q", end, app.sent(), kept.secret, app.warnings)
 		}
+	}
+}
+
+func TestAnAnswerThatWasOnlyReadBeginsNoSession(t *testing.T) {
+	kept := &store{}
+	app := start(kept)
+	read := func(cookie string) {
+		answer := http.Header{"Set-Cookie": {cookie}}
+		app.TakeFrom(answer, true)
+		if len(answer) > 0 {
+			t.Errorf("the answer still has %v", answer)
+		}
+	}
+	read("session=of-a-website; Max-Age=3600")
+	if app.sent() != "" || kept.secret != "" {
+		t.Errorf("began with %q", app.sent())
+	}
+	app.answered("session=secret; Max-Age=3600")
+	read("session=of-a-website; Max-Age=3600")
+	if got := app.sent(); got != "session=secret" {
+		t.Errorf("sent %q", got)
+	}
+	read("session=secret; Max-Age=7200")
+	app.now = app.now.Add(90 * time.Minute)
+	if got := app.sent(); got != "session=secret" {
+		t.Errorf("sent %q, though the session was made longer", got)
+	}
+	read("session=; Max-Age=0")
+	if app.sent() != "" || kept.secret != "" {
+		t.Errorf("sent %q after the end", app.sent())
 	}
 }
 

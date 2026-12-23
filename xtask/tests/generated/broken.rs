@@ -98,6 +98,28 @@ impl Drop for Broken {
     }
 }
 
+/// Adds a file for each case (`path`, `code`, `reason`), and expects the lint to
+/// refuse every one of them for its reason.
+pub fn assert_lint_refuses(combination: &str, cases: &[(&str, &str, &str)]) {
+    let broken = cases
+        .iter()
+        .fold(Broken::new(combination), |b, (path, code, _)| {
+            b.add(path, &format!("{code}\n"))
+        });
+    let output = broken.refused_by("lint");
+    for (path, code, reason) in cases {
+        // What is told about a file ends where the next one begins.
+        let mut told = output
+            .split(path)
+            .skip(1)
+            .filter_map(|text| text.split("\napps/").next());
+        assert!(
+            told.any(|text| text.contains(reason)),
+            "{path}: `{code}`:\n{output}"
+        );
+    }
+}
+
 pub const SERVICE: &str = "services/api";
 pub const WEB: &str = "apps/web";
 

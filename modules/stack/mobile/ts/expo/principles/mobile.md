@@ -22,8 +22,8 @@ imports nothing else of a service.
 **Why.** The client is the one that is compared with the routes of the service.
 And there is one place that decides what goes along with a request.
 
-**Checked by.** `bun run lint` (`noRestrictedGlobals`) and `bun run boundaries`
-(`apps-use-contracts`).
+**Checked by.** `bun run lint` (`noRestrictedGlobals`, `noRestrictedImports`) and
+`bun run boundaries` (`apps-use-contracts`).
 
 ## The session is in the secure store, and nowhere else
 
@@ -31,12 +31,14 @@ And there is one place that decides what goes along with a request.
 and encrypted with the Keystore of Android. It is never in a file, in
 `AsyncStorage`, in a log, in an address or in the state of a screen. It is sent
 to the address of the web app only, and in an app for others only over https.
+A password is forgotten as soon as it was sent.
 
 **Why.** Whoever has the session is the user. Files of an app end up in backups,
 and any app can claim an address like `scaffold-sample://`.
 
 **Checked by.** `bun run boundaries` (`session-behind-a-port`), and
-`src/composition.test.ts` and `src/platform/api-origin.test.ts` of the app.
+`src/composition.test.ts`, `src/platform/api-origin.test.ts` and
+`src/lib/query-client.test.ts` of the app.
 
 ## The service decides
 

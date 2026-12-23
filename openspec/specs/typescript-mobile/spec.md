@@ -78,8 +78,18 @@ service through the client it is given.
 
 #### Scenario: Request sent past the client
 
-- **WHEN** a feature, a component or a screen sends a request itself
+- **WHEN** a feature, a component, a screen or shared code sends a request itself, by whatever name the platform or a library gives to that
 - **THEN** the lint fails and says what to use
+
+#### Scenario: Module of the phone past its library
+
+- **WHEN** a feature, a component, a screen or shared code asks for a module of the phone by its name, or for the settings of the phone
+- **THEN** the lint fails and says where it belongs
+
+#### Scenario: Picture in the app
+
+- **WHEN** a component or a feature shows a picture from the assets of its app
+- **THEN** the lint, the boundary check and the type check pass
 
 #### Scenario: Mobile app that reaches into the service
 
@@ -112,3 +122,12 @@ app changed on the main branch. It MUST build the app for iOS then as well.
 
 - **WHEN** a field that the flow types into gets another name, or its form shows no name
 - **THEN** the tests of the app fail
+
+### Requirement: Password only while it is sent
+
+The mobile app SHALL keep a password no longer than the attempt it is for.
+
+#### Scenario: Password after signing in
+
+- **WHEN** a user has signed in or signed up
+- **THEN** no part of the app that outlives the form still has the password

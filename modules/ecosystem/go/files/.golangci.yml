@@ -7,6 +7,7 @@ linters:
     - bodyclose
     - depguard
     - errorlint
+    - forbidigo
     - gosec
     - nolintlint
     - revive
@@ -24,11 +25,30 @@ linters:
           files: ["$all", "!**/internal/keychain/*.go"]
           deny:
             - pkg: github.com/zalando/go-keyring
-              desc: Only internal/keychain knows the store of the system, where a review finds it.
+              desc: &secrets Only internal/keychain knows the store of the system, where a review finds it.
+            # What that library stands on.
+            - pkg: github.com/godbus/dbus
+              desc: *secrets
+            - pkg: github.com/danieljoos/wincred
+              desc: *secrets
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^os\.(Create|CreateTemp|OpenFile|OpenRoot|WriteFile)$
+          msg: An app writes no file. A secret belongs into internal/keychain, and everything else to the service.
     nolintlint:
       # Whoever silences a rule says which one, and why.
       require-explanation: true
       require-specific: true
+
+  exclusions:
+    # A comment that calls a file generated switches no rule off.
+    generated: disable
+    rules:
+      - linters: [forbidigo]
+        path-except: (^|/)apps/
+      - linters: [forbidigo]
+        path: _test\.go$
 
 formatters:
   enable:

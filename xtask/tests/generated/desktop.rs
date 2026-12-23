@@ -187,28 +187,72 @@ fn a_page_that_reaches_wails_would_be_noticed() {
     );
 }
 
-/// Scenario: wails-desktop: Wails outside the entry point
+/// Scenario: wails-desktop: Website in the window
 #[test]
 #[ignore = "needs an installed project"]
-fn wails_and_the_store_are_known_in_one_place() {
-    for (package, library, reason) in [
-        (
-            "pages",
-            "github.com/wailsapp/wails/v3/pkg/application",
-            "Only main.go of an app knows Wails",
-        ),
-        (
-            "session",
-            "github.com/zalando/go-keyring",
-            "Only internal/keychain knows the store",
-        ),
+fn a_website_that_uses_the_session_would_be_noticed() {
+    for (from, to) in [
+        ("len(origins) > 0", "len(origins) > 9"),
+        (r#"&& kind == "application/json""#, r#"&& kind != """#),
+        ("if !isFromTheApp(request) {", "if false {"),
     ] {
-        let code = format!("package {package}\n\nimport _ \"{library}\"\n");
-        let output = Broken::new(PROJECT)
-            .add(&format!("{APP}/internal/{package}/broken.go"), &code)
-            .refused(APP, &["run", "test:shell"]);
-        assert!(output.contains(reason), "{library}:\n{output}");
+        assert_noticed(
+            "internal/pages/sender.go",
+            from,
+            to,
+            "TestAWebsiteInTheWindowChangesNothing",
+        );
     }
+}
+
+/// Scenario: wails-desktop: Website that signs somebody in
+#[test]
+#[ignore = "needs an installed project"]
+fn a_session_that_a_website_began_would_be_noticed() {
+    assert_noticed(
+        "internal/session/session.go",
+        "if onlyReads && ",
+        "if false && ",
+        "TestAnAnswerThatWasOnlyReadBeginsNoSession",
+    );
+    assert_noticed(
+        "internal/pages/api.go",
+        "kept.TakeFrom(answer.Header, onlyReads(answer.Request))",
+        "kept.TakeFrom(answer.Header, false)",
+        "TestAWebsiteInTheWindowSignsNobodyIn",
+    );
+}
+
+/// Scenario: wails-desktop: Website that shows the app
+#[test]
+#[ignore = "needs an installed project"]
+fn an_app_in_the_frame_of_a_website_would_be_noticed() {
+    assert_noticed(
+        "internal/pages/policy.go",
+        r#""frame-ancestors 'none'","#,
+        "",
+        "TestAPageRunsOnlyWhatBelongsToTheApp",
+    );
+    let output = Broken::new(PROJECT)
+        .edit(
+            &format!("{APP}/src/own-window.ts"),
+            "self !== top",
+            "self === null",
+        )
+        .refused(APP, &["run", "test"]);
+    assert!(output.contains("start in a window and not"), "{output}");
+}
+
+/// Scenario: wails-desktop: Answer opened as a page
+#[test]
+#[ignore = "needs an installed project"]
+fn an_answer_that_runs_as_a_page_would_be_noticed() {
+    assert_noticed(
+        "internal/pages/api.go",
+        r#"answer.Header.Set("Content-Security-Policy", nothing)"#,
+        "_ = nothing",
+        "TestAnAnswerOpenedAsAPageDoesNothing",
+    );
 }
 
 /// Scenario: wails-desktop: App that imports another app

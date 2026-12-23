@@ -51,11 +51,16 @@
   ],
   "overrides": [
     {
-      // An app reaches a service through the client of its contract, which it is
-      // given. Only an adapter, or a file outside the features, sends a request.
+      // An app reaches a service through the client of its contract. Only the
+      // files that make this client send a request, and an adapter.
       "includes": [
-        "apps/*/src/{app,components,features}/**",
+        "apps/*/src/**",
         "!apps/*/src/features/*/adapters/**",
+        "!apps/*/src/platform/**",
+        "!apps/*/src/composition.ts",
+        "!apps/web/src/lib/{api,request}.ts",
+        // What starts an app, in a window or on a server.
+        "!apps/*/src/{client.tsx,serve.ts,server.ts,worker.ts}",
         "!**/*.test.{ts,tsx}"
       ],
       "linter": {
@@ -65,12 +70,34 @@
               "level": "error",
               "options": {
                 "deniedGlobals": {
-                  "EventSource": "A feature sends requests through the client it is given.",
-                  "WebSocket": "A feature sends requests through the client it is given.",
-                  "XMLHttpRequest": "A feature sends requests through the client it is given.",
-                  "fetch": "A feature sends requests through the client it is given.",
+                  "EventSource": "Send requests through the client of the contract.",
+                  "WebSocket": "Send requests through the client of the contract.",
+                  "XMLHttpRequest": "Send requests through the client of the contract.",
+                  "caches": "Every script of the page can read it.",
+                  "fetch": "Send requests through the client of the contract.",
+                  "global": "Use the name itself, such as `matchMedia`, so that the checks see it.",
+                  "globalThis": "Use the name itself, such as `matchMedia`, so that the checks see it.",
+                  "indexedDB": "Every script of the page can read it.",
                   "localStorage": "Every script of the page can read it.",
+                  "self": "Use the name itself, such as `matchMedia`, so that the checks see it.",
                   "sessionStorage": "Every script of the page can read it."
+                }
+              }
+            },
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "expo": {
+                    "importNames": ["fetch", "requireNativeModule", "requireOptionalNativeModule"],
+                    "message": "Send requests through the client of the contract. A module of the phone belongs behind a port."
+                  },
+                  "expo-modules-core": "A module of the phone belongs behind a port, into src/platform/.",
+                  "expo/fetch": "Send requests through the client of the contract.",
+                  "react-native": {
+                    "importNames": ["NativeModules", "Settings", "TurboModuleRegistry"],
+                    "message": "A module or a setting of the phone belongs behind a port, into src/platform/."
+                  }
                 }
               }
             }

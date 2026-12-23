@@ -27,21 +27,28 @@ is easy: in the browser.
 
 **Rule.** The session is in the Keychain of macOS, the Credential Manager of Windows
 or the Secret Service of Linux. A system without one gets no replacement: the
-session then ends with the app. No page, log or file ever has it.
+session then ends with the app. No page, log or file ever has it, and the shell
+writes no file.
 
 **Why.** Whoever has the session is the user, and any program of the user can read a
 file. A page that never had the session cannot lose it to a script.
 
-**Checked by.** `golangci-lint run` (`depguard`), and the tests in
-`internal/session/` and `internal/pages/`.
+**Checked by.** `bun run test` (`depguard` and `forbidigo` for the code of every
+system, with `lint.ts`), and the tests in
+`internal/session/` and `internal/pages/`. That nothing writes the session to a log
+or sends it elsewhere is seen in a review only.
 
-## A page reaches the service, and nothing else
+## A page of the app reaches the service, and nothing else
 
 **Rule.** A page has no function of the system, and its policy names no other
-website. Something new gets an address of its own below `/api/` or a package of its
+website. Another website in the window changes nothing: a change is JSON, and no
+request has the name of a website, and only a change begins a session. The screens
+do not start in a frame, and none links to another website. Something new gets an address of its own below `/api/` or a package of its
 own in the shell, with a test for who may use it.
 
 **Why.** A web page in a window has the reach that the shell gives it. With none, a
-script that somebody brought in finds nothing to do.
+script that somebody brought in finds nothing to do. And the shell adds the
+session to a request, so it has to know whose request that is.
 
-**Checked by.** `main_test.go` and the tests in `internal/pages/`.
+**Checked by.** `main_test.go` and the tests in `internal/pages/`,
+`internal/session/` and `src/`.

@@ -1,4 +1,5 @@
 import { AppShell } from '@astryxdesign/core/AppShell';
+import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { TopNav, TopNavHeading } from '@astryxdesign/core/TopNav';
 import { product } from '@repo/sample-service-contract';
@@ -7,6 +8,7 @@ import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { Usable } from '../components/usable.tsx';
 import { sessionQuery, signOut } from '../features/account/index.ts';
 import { AppearanceSwitch } from '../features/appearance/index.ts';
+import { explain } from '../lib/explain.ts';
 
 // Every page below this one needs a session. This is for the comfort of the
 // user: what they may see is decided by the API, with every request.
@@ -50,6 +52,11 @@ function SignedIn() {
       }
     >
       <div className="mx-auto w-full max-w-2xl">
+        {leave.error && (
+          <div className="mb-4">
+            <Banner status="error" title="You are still signed in" description={explain(leave.error)} />
+          </div>
+        )}
         <Outlet />
       </div>
     </AppShell>

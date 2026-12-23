@@ -57,7 +57,8 @@ An app names itself in the header `expo-origin`, as the client of Better Auth
 for apps does. This opens nothing to websites: a browser puts the website into
 the header `origin`, which no page can change, and then only that one counts. For
 development, `[env]` in `mise.toml` is the place for `APP_ORIGINS`: `mise run dev`
-and the containers both read it there.
+and the containers both read it there. Without mise, set it in the terminal before
+`bun run dev`, or no app outside the browser can sign in.
 
 Links in mails lead to the web app, also for a request from an app. Such a link
 can carry a session, and another app on a phone could claim the same scheme.
@@ -123,7 +124,9 @@ them:
    they are about accounts and safety.
 2. Remove the lines that name the two in `package.json`, `src/schema.ts`,
    `contract/src/index.ts` and `contract/src/client.ts`. Until you have a module,
-   `createClient` is `(_request: Request) => ({})`.
+   `createClient` is `(_request: Request) => ({})`, and the test in
+   `src/contract.test.ts` about a call for every route has nothing to compare:
+   remove it, and write it again from the history with your first route.
 3. In `src/modules.ts`, remove their imports, fields and routes. Until you have a
    module, `openModules` gives back `{ userId }`. `bun run lint` at the root names
    what nobody uses any more.
@@ -134,5 +137,5 @@ them:
    `docker compose down --volumes` and start it again. Later, `bun run migration`
    alone writes a migration that drops the two tables.
 6. Run `bun run openapi`.
-7. With a web app, remove its sample pages too, as its README says. They use the
-   shapes you deleted. Then run `bun run check` at the root.
+7. Remove the sample from each app too, as its README says. They use the shapes
+   you deleted. Then run `bun run check` at the root.

@@ -23,6 +23,8 @@ func policyFor(page []byte) string {
 		"base-uri 'none'",
 		"form-action 'none'",
 		"frame-src 'none'",
+		// Another website could show the app, and have the user click in it.
+		"frame-ancestors 'none'",
 		"object-src 'none'",
 	}, "; ")
 }

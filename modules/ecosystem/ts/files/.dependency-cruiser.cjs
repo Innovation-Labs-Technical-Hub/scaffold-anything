@@ -10,6 +10,9 @@ const DATABASE_PACKAGES = '(^|/)node_modules/(drizzle-orm|drizzle-kit|pg|better-
 const KEEPERS =
   '(^|/)node_modules/(@?better-auth|expo-(secure-store|file-system|sqlite)|@react-native-async-storage|react-native-mmkv)/';
 
+// Pictures, sounds and fonts of an app. They know nobody.
+const ASSETS = 'assets/.+[.](gif|jpe?g|mp3|mp4|otf|png|svg|ttf|webp)$';
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -150,7 +153,11 @@ module.exports = {
       from: { path: '^apps/([^/]+)/src/features/([^/]+)/' },
       to: {
         path: '^apps/',
-        pathNot: ['^apps/$1/src/features/$2/', '^apps/$1/src/((components|lib)/|testing[.]ts$)'],
+        pathNot: [
+          '^apps/$1/src/features/$2/',
+          '^apps/$1/src/((components|lib)/|testing[.]ts$)',
+          `^apps/$1/${ASSETS}`,
+        ],
       },
     },
     {
@@ -206,7 +213,7 @@ module.exports = {
       comment: 'What several features share cannot depend on one of them, or on a page.',
       severity: 'error',
       from: { path: '^apps/([^/]+)/src/(components|lib|platform)/' },
-      to: { path: '^apps/', pathNot: '^apps/$1/src/(components|lib|platform)/' },
+      to: { path: '^apps/', pathNot: [`^apps/$1/${ASSETS}`, '^apps/$1/src/(components|lib|platform)/'] },
     },
     {
       name: 'services-stay-apart',

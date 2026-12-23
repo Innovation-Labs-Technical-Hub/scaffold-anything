@@ -4,13 +4,14 @@
 
 **Rule.** The app imports the contract package of a service and nothing else of
 it. It never reaches the database. Every answer is checked against a schema of
-the contract.
+the contract. A request is sent by `src/lib/request.ts` and `api.ts` only, and nothing is kept
+in a store of the browser, which every script of the page can read.
 
 **Why.** Code that runs in a browser is public. And a service that can be
 changed without looking into the app needs one agreed place between them.
 
 **Checked by.** `bun run boundaries` (`apps-use-contracts`,
-`database-only-through-the-door`).
+`database-only-through-the-door`) and `bun run lint` (`noRestrictedGlobals`).
 
 ## Features stay apart
 

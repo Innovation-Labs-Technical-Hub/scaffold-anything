@@ -32,10 +32,22 @@ one to another origin.
 - **The pages have no bridge to Go.** Wails offers one, and nothing here needs it.
   What a page can do is what the web app can do in a browser. A policy in the
   header of each page allows only the scripts that the app was built with.
+- **The shell answers only the pages of the app.** Wails 3.1.0 has no way to keep a
+  window from going to another website, and that website could then use the
+  session. The header `Origin` alone does not tell the two apart: WebKitGTK leaves
+  it out for a change that the app sends, and for one that a website sends without
+  asking. But a website that sends JSON is named. So a change has to be JSON, and a
+  request with a name that is not that of the app is refused. The client of the
+  contract sends every change as JSON, also an empty one. A read goes through
+  without a name, because the website does not see its answer; so a session never
+  begins with one. The screens do not start in a frame: WebKitGTK does not read
+  `frame-ancestors` for the address of an app.
 - **The shell has no business rules.** It has a window, a menu, the store and the
   way to the service. One file imports Wails, one package the store.
 - **Lint and tests need no window.** Wails has a build without one, so the check of
-  a project runs on a machine without GTK, and proves nothing about a window.
+  a project runs on a machine without GTK, and proves nothing about a window. The
+  lint looks at the code for each system, and at every file: `golangci-lint` passes
+  over a file of another system in silence.
 - **No `go.work` and no `libs/core/go/` yet.** There is one Go module, and nothing
   to share. Both come with a second one.
 
@@ -47,6 +59,8 @@ one to another origin.
 - The web app reads the chosen colors once more when it starts in a browser,
   because a page made ahead knows no reader. That is its only change.
 - The desktop app needs the web app, so nobody can choose it alone.
+- What the pages send was measured with WebKitGTK only. If the web view of macOS or
+  Windows names a page of the app differently, the sign-in fails there, and the log says why.
 - The documentation of Wails advises addresses with `#` for routers. The shell
   answers each address with the page, so the web app keeps its addresses.
 - Icons, installers, signing and updates are named as missing in the README of the

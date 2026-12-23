@@ -51,6 +51,11 @@ test('somebody signs up, works, signs out and comes back to the same page', asyn
   await expect(task).toBeChecked();
   const project = page.url();
 
+  const unreachable = { status: 502, json: { code: 'api-unreachable' } };
+  await page.route('**/api/auth/sign-out', (route) => route.fulfill(unreachable), { times: 1 });
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByText('You are still signed in')).toBeVisible();
+  await expect(page.getByText('The service does not answer.')).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(heading(page, 'Sign in')).toBeVisible();
   await page.goto(project);

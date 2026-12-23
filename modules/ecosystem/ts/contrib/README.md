@@ -7,7 +7,7 @@ bun install
 ## Develop
 
 ```sh
-mise run dev      # every app and service; they restart when a file changes
+mise run dev      # the services and the web app; they restart when a file changes
 mise run test     # the tests
 bun run format    # formats the code and repairs what can be repaired
 ```
@@ -18,12 +18,12 @@ not change.
 
 ## Check
 
-For the TypeScript code it runs `bun run check`: first the lint and the
+Then comes the code, which `bun run check` checks alone: first the lint and the
 boundaries, then the others side by side.
 
 | Script | Fails when |
 | --- | --- |
-| `bun run lint` | Biome finds a format or a mistake, or a module uses syntax that leads around its borders |
+| `bun run lint` | Biome finds a format or a mistake, or code that leads around the borders of a module or an app |
 | `bun run boundaries` | dependency-cruiser finds an import that crosses a border |
 | `bun run typecheck` | TypeScript finds an error |
 | `bun run test` | a test fails |
