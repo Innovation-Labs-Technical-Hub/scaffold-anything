@@ -162,25 +162,42 @@ impl Identity {
     }
 
     fn finish(&self, output: Output) -> Result<String, Vec<Leftover>> {
-        let leftovers: Vec<Leftover> = output
-            .untouched
-            .to_ascii_lowercase()
-            .lines()
-            .enumerate()
-            .filter_map(|(index, line)| {
-                let trace = self.traces.iter().find(|trace| line.contains(**trace))?;
-                Some(Leftover {
-                    line: index + 1,
+        // A paragraph can break its lines inside the name.
+        let (text, lines) = in_one_line(&output.untouched);
+        let mut leftovers: Vec<Leftover> = self
+            .traces
+            .iter()
+            .flat_map(|trace| {
+                text.match_indices(trace).map(|(start, _)| Leftover {
+                    line: lines[start],
                     trace,
                 })
             })
             .collect();
+        leftovers.sort_by_key(|leftover| leftover.line);
         if leftovers.is_empty() {
             Ok(output.text)
         } else {
             Err(leftovers)
         }
     }
+}
+
+/// The text in lowercase with every gap as one space, and for each byte of it
+/// the line it came from.
+fn in_one_line(text: &str) -> (String, Vec<usize>) {
+    let mut line = 1;
+    let (mut output, mut lines) = (String::new(), Vec::new());
+    for c in text.chars() {
+        if !c.is_whitespace() {
+            output.push(c.to_ascii_lowercase());
+        } else if !output.ends_with(' ') {
+            output.push(' ');
+        }
+        lines.resize(output.len(), line);
+        line += usize::from(c == '\n');
+    }
+    (output, lines)
 }
 
 #[derive(Default)]
@@ -297,6 +314,19 @@ mod tests {
         assert_eq!(
             Identity::new(&project, None).text("a.go", source),
             Ok(source.to_owned())
+        );
+    }
+
+    /// A paragraph that is filled again can put the name on two lines.
+    #[test]
+    fn a_name_broken_over_two_lines_is_found() {
+        let identity = Identity::new(&project("Order Desk", "order-desk"), None);
+        assert_eq!(
+            identity.text("README.md", "One\ntwo Scaffold\n  Sample.\n"),
+            Err(vec![Leftover {
+                line: 2,
+                trace: "scaffold sample"
+            }])
         );
     }
 }

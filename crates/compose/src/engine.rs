@@ -102,6 +102,31 @@ impl Engine {
         placement::select(&self.library, answered)
     }
 
+    /// Every question that applies with its answer, as texts for the user.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the answers do not fit.
+    pub fn describe(&self, answers: &Answers) -> Result<Vec<(String, String)>, ComposeError> {
+        let messages = &self.catalog.messages;
+        let answered = self.questions().resolve(&answers.choices)?;
+        let value = |answer: &Answered<'_>| {
+            let labels = answer.options.iter().map(|option| {
+                let id = format!("option.{}.{}.label", option.question, option.value);
+                messages.fill(&id, &[])
+            });
+            let mut values: Vec<String> = labels.collect();
+            if values.is_empty() {
+                values = answer.choice.values().to_vec();
+            }
+            values.join(", ")
+        };
+        Ok(answered
+            .iter()
+            .map(|answer| (documents::label(answer, messages), value(answer)))
+            .collect())
+    }
+
     /// Builds the whole project in memory.
     ///
     /// # Errors

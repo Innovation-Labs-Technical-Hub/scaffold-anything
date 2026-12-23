@@ -2,8 +2,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use scaffold_tree::check_name;
+use scaffold_tree::{TreePath, check_name};
 
+use crate::disk::{self, Found};
 use crate::record::RECORD_FILE;
 use crate::staging::{self, Staging};
 use crate::{PlanError, Record, journal};
@@ -47,6 +48,34 @@ pub struct Project {
     pub answers: String,
     /// The files the tool wrote.
     pub record: Record,
+}
+
+/// How a file differs from what the tool wrote.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Drift {
+    /// It has other content.
+    Edited,
+    /// It is gone.
+    Deleted,
+}
+
+impl Project {
+    /// The files that are not as the tool wrote them.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a file cannot be read.
+    pub fn drift(&self, root: &Path) -> Result<Vec<(TreePath, Drift)>, PlanError> {
+        let mut drift = Vec::new();
+        for (path, recorded) in self.record.iter() {
+            match disk::look(&path.under(root))? {
+                Found::File(now) if now == recorded.sha256 => {}
+                Found::Nothing => drift.push((path.clone(), Drift::Deleted)),
+                _ => drift.push((path.clone(), Drift::Edited)),
+            }
+        }
+        Ok(drift)
+    }
 }
 
 impl Target {

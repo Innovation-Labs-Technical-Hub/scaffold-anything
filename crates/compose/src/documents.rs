@@ -38,19 +38,7 @@ pub(crate) fn decision_record(
         holder = project.copyright_holder,
     );
     for answer in answered {
-        let id = &answer.question.id;
-        let label = messages.fill(&format!("question.{id}.record"), &[]);
-        let label = if label.starts_with("question.") {
-            messages.fill(&format!("question.{id}.label"), &[])
-        } else {
-            label
-        };
-        let label = label.trim_end_matches(['?', ':']);
-        let service = answer
-            .service
-            .as_ref()
-            .map_or_else(String::new, |service| format!(" (`{service}`)"));
-        let _ = write!(text, "- **{label}{service}:** ");
+        let _ = write!(text, "- **{}:** ", label(answer, messages));
         if answer.options.is_empty() {
             let values = answer.choice.values().join("`, `");
             let values = if values.is_empty() {
@@ -83,6 +71,20 @@ pub(crate) fn decision_record(
     }
     text.push_str("\nA later choice gets a record of its own that says which one it replaces.\n");
     text
+}
+
+/// What an answer is about, in a few words.
+pub(crate) fn label(answer: &Answered<'_>, messages: &Messages) -> String {
+    let id = &answer.question.id;
+    let label = messages
+        .get(&format!("question.{id}.record"))
+        .or_else(|| messages.get(&format!("question.{id}.label")))
+        .unwrap_or(id)
+        .trim_end_matches(['?', ':']);
+    match &answer.service {
+        Some(service) => format!("{label} ({service})"),
+        None => label.to_owned(),
+    }
 }
 
 /// The files Claude Code reads instead of the shared ones: the import of

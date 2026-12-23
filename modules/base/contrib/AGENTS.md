@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Instructions for every coding agent and every person working on Scaffold
-Sample. This is the only instruction file: `CLAUDE.md` only imports it.
+Instructions for every coding agent and every person working on
+Scaffold Sample. This is the only instruction file: `CLAUDE.md` only imports it.
 
 ## Before a change
 

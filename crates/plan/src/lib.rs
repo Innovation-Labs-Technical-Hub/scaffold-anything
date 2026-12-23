@@ -16,4 +16,4 @@ mod target;
 pub use error::PlanError;
 pub use plan::{Change, Entry, Plan};
 pub use record::{Record, Recorded};
-pub use target::{Project, State, Target, restore};
+pub use target::{Drift, Project, State, Target, restore};
