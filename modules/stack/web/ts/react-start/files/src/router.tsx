@@ -1,9 +1,9 @@
+import { Refused } from '@repo/sample-service-contract';
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { createRouter } from '@tanstack/react-router';
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
 import { ErrorPage, NotFoundPage } from './components/problem-pages.tsx';
 import './lib/field-messages.ts';
-import { Refused } from './lib/request.ts';
 import { routeTree } from './routeTree.gen.ts';
 
 /** Start calls this for every request on the server, and once in the browser. */

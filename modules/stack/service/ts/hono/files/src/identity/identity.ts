@@ -68,6 +68,9 @@ export function createIdentity(needs: IdentityNeeds): Identity {
     // In the database, so that several instances count together.
     rateLimit: { enabled: true, storage: 'database' },
     advanced: {
+      // This is the default, except where the library finds a test: said here, the
+      // tests see the same refusals as everybody else.
+      disableOriginCheck: false,
       ipAddress: { ipAddressHeaders: [addressHeader] },
       useSecureCookies: webOrigin.startsWith('https:'),
       // An answer that waits for the mail would tell whether an account exists.

@@ -1,4 +1,4 @@
-import { Refused } from './request.ts';
+import { Refused } from '@repo/sample-service-contract';
 
 const SENTENCES: Record<string, string> = {
   'project-name-taken': 'You already have a project with this name.',

@@ -31,6 +31,8 @@ services:
       SMTP_URL: smtp://mailpit:1025
       # No port is published: only the web app reaches it, and says who asks.
       CLIENT_IP_HEADER: x-client-address
+      # From `[env]` in mise.toml, when the project has such apps.
+      APP_ORIGINS: ${APP_ORIGINS:-}
     depends_on:
       sample-service-migrate:
         condition: service_completed_successfully

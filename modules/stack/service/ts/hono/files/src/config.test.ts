@@ -26,6 +26,16 @@ test('a wrong setting is named without its value', () => {
   expect(read).not.toThrow('hunter2');
 });
 
+test('apps are named by their schemes, and a website is not an app', () => {
+  expect(readConfig(settings).APP_ORIGINS).toEqual([]);
+  const { APP_ORIGINS } = readConfig({ ...settings, APP_ORIGINS: 'shop://, shop.desk://' });
+  expect(APP_ORIGINS).toEqual(['shop://', 'shop.desk://']);
+  for (const wrong of ['https://', 'http://localhost', 'https://evil.example', '*', 'shop', 'shop://x']) {
+    const read = () => readConfig({ ...settings, APP_ORIGINS: `shop://,${wrong}` });
+    expect(read, wrong).toThrow('APP_ORIGINS: needs origins like shop://');
+  }
+});
+
 test('the session cookie does not travel unencrypted', () => {
   expect(() => readConfig({ ...settings, WEB_ORIGIN: 'http://shop.example' })).toThrow('must be https');
   const { WEB_ORIGIN } = readConfig({ ...settings, WEB_ORIGIN: 'https://shop.example' });

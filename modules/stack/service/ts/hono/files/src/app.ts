@@ -18,15 +18,19 @@ export interface AppNeeds {
   /** Fails when the database does not answer. */
   ping: () => Promise<void>;
   webOrigin: string;
+  /** The apps outside the browser that may use the service, such as `shop://`. */
+  appOrigins: readonly string[];
   clock: Clock;
   log: Log;
 }
 
 const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** The name that the client of Better Auth for apps gives it. */
+const APP_ORIGIN_HEADER = 'expo-origin';
 const LARGEST_BODY = 100 * 1024;
 
 /** The HTTP side of the service. It gets everything it needs as arguments. */
-export function createApp({ identity, databaseFor, ping, webOrigin, clock, log }: AppNeeds) {
+export function createApp({ identity, databaseFor, ping, webOrigin, appOrigins, clock, log }: AppNeeds) {
   const app = new Hono<Api>();
   app.onError(answerError(log));
   app.notFound(() => problem(404, 'route-not-found'));
@@ -47,14 +51,30 @@ export function createApp({ identity, databaseFor, ping, webOrigin, clock, log }
   });
 
   app.use('/api/*', bodyLimit({ maxSize: LARGEST_BODY, onError: () => problem(413, 'too-large') }));
+  /**
+   * Where a request says it comes from. A browser sends the session cookie also
+   * when another website asks it to. It names that website, too, and no page can
+   * change that header, so it decides alone. An app is no page and has no such
+   * header. It names itself in one that a page cannot send to another website
+   * without asking first, and this service never agrees.
+   */
+  const isKnown = (headers: Headers) => {
+    const origin = headers.get('origin');
+    if (origin !== null) return origin === webOrigin;
+    return appOrigins.includes(headers.get(APP_ORIGIN_HEADER) ?? '');
+  };
   app.use('/api/*', async (c, next) => {
-    // A browser sends the session cookie also when another website asks it to.
-    // It names that website, too, and no page can change this header.
-    if (!READS.has(c.req.method) && c.req.header('origin') !== webOrigin) return problem(403, 'origin');
+    if (!READS.has(c.req.method) && !isKnown(c.req.raw.headers)) return problem(403, 'origin');
     c.header('cache-control', 'no-store');
     return next();
   });
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => identity.handle(c.req.raw));
+  app.on(['GET', 'POST'], '/api/auth/*', (c) => {
+    // From here on an app is the same as the web app, and gets no rights of its
+    // own: a link in a mail cannot lead into it and take the session along.
+    const headers = new Headers(c.req.raw.headers);
+    if (!READS.has(c.req.method)) headers.set('origin', webOrigin);
+    return identity.handle(new Request(c.req.raw, { headers }));
+  });
   app.use('/api/*', async (c, next) => {
     const actor = await identity.actorOf(c.req.raw.headers);
     if (!actor) return problem(401, 'sign-in-needed');

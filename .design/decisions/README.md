@@ -33,3 +33,4 @@ the owner and from spikes.
 | [0024. Libraries always sit under their ecosystem](0024-ecosystem-level-in-libs.md) | Accepted (owner) |
 | [0025. A set of answers without a stored lock file](0025-lock-file-of-an-untested-set.md) | Accepted (tech lead) |
 | [0026. Packages of a TypeScript workspace are called `@repo/…`](0026-workspace-package-scope.md) | Accepted (tech lead) |
+| [0027. Apps outside the browser use the session of the web app](0027-sign-in-outside-the-browser.md) | Proposed |

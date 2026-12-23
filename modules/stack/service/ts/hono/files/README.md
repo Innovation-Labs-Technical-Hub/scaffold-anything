@@ -25,7 +25,7 @@ databases and roles; without it, the one of `docker compose`.
 
 | Path | Holds |
 | --- | --- |
-| `contract/` | What clients may rely on: the shapes of requests and answers |
+| `contract/` | What clients may rely on: the shapes of requests and answers, and the calls that use them |
 | `modules/<name>/src/domain/` | The rules of the business, without any library |
 | `modules/<name>/src/application/` | The use cases, and as interfaces what they need |
 | `modules/<name>/src/adapters/` | HTTP routes, and the interfaces filled with the database |
@@ -48,9 +48,19 @@ They come from the environment and are checked at the start, in
 | `DATABASE_ADMIN_URL` | The database, with the owner of the tables. Only `bun run migrate` reads it, and makes the other role |
 | `AUTH_SECRET` | Signs the sessions: 32 random characters or more. There is no default |
 | `WEB_ORIGIN` | The address of the web app. A request from another origin changes nothing |
+| `APP_ORIGINS` | The apps outside the browser that may use the service, such as `scaffold-sample://`, with commas between them. Without it, only the web app may |
 | `SMTP_URL`, `MAIL_FROM` | The mail server and the sender |
 | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client |
 | `HOST`, `PORT` | Where it listens. Without them, `127.0.0.1` and 3001 |
+
+An app names itself in the header `expo-origin`, as the client of Better Auth
+for apps does. This opens nothing to websites: a browser puts the website into
+the header `origin`, which no page can change, and then only that one counts. For
+development, `[env]` in `mise.toml` is the place for `APP_ORIGINS`: `mise run dev`
+and the containers both read it there.
+
+Links in mails lead to the web app, also for a request from an app. Such a link
+can carry a session, and another app on a phone could claim the same scheme.
 
 Sign-in attempts are counted by the address of the client, not by account.
 Counted by account, anybody could lock somebody else out with wrong passwords.
@@ -93,8 +103,9 @@ The Worker has no address of its own: only the web app reaches it.
 1. Copy `modules/projects/` to `modules/<name>/`, and change the name in its
    `package.json`. Name that package in the `dependencies` of the service, and
    run `bun install`.
-2. Write the shapes of its requests and answers in `contract/src/<name>.ts`, and
-   export them from `contract/src/index.ts`.
+2. Write the shapes of its requests and answers in `contract/src/<name>.ts`, with
+   the calls that use them. Export the shapes from `contract/src/index.ts`, and add
+   the calls to `contract/src/client.ts`. Every app uses these.
 3. Write its rules, use cases and adapters. Declare its tables with `defineTable`
    in its `src/tables.ts`, under names no other table has, and export them from
    `src/schema.ts` of the service. Run `bun run migration`.
@@ -110,8 +121,9 @@ them:
 1. Delete `modules/projects/`, `modules/tasks/`, `contract/src/projects.ts`,
    `contract/src/tasks.ts` and every `src/sample*.test.ts`. The other tests stay:
    they are about accounts and safety.
-2. Remove the lines that name the two in `package.json`, `src/schema.ts` and
-   `contract/src/index.ts`.
+2. Remove the lines that name the two in `package.json`, `src/schema.ts`,
+   `contract/src/index.ts` and `contract/src/client.ts`. Until you have a module,
+   `createClient` is `(_request: Request) => ({})`.
 3. In `src/modules.ts`, remove their imports, fields and routes. Until you have a
    module, `openModules` gives back `{ userId }`. `bun run lint` at the root names
    what nobody uses any more.

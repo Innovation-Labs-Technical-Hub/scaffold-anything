@@ -8,6 +8,8 @@ import type { Mail } from './identity/mail.ts';
 import { createService } from './service.ts';
 
 export const WEB = 'http://localhost:3000';
+/** The app outside the browser that the service knows. */
+export const APP = 'scaffold-sample://';
 export const PASSWORD = 'correct horse battery';
 
 export interface Answer {
@@ -33,7 +35,13 @@ export async function startTestService() {
   const logged: string[] = [];
   const start = (url: string) =>
     createService({
-      config: { DATABASE_URL: url, AUTH_SECRET: randomUUID(), WEB_ORIGIN: WEB, CLIENT_IP_HEADER: undefined },
+      config: {
+        DATABASE_URL: url,
+        AUTH_SECRET: randomUUID(),
+        WEB_ORIGIN: WEB,
+        APP_ORIGINS: [APP],
+        CLIENT_IP_HEADER: undefined,
+      },
       mailer: { send: async (mail) => void mailbox.push(mail) },
       log: (...line) => void logged.push(JSON.stringify(line)),
     });
@@ -41,13 +49,16 @@ export async function startTestService() {
   const testing: TestDatabase = await createTestDatabase({ migrations });
   const service = await start(testing.urls.service);
 
-  /** A browser: it keeps cookies and names the page it is on. */
-  function browser(): Visit {
+  /**
+   * A browser: it keeps cookies and names the page it is on. An app does the
+   * same with other `names`.
+   */
+  function browser(names: Record<string, string> = { origin: WEB }): Visit {
     const jar = new Map<string, string>();
     const address = `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
     return async (method, path, body) => {
       const headers = new Headers({
-        origin: WEB,
+        ...names,
         cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; '),
       });
       if (body !== undefined) headers.set('content-type', 'application/json');
@@ -86,9 +97,8 @@ export async function startTestService() {
     throw new Error(`no mail "${subject}" came`);
   }
 
-  async function signedIn(): Promise<Visitor> {
+  async function signedIn(visit = browser()): Promise<Visitor> {
     const email = `${randomUUID()}@example.com`;
-    const visit = browser();
     await visit('POST', '/api/auth/sign-up/email', { name: 'Ann', email, password: PASSWORD });
     await visit('GET', (await mailTo(email, 'Confirm your e-mail address')).link);
     return { email, visit };

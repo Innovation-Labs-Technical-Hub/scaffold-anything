@@ -2,11 +2,11 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Link } from '@astryxdesign/core/Link';
 import { VStack } from '@astryxdesign/core/VStack';
+import { Refused } from '@repo/sample-service-contract';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { ArchiveButton, projectQuery } from '../../features/projects/index.ts';
 import { NewTaskForm, ProjectTasks, tasksQuery } from '../../features/tasks/index.ts';
-import { Refused } from '../../lib/request.ts';
 
 export const Route = createFileRoute('/_signed-in/projects/$id')({
   async loader({ context: { queryClient }, params: { id } }) {

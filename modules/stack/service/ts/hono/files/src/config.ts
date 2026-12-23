@@ -10,6 +10,27 @@ const Origin = z
   })
   .transform((url) => url.origin);
 
+/**
+ * Origins of apps, such as `shop://`. The scheme of a website is refused: pages
+ * have an origin of their own, and only WEB_ORIGIN may be one.
+ */
+const AppOrigins = z
+  .string()
+  .default('')
+  .transform((list) =>
+    list
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  )
+  .pipe(
+    z.array(
+      z.string().regex(/^(?!(https?|wss?|file|data|blob|javascript|about):)[a-z][a-z0-9+.-]*:\/\/$/, {
+        message: 'needs origins like shop://, with commas between them, and none of a website',
+      }),
+    ),
+  );
+
 const Database = z.url({ protocol: /^postgres(ql)?$/ });
 
 const Service = z.object({
@@ -21,6 +42,8 @@ const Service = z.object({
   AUTH_SECRET: z.string().min(32, 'needs 32 random characters or more'),
   /** Where the web app is. Requests from elsewhere change nothing. */
   WEB_ORIGIN: Origin,
+  /** Apps outside the browser that may use the service as well. None, unless they are named. */
+  APP_ORIGINS: AppOrigins,
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),
   MAIL_FROM: z.string().min(3),
   /**
@@ -52,7 +75,7 @@ function read<Schema extends z.ZodType>(schema: Schema, variables: Variables): z
   if (result.success) return result.data;
   // The names and reasons only: a value may be a secret.
   const problems = result.error.issues.map(({ path, message }) => {
-    const name = path.join('.');
+    const name = String(path[0]);
     return `  ${name}: ${variables[name] === undefined ? 'is missing' : message}`;
   });
   throw new Error(`The settings are not valid:\n${problems.join('\n')}`);

@@ -47,10 +47,102 @@ fn a_route_without_a_session_would_be_noticed() {
 fn a_missing_origin_check_would_be_noticed() {
     assert_noticed(
         "services/api/src/app.ts",
-        "c.req.header('origin') !== webOrigin",
-        "webOrigin === ''",
+        "if (origin !== null) return origin === webOrigin;",
+        "if (origin !== null) return webOrigin !== '';",
         "src/app.test.ts",
         "another website cannot use the session",
+    );
+}
+
+/// Scenario: typescript-service: Call that no route answers
+#[test]
+#[ignore = "needs an installed project"]
+fn a_call_that_no_route_answers_would_be_noticed() {
+    for (from, to) in [
+        ("{ method: 'PATCH', body }", "{ method: 'POST', body }"),
+        (
+            "  list: (projectId: string, signal?: AbortSignal) => request(TaskList, ofProject(projectId), { signal }),\n",
+            "",
+        ),
+    ] {
+        assert_noticed(
+            "services/api/contract/src/tasks.ts",
+            from,
+            to,
+            "src/contract.test.ts",
+            "the contract has a call for every route, and no other",
+        );
+    }
+}
+
+/// Scenario: typescript-service: App that is listed
+#[test]
+#[ignore = "needs an installed project"]
+fn an_app_that_is_locked_out_would_be_noticed() {
+    assert_noticed(
+        "services/api/src/app.ts",
+        "headers.set('origin', webOrigin);",
+        "headers.delete('nothing');",
+        "src/app.test.ts",
+        "an app that the service knows is answered like the web app",
+    );
+}
+
+/// Scenario: typescript-service: App that is not listed
+/// Scenario: typescript-service: Website that poses as an app
+#[test]
+#[ignore = "needs an installed project"]
+fn a_stranger_that_names_an_app_would_be_noticed() {
+    for (from, to) in [
+        (
+            "return appOrigins.includes(headers.get(APP_ORIGIN_HEADER) ?? '');",
+            "return appOrigins.length > 0;",
+        ),
+        (
+            "if (origin !== null) return origin === webOrigin;",
+            "if (origin === webOrigin) return true;",
+        ),
+    ] {
+        assert_noticed(
+            "services/api/src/app.ts",
+            from,
+            to,
+            "src/app.test.ts",
+            "nobody else gets in by naming an app",
+        );
+    }
+    assert_noticed(
+        "services/api/src/app.ts",
+        "app.use(secureHeaders());",
+        "app.use(async (c, next) => {\n    await next();\n    c.header('access-control-allow-origin', '*');\n  });",
+        "src/app.test.ts",
+        "a browser is never told that another website may ask",
+    );
+}
+
+/// Scenario: typescript-service: Website in the list of apps
+#[test]
+#[ignore = "needs an installed project"]
+fn a_website_in_the_list_of_apps_would_be_noticed() {
+    assert_noticed(
+        "services/api/src/config.ts",
+        "(?!(https?|wss?|file|data|blob|javascript|about):)",
+        "",
+        "src/config.test.ts",
+        "apps are named by their schemes, and a website is not an app",
+    );
+}
+
+/// Scenario: typescript-service: Link that leads into an app
+#[test]
+#[ignore = "needs an installed project"]
+fn a_link_that_takes_the_session_into_an_app_would_be_noticed() {
+    assert_noticed(
+        "services/api/src/identity/identity.ts",
+        "trustedOrigins: [webOrigin],",
+        "trustedOrigins: [webOrigin, 'order-desk://'],",
+        "src/app.test.ts",
+        "no link in a mail leads into an app",
     );
 }
 

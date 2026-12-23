@@ -850,7 +850,56 @@
       );
     }
 ==> apps/web/src/features/account/sign-in-form.test.tsx (stack.web.ts.react-start)
-    = modules/stack/web/ts/react-start/files/src/features/account/sign-in-form.test.tsx
+    import { Refused } from '@repo/api-contract';
+    import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+    import { render, screen } from '@testing-library/react';
+    import userEvent from '@testing-library/user-event';
+    import { beforeEach, expect, test, vi } from 'vitest';
+    import { signIn } from './account.ts';
+    import { SignInForm } from './sign-in-form.tsx';
+
+    vi.mock('./account.ts', () => ({ signIn: vi.fn() }));
+
+    const onSignedIn = vi.fn(async () => undefined);
+    beforeEach(() => {
+      vi.clearAllMocks();
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <SignInForm onSignedIn={onSignedIn} />
+        </QueryClientProvider>,
+      );
+    });
+
+    const email = () => screen.getByLabelText(/E-mail/);
+    const password = () => screen.getByLabelText(/Password/);
+    const send = () => userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    test('a mistake is explained at its field, which gets the focus', async () => {
+      await userEvent.type(email(), 'ann');
+      await send();
+      expect(await screen.findByText('This is not an e-mail address.')).toBeDefined();
+      expect(screen.getByText('Fill this in.')).toBeDefined();
+      expect(document.activeElement).toBe(email());
+      expect(signIn).not.toHaveBeenCalled();
+    });
+
+    test('a refused attempt says why, and keeps what was typed', async () => {
+      vi.mocked(signIn).mockRejectedValue(new Refused(401, 'INVALID_EMAIL_OR_PASSWORD'));
+      await userEvent.type(email(), 'ann@example.com');
+      await userEvent.type(password(), 'wrong');
+      await send();
+      expect(await screen.findByText('The e-mail address or the password is not right.')).toBeDefined();
+      expect((email() as HTMLInputElement).value).toBe('ann@example.com');
+      expect(onSignedIn).not.toHaveBeenCalled();
+    });
+
+    test('the right password leads on', async () => {
+      vi.mocked(signIn).mockResolvedValue({});
+      await userEvent.type(email(), 'ann@example.com');
+      await userEvent.type(password(), 'correct horse battery');
+      await userEvent.keyboard('{Enter}');
+      await vi.waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce());
+    });
 ==> apps/web/src/features/account/sign-in-form.tsx (stack.web.ts.react-start)
     import { SignIn } from '@repo/api-contract';
     import { useMutation } from '@tanstack/react-query';
@@ -982,31 +1031,28 @@
     }
 ==> apps/web/src/features/projects/projects.ts (stack.web.ts.react-start)
     import type { NewProject } from '@repo/api-contract';
-    import { Project, ProjectList } from '@repo/api-contract';
     import { mutationOptions, queryOptions } from '@tanstack/react-query';
-    import { request } from '../../lib/request.ts';
-
-    const path = (id: string) => `/api/projects/${encodeURIComponent(id)}`;
+    import { projects } from '../../lib/request.ts';
 
     export const projectsQuery = queryOptions({
       queryKey: ['projects'],
-      queryFn: ({ signal }) => request(ProjectList, '/api/projects', { signal }),
+      queryFn: ({ signal }) => projects.list(signal),
     });
 
     export const projectQuery = (id: string) =>
       queryOptions({
         queryKey: ['projects', id],
-        queryFn: ({ signal }) => request(Project, path(id), { signal }),
+        queryFn: ({ signal }) => projects.read(id, signal),
       });
 
     export const startProject = mutationOptions({
-      mutationFn: (body: NewProject) => request(Project, '/api/projects', { method: 'POST', body }),
+      mutationFn: (body: NewProject) => projects.start(body),
       onSuccess: (_project, _body, _before, { client }) => client.invalidateQueries({ queryKey: ['projects'] }),
     });
 
     export const archiveProject = (id: string) =>
       mutationOptions({
-        mutationFn: () => request(Project, `${path(id)}/archive`, { method: 'POST' }),
+        mutationFn: () => projects.archive(id),
         onSuccess: (_project, _none, _before, { client }) => client.invalidateQueries({ queryKey: ['projects'] }),
       });
 ==> apps/web/src/features/tasks/index.ts (stack.web.ts.react-start)
@@ -1092,35 +1138,56 @@
     }
 ==> apps/web/src/features/tasks/tasks.ts (stack.web.ts.react-start)
     import type { NewTask } from '@repo/api-contract';
-    import { Task, TaskList } from '@repo/api-contract';
     import { mutationOptions, queryOptions } from '@tanstack/react-query';
-    import { request } from '../../lib/request.ts';
-
-    const path = (projectId: string) => `/api/projects/${encodeURIComponent(projectId)}/tasks`;
+    import { tasks } from '../../lib/request.ts';
 
     export const tasksQuery = (projectId: string) =>
       queryOptions({
         queryKey: ['tasks', projectId],
-        queryFn: ({ signal }) => request(TaskList, path(projectId), { signal }),
+        queryFn: ({ signal }) => tasks.list(projectId, signal),
       });
 
     export const planTask = (projectId: string) =>
       mutationOptions({
-        mutationFn: (body: NewTask) => request(Task, path(projectId), { method: 'POST', body }),
+        mutationFn: (body: NewTask) => tasks.plan(projectId, body),
         onSuccess: (_task, _body, _before, { client }) => client.invalidateQueries(tasksQuery(projectId)),
       });
 
     export const markTask = (projectId: string) =>
       mutationOptions({
-        mutationFn: ({ id, done }: { id: string; done: boolean }) =>
-          request(Task, `/api/tasks/${encodeURIComponent(id)}`, { method: 'PATCH', body: { done } }),
+        mutationFn: ({ id, done }: { id: string; done: boolean }) => tasks.mark(id, { done }),
         onSettled: (_task, _error, _change, _before, { client }) =>
           client.invalidateQueries(tasksQuery(projectId)),
       });
 ==> apps/web/src/lib/api.ts (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/src/lib/api.ts
 ==> apps/web/src/lib/explain.ts (stack.web.ts.react-start)
-    = modules/stack/web/ts/react-start/files/src/lib/explain.ts
+    import { Refused } from '@repo/api-contract';
+
+    const SENTENCES: Record<string, string> = {
+      'project-name-taken': 'You already have a project with this name.',
+      'project-archived': 'This project is archived. It takes no new tasks.',
+      'project-already-archived': 'This project is archived already.',
+      'project-not-found': 'There is no such project.',
+      'task-not-found': 'There is no such task.',
+      'no-access': 'You have no access any more. Sign out, and sign in again.',
+      'api-unreachable': 'The service does not answer. Try again in a moment.',
+      // From the sign-in.
+      NAME_NOT_VALID: 'A name has 1 to 100 characters.',
+      INVALID_EMAIL_OR_PASSWORD: 'The e-mail address or the password is not right.',
+      EMAIL_NOT_VERIFIED: 'Confirm your address first. We have sent you the link again.',
+      INVALID_TOKEN: 'This link does not work any more. Ask for a new one.',
+    };
+
+    /** A sentence for the user. What went wrong inside is not their concern. */
+    export function explain(error: unknown): string {
+      if (error instanceof Refused) {
+        if (error.status === 429) return 'Too many attempts. Wait a minute, and try again.';
+        const known = SENTENCES[error.code];
+        if (known) return known;
+      }
+      return 'That did not work. Try again in a moment.';
+    }
 ==> apps/web/src/lib/field-messages.ts (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/src/lib/field-messages.ts
 ==> apps/web/src/lib/forward.test.ts (stack.web.ts.react-start)
@@ -1132,11 +1199,79 @@
 ==> apps/web/src/lib/own-page.ts (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/src/lib/own-page.ts
 ==> apps/web/src/lib/request.ts (stack.web.ts.react-start)
-    = modules/stack/web/ts/react-start/files/src/lib/request.ts
+    import { createClient, requestThrough } from '@repo/api-contract';
+    import { createIsomorphicFn } from '@tanstack/react-start';
+    import { appendResponseHeader, getRequestHeader } from '@tanstack/react-start/server';
+    import { askApi } from './api.ts';
+
+    const send = createIsomorphicFn()
+      // The browser asks its own website, which passes the request on: src/server.ts.
+      .client((path: string, init: RequestInit) => fetch(path, init))
+      // The server asks for the user whose page it is making.
+      .server(async (path: string, init: RequestInit) => {
+        const headers = new Headers(init.headers);
+        const cookie = getRequestHeader('cookie');
+        if (cookie) headers.set('cookie', cookie);
+        const answer = await askApi(path, { ...init, headers });
+        // A session that was just extended comes with a new cookie.
+        for (const renewed of answer.headers.getSetCookie()) appendResponseHeader('set-cookie', renewed);
+        return answer;
+      });
+
+    /** Asks the API with a shape of the contract, for what has no call there: the accounts. */
+    export const request = requestThrough(send);
+
+    /** Every call of the API. */
+    export const { projects, tasks } = createClient(request);
 ==> apps/web/src/routeTree.gen.ts (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/src/routeTree.gen.ts
 ==> apps/web/src/router.tsx (stack.web.ts.react-start)
-    = modules/stack/web/ts/react-start/files/src/router.tsx
+    import { Refused } from '@repo/api-contract';
+    import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+    import { createRouter } from '@tanstack/react-router';
+    import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
+    import { ErrorPage, NotFoundPage } from './components/problem-pages.tsx';
+    import './lib/field-messages.ts';
+    import { routeTree } from './routeTree.gen.ts';
+
+    /** Start calls this for every request on the server, and once in the browser. */
+    export function getRouter() {
+      // When the session has ended, the page asks who is signed in and leads to the sign-in.
+      const onError = (error: unknown) => {
+        if (!(error instanceof Refused && error.status === 401)) return;
+        queryClient.removeQueries({ queryKey: ['session'] });
+        void router.invalidate();
+      };
+      const queryClient = new QueryClient({
+        queryCache: new QueryCache({ onError }),
+        mutationCache: new MutationCache({ onError }),
+        defaultOptions: {
+          queries: {
+            staleTime: 10_000,
+            // A refusal stays one, however often it is asked.
+            retry: (failures, error) => failures < 2 && !(error instanceof Refused && error.status < 500),
+          },
+        },
+      });
+      const router = createRouter({
+        routeTree,
+        context: { queryClient },
+        scrollRestoration: true,
+        defaultPreload: 'intent',
+        // How fresh data is, is decided by its query.
+        defaultPreloadStaleTime: 0,
+        defaultErrorComponent: ErrorPage,
+        defaultNotFoundComponent: NotFoundPage,
+      });
+      setupRouterSsrQueryIntegration({ router, queryClient });
+      return router;
+    }
+
+    declare module '@tanstack/react-router' {
+      interface Register {
+        router: ReturnType<typeof getRouter>;
+      }
+    }
 ==> apps/web/src/routes/__root.tsx (stack.web.ts.react-start)
     import { LinkProvider } from '@astryxdesign/core/Link';
     import { Theme } from '@astryxdesign/core/theme';
@@ -1251,7 +1386,48 @@
       );
     }
 ==> apps/web/src/routes/_signed-in/projects.$id.tsx (stack.web.ts.react-start)
-    = modules/stack/web/ts/react-start/files/src/routes/_signed-in/projects.$id.tsx
+    import { Banner } from '@astryxdesign/core/Banner';
+    import { Heading } from '@astryxdesign/core/Heading';
+    import { Link } from '@astryxdesign/core/Link';
+    import { VStack } from '@astryxdesign/core/VStack';
+    import { Refused } from '@repo/api-contract';
+    import { useSuspenseQuery } from '@tanstack/react-query';
+    import { createFileRoute, notFound } from '@tanstack/react-router';
+    import { ArchiveButton, projectQuery } from '../../features/projects/index.ts';
+    import { NewTaskForm, ProjectTasks, tasksQuery } from '../../features/tasks/index.ts';
+
+    export const Route = createFileRoute('/_signed-in/projects/$id')({
+      async loader({ context: { queryClient }, params: { id } }) {
+        try {
+          await Promise.all([queryClient.query(projectQuery(id)), queryClient.query(tasksQuery(id))]);
+        } catch (error) {
+          // An address that holds no id at all is refused as not valid.
+          if (error instanceof Refused && (error.status === 404 || error.status === 400)) throw notFound();
+          throw error;
+        }
+      },
+      component: ProjectPage,
+    });
+
+    function ProjectPage() {
+      const { id } = Route.useParams();
+      const { data: project } = useSuspenseQuery(projectQuery(id));
+      return (
+        <VStack gap={6}>
+          <VStack gap={1}>
+            <Link href="/projects">All projects</Link>
+            <Heading level={1}>{project.name}</Heading>
+          </VStack>
+          {project.archivedAt ? (
+            <Banner status="info" title="This project is archived. It takes no new tasks." />
+          ) : (
+            <NewTaskForm projectId={id} />
+          )}
+          <ProjectTasks projectId={id} />
+          {!project.archivedAt && <ArchiveButton projectId={id} />}
+        </VStack>
+      );
+    }
 ==> apps/web/src/routes/_signed-in/projects.index.tsx (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/src/routes/_signed-in/projects.index.tsx
 ==> apps/web/src/routes/forgot-password.tsx (stack.web.ts.react-start)
@@ -1833,6 +2009,8 @@
           SMTP_URL: smtp://mailpit:1025
           # No port is published: only the web app reaches it, and says who asks.
           CLIENT_IP_HEADER: x-client-address
+          # From `[env]` in mise.toml, when the project has such apps.
+          APP_ORIGINS: ${APP_ORIGINS:-}
         depends_on:
           api-migrate:
             condition: service_completed_successfully
@@ -2050,6 +2228,9 @@
     # Where the web app is.
     WEB_ORIGIN=http://localhost:3000
 
+    # Apps outside the browser that may use the service, such as
+    # APP_ORIGINS=order-desk://
+
     # Mail goes to Mailpit, which shows it at http://localhost:8025.
     SMTP_URL=smtp://127.0.0.1:1025
     MAIL_FROM=hello@order-desk.example
@@ -2106,7 +2287,7 @@
 
     | Path | Holds |
     | --- | --- |
-    | `contract/` | What clients may rely on: the shapes of requests and answers |
+    | `contract/` | What clients may rely on: the shapes of requests and answers, and the calls that use them |
     | `modules/<name>/src/domain/` | The rules of the business, without any library |
     | `modules/<name>/src/application/` | The use cases, and as interfaces what they need |
     | `modules/<name>/src/adapters/` | HTTP routes, and the interfaces filled with the database |
@@ -2129,9 +2310,19 @@
     | `DATABASE_ADMIN_URL` | The database, with the owner of the tables. Only `bun run migrate` reads it, and makes the other role |
     | `AUTH_SECRET` | Signs the sessions: 32 random characters or more. There is no default |
     | `WEB_ORIGIN` | The address of the web app. A request from another origin changes nothing |
+    | `APP_ORIGINS` | The apps outside the browser that may use the service, such as `order-desk://`, with commas between them. Without it, only the web app may |
     | `SMTP_URL`, `MAIL_FROM` | The mail server and the sender |
     | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client |
     | `HOST`, `PORT` | Where it listens. Without them, `127.0.0.1` and 3001 |
+
+    An app names itself in the header `expo-origin`, as the client of Better Auth
+    for apps does. This opens nothing to websites: a browser puts the website into
+    the header `origin`, which no page can change, and then only that one counts. For
+    development, `[env]` in `mise.toml` is the place for `APP_ORIGINS`: `mise run dev`
+    and the containers both read it there.
+
+    Links in mails lead to the web app, also for a request from an app. Such a link
+    can carry a session, and another app on a phone could claim the same scheme.
 
     Sign-in attempts are counted by the address of the client, not by account.
     Counted by account, anybody could lock somebody else out with wrong passwords.
@@ -2174,8 +2365,9 @@
     1. Copy `modules/projects/` to `modules/<name>/`, and change the name in its
        `package.json`. Name that package in the `dependencies` of the service, and
        run `bun install`.
-    2. Write the shapes of its requests and answers in `contract/src/<name>.ts`, and
-       export them from `contract/src/index.ts`.
+    2. Write the shapes of its requests and answers in `contract/src/<name>.ts`, with
+       the calls that use them. Export the shapes from `contract/src/index.ts`, and add
+       the calls to `contract/src/client.ts`. Every app uses these.
     3. Write its rules, use cases and adapters. Declare its tables with `defineTable`
        in its `src/tables.ts`, under names no other table has, and export them from
        `src/schema.ts` of the service. Run `bun run migration`.
@@ -2191,8 +2383,9 @@
     1. Delete `modules/projects/`, `modules/tasks/`, `contract/src/projects.ts`,
        `contract/src/tasks.ts` and every `src/sample*.test.ts`. The other tests stay:
        they are about accounts and safety.
-    2. Remove the lines that name the two in `package.json`, `src/schema.ts` and
-       `contract/src/index.ts`.
+    2. Remove the lines that name the two in `package.json`, `src/schema.ts`,
+       `contract/src/index.ts` and `contract/src/client.ts`. Until you have a module,
+       `createClient` is `(_request: Request) => ({})`.
     3. In `src/modules.ts`, remove their imports, fields and routes. Until you have a
        module, `openModules` gives back `{ userId }`. `bun run lint` at the root names
        what nobody uses any more.
@@ -2220,6 +2413,8 @@
     }
 ==> services/api/contract/src/accounts.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/contract/src/accounts.ts
+==> services/api/contract/src/client.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/contract/src/client.ts
 ==> services/api/contract/src/index.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/contract/src/index.ts
 ==> services/api/contract/src/problem.ts (stack.service.ts.hono)
@@ -2232,6 +2427,8 @@
     = modules/stack/service/ts/hono/files/contract/src/product.ts
 ==> services/api/contract/src/projects.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/contract/src/projects.ts
+==> services/api/contract/src/request.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/contract/src/request.ts
 ==> services/api/contract/src/tasks.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/contract/src/tasks.ts
 ==> services/api/contract/tsconfig.json (stack.service.ts.hono)
@@ -2641,6 +2838,7 @@
 ==> services/api/src/contract.test.ts (stack.service.ts.hono)
     import { readdir, readFile } from 'node:fs/promises';
     import { CASING } from '@repo/database/service';
+    import { createClient } from '@repo/api-contract';
     import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api';
     import { getTableName, is } from 'drizzle-orm';
     import { PgTable } from 'drizzle-orm/pg-core';
@@ -2654,6 +2852,22 @@
       const written = await read('../../../contracts/openapi/api.json');
       const real = JSON.parse(JSON.stringify(describeApi()));
       expect(written, 'run `bun run openapi` in services/api').toEqual(real);
+    });
+
+    test('the contract has a call for every route, and no other', async () => {
+      const called: string[] = [];
+      // Calls without real arguments: the names of a path are all that matters.
+      const calls = createClient(async (_shape, path, { method = 'GET' } = {}) => {
+        called.push(`${method} ${path.replaceAll('any', '{id}')}`);
+        return undefined as never;
+      });
+      for (const group of Object.values(calls)) {
+        for (const call of Object.values(group) as ((...any: string[]) => Promise<unknown>)[]) await call('any');
+      }
+      const routes = Object.entries(describeApi().paths ?? {}).flatMap(([path, methods]) =>
+        Object.keys(methods).map((method) => `${method.toUpperCase()} ${path}`),
+      );
+      expect(called.sort(), 'the calls are in the files of contract/src').toEqual(routes.sort());
     });
 
     test('the migrations make the tables that the code declares', async () => {
@@ -2796,6 +3010,9 @@
         // In the database, so that several instances count together.
         rateLimit: { enabled: true, storage: 'database' },
         advanced: {
+          // This is the default, except where the library finds a test: said here, the
+          // tests see the same refusals as everybody else.
+          disableOriginCheck: false,
           ipAddress: { ipAddressHeaders: [addressHeader] },
           useSecureCookies: webOrigin.startsWith('https:'),
           // An answer that waits for the mail would tell whether an account exists.
@@ -2992,7 +3209,127 @@
 ==> services/api/src/service.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/src/service.ts
 ==> services/api/src/testing.ts (stack.service.ts.hono)
-    = modules/stack/service/ts/hono/files/src/testing.ts
+    // For tests: the whole service on a database of its own, and browsers for it.
+
+    import { randomUUID } from 'node:crypto';
+    import { fileURLToPath } from 'node:url';
+    import type { TestDatabase } from '@repo/database/testing';
+    import { createTestDatabase } from '@repo/database/testing';
+    import type { Mail } from './identity/mail.ts';
+    import { createService } from './service.ts';
+
+    export const WEB = 'http://localhost:3000';
+    /** The app outside the browser that the service knows. */
+    export const APP = 'order-desk://';
+    export const PASSWORD = 'correct horse battery';
+
+    export interface Answer {
+      status: number;
+      type: string;
+      /** What a cache may do with it. */
+      cache: string | null;
+      // biome-ignore lint/suspicious/noExplicitAny: a test reads what it expects, and fails when it is not there
+      body: any;
+    }
+
+    /** Sends a request the way a page of the web app does. */
+    export type Visit = (method: string, path: string, body?: unknown) => Promise<Answer>;
+
+    /** Somebody who has an account and is signed in. */
+    export interface Visitor {
+      email: string;
+      visit: Visit;
+    }
+
+    export async function startTestService() {
+      const mailbox: Mail[] = [];
+      const logged: string[] = [];
+      const start = (url: string) =>
+        createService({
+          config: {
+            DATABASE_URL: url,
+            AUTH_SECRET: randomUUID(),
+            WEB_ORIGIN: WEB,
+            APP_ORIGINS: [APP],
+            CLIENT_IP_HEADER: undefined,
+          },
+          mailer: { send: async (mail) => void mailbox.push(mail) },
+          log: (...line) => void logged.push(JSON.stringify(line)),
+        });
+      const migrations = fileURLToPath(new URL('../migrations', import.meta.url));
+      const testing: TestDatabase = await createTestDatabase({ migrations });
+      const service = await start(testing.urls.service);
+
+      /**
+       * A browser: it keeps cookies and names the page it is on. An app does the
+       * same with other `names`.
+       */
+      function browser(names: Record<string, string> = { origin: WEB }): Visit {
+        const jar = new Map<string, string>();
+        const address = `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
+        return async (method, path, body) => {
+          const headers = new Headers({
+            ...names,
+            cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; '),
+          });
+          if (body !== undefined) headers.set('content-type', 'application/json');
+          const response = await service.fetch(
+            new Request(new URL(path, WEB), {
+              method,
+              headers,
+              body: body === undefined ? null : JSON.stringify(body),
+            }),
+            address,
+          );
+          for (const cookie of response.headers.getSetCookie()) {
+            const [, name = '', value = ''] = /^([^=]+)=([^;]*)/.exec(cookie) ?? [];
+            if (value) jar.set(name, value);
+            else jar.delete(name);
+          }
+          const text = await response.text();
+          const type = response.headers.get('content-type') ?? '';
+          const cache = response.headers.get('cache-control');
+          return {
+            status: response.status,
+            type,
+            cache,
+            body: text && type.includes('json') ? JSON.parse(text) : text,
+          };
+        };
+      }
+
+      /** Waits for a mail to an address. The newest one counts. */
+      async function mailTo(address: string, subject: string) {
+        for (let tries = 0; tries < 200; tries++) {
+          const mail = mailbox.findLast((sent) => sent.to === address && sent.subject === subject);
+          if (mail) return { link: /https?:\S+/.exec(mail.text)?.[0] ?? '' };
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        throw new Error(`no mail "${subject}" came`);
+      }
+
+      async function signedIn(visit = browser()): Promise<Visitor> {
+        const email = `${randomUUID()}@example.com`;
+        await visit('POST', '/api/auth/sign-up/email', { name: 'Ann', email, password: PASSWORD });
+        await visit('GET', (await mailTo(email, 'Confirm your e-mail address')).link);
+        return { email, visit };
+      }
+
+      return {
+        service,
+        /** Starts another one with the role in `url`. */
+        start,
+        urls: testing.urls,
+        logged,
+        browser,
+        mailTo,
+        signedIn,
+        async stop() {
+          await service.close();
+          await testing.drop();
+        },
+      };
+    }
 ==> services/api/src/worker.test.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/src/worker.test.ts
 ==> services/api/src/worker.ts (stack.service.ts.hono)

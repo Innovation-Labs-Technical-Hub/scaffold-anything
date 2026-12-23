@@ -22,6 +22,18 @@ is answered as if it did not exist.
 
 **Checked by.** The tests of the modules and of the service, with two users.
 
+## Only named callers change something
+
+**Rule.** A request that changes something comes from the web app or from an app
+named in `APP_ORIGINS`. The service sends no header that allows other websites,
+and links in mails lead to the web app only.
+
+**Why.** A browser sends the session along whoever asks for it, so the service has
+to know who asked. A link with a session in it belongs to whoever can open it, and
+on a phone every app can claim a scheme.
+
+**Checked by.** The tests of the service, which try each way in.
+
 ## The service has few rights
 
 **Rule.** The service runs with a role that reads and writes rows, and owns

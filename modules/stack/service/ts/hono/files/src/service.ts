@@ -12,7 +12,7 @@ import * as tables from './schema.ts';
 const ADDRESS = 'x-client-address';
 
 export interface ServiceNeeds {
-  config: Pick<Config, 'DATABASE_URL' | 'AUTH_SECRET' | 'WEB_ORIGIN' | 'CLIENT_IP_HEADER'>;
+  config: Pick<Config, 'DATABASE_URL' | 'AUTH_SECRET' | 'WEB_ORIGIN' | 'APP_ORIGINS' | 'CLIENT_IP_HEADER'>;
   mailer: Mailer;
   log: Log;
   /** Told about work that goes on after an answer, such as a mail on its way. */
@@ -38,6 +38,7 @@ export async function createService({ config, mailer, log, later = () => {} }: S
     databaseFor: (scope) => openDatabase(connection, scope, tables),
     ping,
     webOrigin,
+    appOrigins: config.APP_ORIGINS,
     clock: systemClock,
     log,
   });

@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { CASING } from '@repo/database/service';
+import { createClient } from '@repo/sample-service-contract';
 import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api';
 import { getTableName, is } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
@@ -13,6 +14,22 @@ test('contracts/openapi describes the routes as they are', async () => {
   const written = await read('../../../contracts/openapi/sample-service.json');
   const real = JSON.parse(JSON.stringify(describeApi()));
   expect(written, 'run `bun run openapi` in services/sample-service').toEqual(real);
+});
+
+test('the contract has a call for every route, and no other', async () => {
+  const called: string[] = [];
+  // Calls without real arguments: the names of a path are all that matters.
+  const calls = createClient(async (_shape, path, { method = 'GET' } = {}) => {
+    called.push(`${method} ${path.replaceAll('any', '{id}')}`);
+    return undefined as never;
+  });
+  for (const group of Object.values(calls)) {
+    for (const call of Object.values(group) as ((...any: string[]) => Promise<unknown>)[]) await call('any');
+  }
+  const routes = Object.entries(describeApi().paths ?? {}).flatMap(([path, methods]) =>
+    Object.keys(methods).map((method) => `${method.toUpperCase()} ${path}`),
+  );
+  expect(called.sort(), 'the calls are in the files of contract/src').toEqual(routes.sort());
 });
 
 test('the migrations make the tables that the code declares', async () => {

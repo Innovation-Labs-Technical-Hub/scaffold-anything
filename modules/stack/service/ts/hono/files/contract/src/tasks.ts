@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Request } from './request.ts';
 
 export const Task = z
   .object({
@@ -20,3 +21,12 @@ export type NewTask = z.infer<typeof NewTask>;
 
 export const TaskChange = z.object({ done: z.boolean() });
 export type TaskChange = z.infer<typeof TaskChange>;
+
+const ofProject = (id: string) => `/api/projects/${encodeURIComponent(id)}/tasks`;
+
+export const taskCalls = (request: Request) => ({
+  list: (projectId: string, signal?: AbortSignal) => request(TaskList, ofProject(projectId), { signal }),
+  plan: (projectId: string, body: NewTask) => request(Task, ofProject(projectId), { method: 'POST', body }),
+  mark: (id: string, body: TaskChange) =>
+    request(Task, `/api/tasks/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+});

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { Visit, Visitor } from './testing.ts';
-import { PASSWORD, startTestService, WEB } from './testing.ts';
+import { APP, PASSWORD, startTestService, WEB } from './testing.ts';
 
 let testing: Awaited<ReturnType<typeof startTestService>>;
 beforeAll(async () => {
@@ -11,6 +11,22 @@ afterAll(() => testing.stop());
 
 const browser = (): Visit => testing.browser();
 const signedIn = (): Promise<Visitor> => testing.signedIn();
+const get = (path: string, headers: Record<string, string>) =>
+  testing.service.fetch(new Request(`${WEB}${path}`, { headers }));
+/** The session of somebody, as their browser would send it along. */
+async function cookieOf({ email }: Visitor): Promise<string> {
+  const answer = await testing.service.fetch(
+    new Request(`${WEB}/api/auth/sign-in/email`, {
+      method: 'POST',
+      headers: { origin: WEB, 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password: PASSWORD }),
+    }),
+  );
+  return answer.headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(';', 1)[0])
+    .join('; ');
+}
 /** Whether the service knows who asks: only then does it tell that there is no such route. */
 const isIn = async (visit: Visit) => (await visit('GET', '/api/anything')).status === 404;
 const mailTo = (address: string, subject: string) => testing.mailTo(address, subject);
@@ -124,6 +140,66 @@ test('another website cannot use the session', async () => {
   const unnamed = new Request(`${WEB}/api/auth/sign-out`, { method: 'POST' });
   expect((await testing.service.fetch(unnamed)).status).toBe(403);
   expect(await isIn(visit)).toBe(true);
+});
+
+test('an app that the service knows is answered like the web app', async () => {
+  const { email, visit } = await testing.signedIn(testing.browser({ 'expo-origin': APP }));
+  expect(await isIn(visit)).toBe(true);
+  expect((await visit('POST', '/api/anything', {})).status).toBe(404);
+  await visit('POST', '/api/auth/sign-out', {});
+  expect(await isIn(visit)).toBe(false);
+  expect((await visit('POST', '/api/auth/sign-in/email', { email, password: PASSWORD })).status).toBe(200);
+  expect(await isIn(visit)).toBe(true);
+});
+
+test('nobody else gets in by naming an app', async () => {
+  const cookie = await cookieOf(await signedIn());
+  for (const names of [
+    {},
+    { 'expo-origin': '' },
+    { 'expo-origin': 'other://' },
+    { 'expo-origin': `${APP}evil` },
+    { 'expo-origin': WEB },
+    // A page of another website: the browser says so, whatever the page adds.
+    { origin: 'https://evil.example', 'expo-origin': APP },
+    { origin: 'null', 'expo-origin': APP },
+    { origin: APP },
+  ]) {
+    for (const path of ['/api/auth/sign-out', '/api/anything']) {
+      const init = { method: 'POST', headers: { ...names, cookie }, body: '{}' };
+      const answer = await testing.service.fetch(new Request(`${WEB}${path}`, init));
+      expect([names, answer.status]).toEqual([names, 403]);
+      expect(await answer.json()).toMatchObject({ code: 'origin' });
+    }
+  }
+  expect((await get('/api/anything', { cookie })).status).toBe(404);
+});
+
+test('a browser is never told that another website may ask', async () => {
+  for (const path of ['/api/auth/sign-in/email', '/api/auth/get-session', '/api/anything']) {
+    for (const method of ['OPTIONS', 'GET', 'POST']) {
+      const headers = {
+        origin: 'https://evil.example',
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'expo-origin,content-type',
+      };
+      const answer = await testing.service.fetch(new Request(`${WEB}${path}`, { method, headers }));
+      const allowed = [...answer.headers.keys()].filter((name) => name.startsWith('access-control-'));
+      expect([method, path, allowed]).toEqual([method, path, []]);
+    }
+  }
+});
+
+test('no link in a mail leads into an app', async () => {
+  const { email, visit } = await testing.signedIn(testing.browser({ 'expo-origin': APP }));
+  const asked = await visit('POST', '/api/auth/request-password-reset', {
+    email,
+    redirectTo: `${APP}new-password`,
+  });
+  expect(asked.status).toBe(403);
+  const account = { name: 'Bob', email: `${randomUUID()}@example.com`, password: PASSWORD };
+  const signUp = { ...account, callbackURL: `${APP}sign-in` };
+  expect((await visit('POST', '/api/auth/sign-up/email', signUp)).status).toBe(403);
 });
 
 test('the log has no address or password of anybody, and no path', async () => {

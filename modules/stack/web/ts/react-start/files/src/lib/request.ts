@@ -1,19 +1,7 @@
+import { createClient, requestThrough } from '@repo/sample-service-contract';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { appendResponseHeader, getRequestHeader } from '@tanstack/react-start/server';
-import { z } from 'zod';
 import { askApi } from './api.ts';
-
-/** The API said no. `code` is stable; `explain` makes a sentence of it. */
-export class Refused extends Error {
-  override name = 'Refused';
-  readonly status: number;
-  readonly code: string;
-  constructor(status: number, code: string) {
-    super(`${status} ${code}`);
-    this.status = status;
-    this.code = code;
-  }
-}
 
 const send = createIsomorphicFn()
   // The browser asks its own website, which passes the request on: src/server.ts.
@@ -29,25 +17,8 @@ const send = createIsomorphicFn()
     return answer;
   });
 
-interface Asked {
-  method?: 'GET' | 'POST' | 'PATCH';
-  body?: object;
-  signal?: AbortSignal;
-}
+/** Asks the API with a shape of the contract, for what has no call there: the accounts. */
+export const request = requestThrough(send);
 
-/** Asks the API, and checks that the answer has the shape the contract promises. */
-export async function request<Shape extends z.ZodType>(
-  shape: Shape,
-  path: string,
-  { method = 'GET', body, signal }: Asked = {},
-): Promise<z.output<Shape>> {
-  const answer = await send(path, {
-    method,
-    ...(signal && { signal }),
-    ...(body && { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }),
-  });
-  const content: unknown = await answer.json().catch(() => undefined);
-  if (answer.ok) return shape.parse(content);
-  const refusal = z.object({ code: z.string() }).safeParse(content);
-  throw new Refused(answer.status, refusal.data?.code ?? 'unknown');
-}
+/** Every call of the API. */
+export const { projects, tasks } = createClient(request);
