@@ -38,6 +38,28 @@ fn help_describes_the_tool_and_its_options() {
     assert!(text.contains("Usage: scaffold"));
     assert!(text.contains("--version"));
     assert!(text.contains("--help"));
+    assert!(text.contains("new"));
+    assert!(text.contains("doctor"));
+}
+
+#[test]
+fn help_of_new_names_every_option_and_exit_code() {
+    let output = scaffold(&["new", "--help"]);
+    let text = stdout(&output);
+    for part in [
+        "--default",
+        "--answers <FILE>",
+        "--dry-run",
+        "3 done, but files",
+    ] {
+        assert!(text.contains(part), "no `{part}` in {text}");
+    }
+}
+
+#[test]
+fn defaults_and_an_answers_file_exclude_each_other() {
+    let output = scaffold(&["new", "demo", "--default", "--answers", "scaffold.toml"]);
+    assert_eq!(output.status.code(), Some(2));
 }
 
 #[test]

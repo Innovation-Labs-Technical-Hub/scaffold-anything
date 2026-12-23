@@ -1,0 +1,113 @@
+//! Runs the command in temporary directories and looks at what it left.
+
+#![allow(dead_code)] // Each test file uses a part of it.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+use std::process::{Command, Output, Stdio};
+
+use tempfile::TempDir;
+
+pub const SCAFFOLD: &str = env!("CARGO_BIN_EXE_scaffold");
+
+/// An empty directory below the build directory.
+pub fn space() -> TempDir {
+    tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("a temporary directory")
+}
+
+/// What a run ended with and said.
+#[derive(Debug)]
+pub struct Ran {
+    pub code: Option<i32>,
+    pub stdout: String,
+    pub stderr: String,
+}
+
+impl From<Output> for Ran {
+    fn from(output: Output) -> Self {
+        Self {
+            code: output.status.code(),
+            stdout: String::from_utf8(output.stdout).expect("UTF-8"),
+            stderr: String::from_utf8(output.stderr).expect("UTF-8"),
+        }
+    }
+}
+
+/// Runs the command without a terminal.
+pub fn scaffold(directory: &Path, arguments: &[&str]) -> Ran {
+    Command::new(SCAFFOLD)
+        .args(arguments)
+        .current_dir(directory)
+        .stdin(Stdio::null())
+        .output()
+        .expect("the command runs")
+        .into()
+}
+
+/// Runs it and expects success.
+pub fn done(directory: &Path, arguments: &[&str]) -> Ran {
+    let ran = scaffold(directory, arguments);
+    assert_eq!(ran.code, Some(0), "{ran:?}");
+    ran
+}
+
+/// A directory with a fresh project `demo`.
+pub fn project() -> TempDir {
+    let space = space();
+    done(space.path(), &["new", "demo", "--default"]);
+    space
+}
+
+pub fn read(root: &Path, path: &str) -> String {
+    fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("{path}: {error}"))
+}
+
+pub fn write(root: &Path, path: &str, text: &str) {
+    fs::write(root.join(path), text).unwrap_or_else(|error| panic!("{path}: {error}"));
+}
+
+/// Changes a file of a project.
+pub fn edit(root: &Path, path: &str, from: &str, to: &str) {
+    let text = read(root, path);
+    assert!(text.contains(from), "{path} has no `{from}`");
+    write(root, path, &text.replace(from, to));
+}
+
+/// Everything below a directory: names, kinds, permissions and contents.
+pub fn picture(root: &Path) -> BTreeMap<String, (String, Vec<u8>)> {
+    let mut picture = BTreeMap::new();
+    let mut open = vec![root.to_path_buf()];
+    while let Some(directory) = open.pop() {
+        let Ok(entries) = fs::read_dir(&directory) else {
+            continue; // There is nothing yet.
+        };
+        for entry in entries {
+            let path = entry.expect("readable").path();
+            let about = fs::symlink_metadata(&path).expect("exists");
+            let name = path.strip_prefix(root).expect("below").to_string_lossy();
+            let bytes = if about.is_file() {
+                fs::read(&path).expect("readable")
+            } else {
+                Vec::new()
+            };
+            let kind = format!("{:?} {:?}", about.file_type(), about.permissions());
+            picture.insert(name.into_owned(), (kind, bytes));
+            if about.is_dir() {
+                open.push(path);
+            }
+        }
+    }
+    picture
+}
+
+/// Fails with the names that differ, not with the contents of every file.
+#[track_caller]
+pub fn assert_same(
+    now: &BTreeMap<String, (String, Vec<u8>)>,
+    expected: &BTreeMap<String, (String, Vec<u8>)>,
+) {
+    let names = now.keys().chain(expected.keys());
+    let differing: Vec<&String> = names.filter(|n| now.get(*n) != expected.get(*n)).collect();
+    assert!(differing.is_empty(), "these differ: {differing:?}");
+}

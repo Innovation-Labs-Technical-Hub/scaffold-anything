@@ -1,0 +1,25 @@
+[package]
+name = "scaffold-cli-fixtures"
+description = "The scaffold command over the fixture modules, for tests of what the real catalog does not offer yet"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "scaffold-fixtures"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+scaffold-cli.workspace = true
+scaffold-sources.workspace = true
+
+[dev-dependencies]
+scaffold-pty-session.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
