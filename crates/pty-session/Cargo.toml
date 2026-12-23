@@ -1,0 +1,16 @@
+[package]
+name = "scaffold-pty-session"
+description = "Runs a program in a pseudo-terminal and reads its screen, for tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix.workspace = true
+vt100.workspace = true
+
+[lints]
+workspace = true
