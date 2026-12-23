@@ -81,7 +81,7 @@ specified first.
 private code.
 
 **Checked by.** Engine and CLI crates have no HTTP client dependency
-(`cargo deny` bans the common ones, planned).
+(`cargo deny` bans `reqwest`, `ureq` and `hyper` in `deny.toml`).
 
 ## Content is data
 

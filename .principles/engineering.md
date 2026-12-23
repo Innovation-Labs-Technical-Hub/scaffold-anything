@@ -37,7 +37,7 @@ under it still has a specific name.)
 **Why.** Large vague units are where logic gets duplicated and lost.
 
 **Checked by.** `cargo xtask check` (repository hygiene step) fails on oversized
-files and banned names (planned).
+files and banned names.
 
 ## No debt ratchets
 
