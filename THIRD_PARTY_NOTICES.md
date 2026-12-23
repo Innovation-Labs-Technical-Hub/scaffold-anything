@@ -48,4 +48,4 @@ SOFTWARE.
 - Source: The Apache Software Foundation,
   https://www.apache.org/licenses/LICENSE-2.0.txt.
 - Path: `modules/license/apache/files/LICENSE`, given to projects whose user
-  chose this license. The text is unchanged.
+  chose this license. Only the copyright line of its appendix is filled in.
