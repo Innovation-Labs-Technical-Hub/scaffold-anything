@@ -79,6 +79,53 @@ pub(crate) fn write_new(path: &Path, bytes: &[u8], executable: bool) -> Result<(
     write().map_err(PlanError::io("write", path))
 }
 
+/// Gives the file that replaces `old` the permissions the user gave that one.
+#[cfg(unix)]
+pub(crate) fn keep_permissions(old: &Path, new: &Path, executable: bool) -> Result<(), PlanError> {
+    use std::os::unix::fs::PermissionsExt as _;
+    let keep = || -> io::Result<()> {
+        let mode = fs::symlink_metadata(old)?.permissions().mode() & 0o777;
+        let run = if executable { (mode & 0o444) >> 2 } else { 0 };
+        fs::set_permissions(new, fs::Permissions::from_mode(mode | run))
+    };
+    keep().map_err(PlanError::io("set the permissions of", new))
+}
+
+/// Elsewhere a new file takes them from its directory.
+#[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)] // The other platforms can fail.
+pub(crate) fn keep_permissions(_: &Path, _: &Path, _: bool) -> Result<(), PlanError> {
+    Ok(())
+}
+
+/// Whether two paths belong to the same user.
+#[cfg(unix)]
+pub(crate) fn have_one_owner(a: &Path, b: &Path) -> io::Result<bool> {
+    use std::os::unix::fs::MetadataExt as _;
+    Ok(fs::symlink_metadata(a)?.uid() == fs::symlink_metadata(b)?.uid())
+}
+
+/// Elsewhere directories of different users are kept apart by permissions.
+#[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)] // The other platforms can fail.
+pub(crate) fn have_one_owner(_: &Path, _: &Path) -> io::Result<bool> {
+    Ok(true)
+}
+
+/// Whether two paths belong to the same group.
+#[cfg(unix)]
+pub(crate) fn have_one_group(a: &Path, b: &Path) -> io::Result<bool> {
+    use std::os::unix::fs::MetadataExt as _;
+    Ok(fs::symlink_metadata(a)?.gid() == fs::symlink_metadata(b)?.gid())
+}
+
+/// There are no such groups.
+#[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)] // The other platforms can fail.
+pub(crate) fn have_one_group(_: &Path, _: &Path) -> io::Result<bool> {
+    Ok(true)
+}
+
 /// Lets everyone who may read the file also run it.
 #[cfg(unix)]
 fn make_executable(file: &fs::File) -> io::Result<()> {

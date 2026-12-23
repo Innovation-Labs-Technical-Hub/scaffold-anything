@@ -111,6 +111,54 @@ fn a_change_killed_at_any_step_is_undone_by_the_next_run() {
     assert!(undone > 5, "only {undone} of {step} steps had to be undone");
 }
 
+/// Scenario: generation-safety: Something else beside a killed run
+#[test]
+fn a_file_of_somebody_else_does_not_hide_a_killed_run() {
+    let mut undone = 0;
+    for step in 0..100 {
+        let space = project();
+        let target = space.path().join("demo");
+        let before = picture(space.path());
+        if !die_at(step, &target, space.path()) {
+            assert!(undone > 5, "only {undone} runs had to be undone");
+            return;
+        }
+        let staging = target.join(".scaffold-staging");
+        if !staging.join("journal.toml").exists() {
+            continue;
+        }
+        fs::write(staging.join(".DS_Store"), "somebody's").expect("written");
+        let found = Target::inspect(&target).expect("accepted");
+        assert!(matches!(found.state(), State::Unfinished));
+        restore(&found).expect("undone");
+        undone += 1;
+        assert_eq!(picture(&staging).len(), 1, "only the other file is left");
+        fs::remove_dir_all(&staging).expect("removed");
+        assert_eq!(picture(space.path()), before);
+    }
+    panic!("the change never ended");
+}
+
+/// Scenario: generation-safety: Another run still working
+#[test]
+fn a_run_that_is_still_working_is_not_called_killed() {
+    let space = project();
+    let target = space.path().join("demo");
+    let journal = target.join(".scaffold-staging/journal.toml");
+    let looked = Cell::new(0);
+    let plan = plan(&target, &second()).expect("a plan");
+    plan.apply(&|| {
+        if journal.exists() {
+            looked.set(looked.get() + 1);
+            let error = Target::inspect(&target).expect_err("busy");
+            assert!(matches!(error, PlanError::Busy { .. }), "{error}");
+        }
+        true
+    })
+    .expect("applied");
+    assert!(looked.get() > 5);
+}
+
 #[test]
 fn a_run_in_the_current_directory_is_undone_too() {
     for step in 0..40 {

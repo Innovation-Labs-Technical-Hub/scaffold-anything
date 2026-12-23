@@ -1,7 +1,8 @@
 use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions, TryLockError};
-use std::io;
+use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use crate::{PlanError, disk};
 
@@ -15,9 +16,22 @@ const JOURNAL: &str = "journal.toml";
 const JOURNAL_DRAFT: &str = "journal.tmp";
 const GITIGNORE: &str = ".gitignore";
 
-/// Everything the tool puts into such a directory. If there is anything else,
-/// it is not the tool's and is left alone.
+/// Everything the tool puts into such a directory. Anything else in it is
+/// somebody's and is never touched.
 const CONTENT: &[&str] = &[LOCK, NEW, OLD, JOURNAL, JOURNAL_DRAFT, GITIGNORE];
+const DIRECTORIES: &[&str] = &[NEW, OLD];
+
+/// What the lock file says. A directory whose names only look like the tool's
+/// does not have it.
+const SIGNATURE: &str = "scaffold prepares files here and removes this directory itself.\n";
+
+/// A run that ends can take the directory from under another one, and one that
+/// only looks holds the lock for a moment. Waiting for that is short.
+const ATTEMPTS: u32 = 50;
+const PAUSE: Duration = Duration::from_millis(5);
+
+/// The longest name file systems take, in bytes.
+const NAME_MAX: usize = 255;
 
 /// The directory in which one run prepares its files. It is locked while the
 /// run is alive; the system releases the lock when the process ends, however
@@ -30,8 +44,13 @@ pub(crate) struct Staging {
 
 /// The staging directory next to `target`, for creating it in one step.
 pub(crate) fn beside(target: &Path) -> PathBuf {
+    let own = target.file_name().unwrap_or_default();
     let mut name = OsString::from(".");
-    name.push(target.file_name().unwrap_or_default());
+    if own.len() + SUFFIX.len() < NAME_MAX {
+        name.push(own);
+    } else {
+        name.push(&disk::hash(own.to_string_lossy().as_bytes())[..32]);
+    }
     name.push(SUFFIX);
     target.with_file_name(name)
 }
@@ -42,19 +61,82 @@ pub(crate) fn inside(target: &Path) -> PathBuf {
     target.join(SUFFIX)
 }
 
-/// Whether `path` is a staging directory with nothing foreign in it.
-pub(crate) fn is_ours(path: &Path) -> bool {
-    let is_directory = fs::symlink_metadata(path).is_ok_and(|about| about.is_dir());
-    is_directory
-        && fs::read_dir(path).is_ok_and(|mut entries| {
-            entries
-                .all(|entry| entry.is_ok_and(|e| CONTENT.iter().any(|name| e.file_name() == *name)))
-        })
+/// Whether the tool may work in the directory at `path`: it made it itself, or
+/// it is empty. A link is never followed, not even to look.
+pub(crate) fn may_use(path: &Path) -> io::Result<bool> {
+    if !fs::symlink_metadata(path)?.is_dir() {
+        return Ok(false);
+    }
+    let mut known = Vec::new();
+    let mut is_empty = true;
+    for entry in fs::read_dir(path)? {
+        let entry = entry?;
+        is_empty = false;
+        let Some(name) = CONTENT.iter().find(|name| entry.file_name() == **name) else {
+            continue;
+        };
+        let kind = entry.file_type()?;
+        let fits = if DIRECTORIES.contains(name) {
+            kind.is_dir()
+        } else {
+            kind.is_file()
+        };
+        if !fits {
+            return Ok(false);
+        }
+        known.push(*name);
+    }
+    if known.is_empty() {
+        return Ok(is_empty);
+    }
+    match fs::read_to_string(path.join(LOCK)) {
+        // A run may have been killed before the signature was complete.
+        Ok(text) => Ok(text == SIGNATURE || (known == [LOCK] && SIGNATURE.starts_with(&text))),
+        // With a journal the way back matters more than the lock. What is not
+        // the tool's journal cannot be read as one.
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(known.contains(&JOURNAL)),
+        // Some systems do not let anybody read a file that is locked.
+        Err(_) => Ok(true),
+    }
 }
 
-/// Whether a run was killed while it changed the directory.
+/// Whether there is nothing at `path` but what a run left behind.
+pub(crate) fn is_leftover(path: &Path) -> bool {
+    let is_known = |entry: io::Result<fs::DirEntry>| {
+        entry.is_ok_and(|entry| CONTENT.iter().any(|name| entry.file_name() == **name))
+    };
+    may_use(path).unwrap_or(false)
+        && fs::read_dir(path).is_ok_and(|mut entries| entries.all(is_known))
+}
+
+/// Whether a run was killed, or is busy, while it changed the directory. What
+/// else is in there does not matter.
 pub(crate) fn has_journal(path: &Path) -> bool {
-    is_ours(path) && path.join(JOURNAL).is_file()
+    let is = |path: &Path, fits: fn(&fs::Metadata) -> bool| {
+        fs::symlink_metadata(path).is_ok_and(|about| fits(&about))
+    };
+    is(path, fs::Metadata::is_dir) && is(&path.join(JOURNAL), fs::Metadata::is_file)
+}
+
+/// Whether a run that is alive holds the directory.
+pub(crate) fn is_busy(path: &Path) -> bool {
+    let path = path.join(LOCK);
+    let is_file = fs::symlink_metadata(&path).is_ok_and(|about| about.is_file());
+    is_file
+        && File::open(&path)
+            .is_ok_and(|lock| matches!(lock.try_lock_shared(), Err(TryLockError::WouldBlock)))
+}
+
+/// Removes what a run left behind that was killed after its work was done.
+pub(crate) fn sweep(path: &Path) {
+    let is_left = path.join(LOCK).exists() && may_use(path).unwrap_or(false);
+    if is_left
+        && !has_journal(path)
+        && let Ok(staging) = Staging::open(path)
+        && !staging.journal().exists()
+    {
+        staging.discard();
+    }
 }
 
 impl Staging {
@@ -69,8 +151,13 @@ impl Staging {
         }
         disk::remove_tree(&staging.new_files())?;
         disk::remove_tree(&staging.old_files())?;
-        fs::write(path.join(GITIGNORE), "*\n")
-            .and_then(|()| fs::create_dir(staging.new_files()))
+        let ignore = path.join(GITIGNORE);
+        disk::remove_file(&ignore)?;
+        if let Err(error) = disk::write_new(&ignore, b"*\n", false) {
+            staging.discard();
+            return Err(error);
+        }
+        fs::create_dir(staging.new_files())
             .and_then(|()| fs::create_dir(staging.old_files()))
             .map_err(|error| {
                 staging.discard();
@@ -81,53 +168,70 @@ impl Staging {
 
     /// Locks the directory, creating it when there is none.
     pub(crate) fn open(path: &Path) -> Result<Self, PlanError> {
-        loop {
-            match fs::create_dir(path) {
-                Ok(()) => {}
+        let foreign = || PlanError::ForeignStaging {
+            staging: path.to_path_buf(),
+        };
+        let mut is_foreign = false;
+        for attempt in 0..ATTEMPTS {
+            if attempt > 0 {
+                std::thread::sleep(PAUSE);
+            }
+            let is_new = match fs::create_dir(path) {
+                Ok(()) => true,
                 Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                    if !is_ours(path) && path.symlink_metadata().is_ok() {
-                        return Err(PlanError::ForeignStaging {
-                            staging: path.to_path_buf(),
-                        });
+                    match may_use(path) {
+                        Ok(may_use) => is_foreign = !may_use,
+                        Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                        Err(error) => return Err(PlanError::io("look at", path)(error)),
                     }
+                    if is_foreign {
+                        continue;
+                    }
+                    false
                 }
                 Err(error) => {
                     let parent = path.parent().unwrap_or(path);
                     return Err(PlanError::io("write into", parent)(error));
                 }
-            }
-            let lock_path = path.join(LOCK);
-            let lock = match OpenOptions::new()
-                .write(true)
-                .create(true)
-                .truncate(false)
-                .open(&lock_path)
-            {
-                Ok(lock) => lock,
-                // The run that owned the directory has just removed it.
-                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
-                Err(error) => return Err(PlanError::io("lock", &lock_path)(error)),
             };
-            match lock.try_lock() {
-                Ok(()) => {}
-                Err(TryLockError::WouldBlock) => {
-                    return Err(PlanError::Busy {
-                        staging: path.to_path_buf(),
-                    });
+            let lock = lock(path).inspect_err(|_| {
+                if is_new {
+                    // Fails when another run is in there already.
+                    let _ = fs::remove_dir(path);
                 }
-                Err(TryLockError::Error(error)) => {
-                    return Err(PlanError::io("lock", &lock_path)(error));
-                }
+            })?;
+            let Some(lock) = lock else { continue };
+            let staging = Self {
+                path: path.to_path_buf(),
+                _lock: lock,
+            };
+            if !is_new && !staging.has_our_owner()? {
+                return Err(foreign());
             }
-            // The file may have been removed between opening and locking it;
-            // then the lock protects nothing.
-            if is_at(&lock, &lock_path) {
-                return Ok(Self {
-                    path: path.to_path_buf(),
-                    _lock: lock,
-                });
-            }
+            return Ok(staging);
         }
+        Err(if is_foreign {
+            foreign()
+        } else {
+            PlanError::Busy {
+                staging: path.to_path_buf(),
+            }
+        })
+    }
+
+    /// Whether the directory belongs to whoever runs this. Somebody else could
+    /// exchange the files in it.
+    fn has_our_owner(&self) -> Result<bool, PlanError> {
+        let probe = self.path.join(JOURNAL_DRAFT);
+        disk::remove_file(&probe)?;
+        let ours = match disk::write_new(&probe, b"", false) {
+            Ok(()) => disk::have_one_owner(&probe, &self.path),
+            // A full disk must not keep anybody from getting files back.
+            Err(error) if error.kind() == Some(io::ErrorKind::StorageFull) => Ok(true),
+            Err(error) => return Err(error),
+        };
+        disk::remove_file(&probe)?;
+        ours.map_err(PlanError::io("look at", &self.path))
     }
 
     pub(crate) fn new_files(&self) -> PathBuf {
@@ -164,6 +268,45 @@ impl Staging {
             let _ = fs::remove_dir(&self.path);
         }
     }
+}
+
+/// Takes the lock and signs it. Returns `None` when another run has it or has
+/// just removed it.
+fn lock(directory: &Path) -> Result<Option<File>, PlanError> {
+    let path = directory.join(LOCK);
+    let mut options = OpenOptions::new();
+    options.write(true);
+    let opened = match options.clone().create_new(true).open(&path) {
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => options.open(&path),
+        result => result,
+    };
+    let mut lock = match opened {
+        Ok(lock) => lock,
+        // The run that owned the directory has just removed it.
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(PlanError::io("lock", &path)(error)),
+    };
+    match lock.try_lock() {
+        Ok(()) => {}
+        Err(TryLockError::WouldBlock) => return Ok(None),
+        Err(TryLockError::Error(error)) => return Err(PlanError::io("lock", &path)(error)),
+    }
+    // The file may have been removed, or a link put there, since it was
+    // opened; then the lock protects nothing. Nothing was written so far.
+    if !is_at(&lock, &path) {
+        return Ok(None);
+    }
+    let signed = lock.metadata().and_then(|about| {
+        if about.len() < SIGNATURE.len() as u64 {
+            lock.write_all(SIGNATURE.as_bytes())?;
+        }
+        Ok(())
+    });
+    signed.map_err(|error| {
+        let _ = fs::remove_file(&path);
+        PlanError::io("write", &path)(error)
+    })?;
+    Ok(Some(lock))
 }
 
 #[cfg(unix)]

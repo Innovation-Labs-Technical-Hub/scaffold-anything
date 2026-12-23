@@ -331,3 +331,38 @@ fn a_full_disk_leaves_the_target_as_it_was() {
     assert!(ran.stderr.contains("No space left on device"), "{ran:?}");
     assert!(ran.stdout.ends_with("\n0\n"), "{ran:?}");
 }
+
+/// Scenario: generation-safety: Killed run that had moved the answers
+#[test]
+fn a_killed_run_is_undone_before_the_answers_are_read() {
+    let space = project();
+    let root = space.path().join("demo");
+    let before = picture(space.path());
+    // As a run leaves it that is killed after it moved the answers away.
+    let staging = root.join(".scaffold-staging");
+    fs::create_dir_all(staging.join("old")).expect("created");
+    fs::rename(root.join(".scaffold/answers.toml"), staging.join("old/0")).expect("moved");
+    let zeros = "0".repeat(64);
+    let journal = format!(
+        "schema = 1\n[[step]]\npath = \".scaffold/answers.toml\"\nhad = \"{zeros}\"\nwrote = \"{zeros}\"\n"
+    );
+    write(&staging, "journal.toml", &journal);
+    let answers = "demo/.scaffold/answers.toml";
+    let ran = done(space.path(), &["new", "demo", "--answers", answers]);
+    assert!(ran.stderr.contains("Its changes were undone"), "{ran:?}");
+    assert_same(&picture(space.path()), &before);
+}
+
+#[test]
+fn control_characters_do_not_reach_the_terminal() {
+    let space = space();
+    write(
+        space.path(),
+        "scaffold.toml",
+        "schema = 1\n\"\\u001b[2Jhidden\" = \"x\"\n",
+    );
+    let ran = scaffold(space.path(), &["new", "demo", "--answers", "scaffold.toml"]);
+    assert_eq!(ran.code, Some(1));
+    assert!(!ran.stderr.contains('\u{1b}'), "{ran:?}");
+    assert!(ran.stderr.contains("hidden"), "{ran:?}");
+}

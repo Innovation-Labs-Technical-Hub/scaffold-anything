@@ -119,6 +119,12 @@ impl Plan {
         let root = self.target.root.clone();
         disk::refuse_links(&root, path)?;
         let found = disk::look(&path.under(&root))?;
+        if found != Found::Nothing && !matches!(self.target.state(), State::Project(_)) {
+            // There was no such file when the target was accepted.
+            return Err(PlanError::ChangedMeanwhile {
+                path: path.under(&root),
+            });
+        }
         let now = match &found {
             Found::File(hash) => Some(hash),
             _ => None,

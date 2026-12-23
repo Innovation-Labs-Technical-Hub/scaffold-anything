@@ -63,7 +63,8 @@ a kill at any moment leaves the target as it was or complete.
 target. The journal, which lists every step, is written before the first one.
 Then, file by file, the user's file is moved into the work directory and the
 new one is linked into its place, which fails when something appeared there
-meanwhile. A file that no longer has the content the plan saw stops the run.
+meanwhile. A file that no longer has the content the plan saw stops the run. A
+replaced file keeps its permissions.
 The work directory is removed last.
 
 On an error or Ctrl+C the steps are undone from the journal before the command
@@ -72,8 +73,13 @@ and says so; `scaffold doctor` reports the state. The undo looks at what is on
 disk and not at how far the journal says it came, so it can be interrupted
 itself. A file the user changed after the kill is kept and named.
 
-A name of a work directory that holds anything else is the user's: the tool
-refuses and touches nothing.
+The tool recognises its work directory by the text in the lock file and by the
+kind of every entry, never by names alone, and follows no link in it: a cloned
+project could bring one that leads elsewhere. A directory without that text,
+or of another user, is refused and not touched. Files somebody else put next
+to the tool's are kept, and do not hide the journal of a killed run.
+
+What a run left that was killed after its last step is removed by the next one.
 
 Not covered: power loss. Files are not synced to disk one by one.
 

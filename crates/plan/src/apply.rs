@@ -21,7 +21,15 @@ impl Plan {
     /// made, another run is writing here, or `go_on` said no. The target is
     /// then as it was, unless the error is [`PlanError::NotUndone`].
     pub fn apply(&self, go_on: &dyn Fn() -> bool) -> Result<(), PlanError> {
+        let root = &self.target.root;
+        if let State::Project(_) = self.target.state() {
+            // A run that created this can have been killed at its very end.
+            for directory in root.ancestors().filter(|d| d.file_name().is_some()) {
+                staging::sweep(&staging::beside(directory));
+            }
+        }
         if self.is_empty() {
+            staging::sweep(&staging::inside(root));
             return Ok(());
         }
         match self.target.state() {
@@ -71,6 +79,15 @@ impl Plan {
                 .permissions();
             if permissions.readonly() {
                 return Err(PlanError::io("write into", outermost)(
+                    ErrorKind::PermissionDenied.into(),
+                ));
+            }
+            let is_alike = disk::have_one_owner(&new, outermost)
+                .and_then(|owner| Ok(owner && disk::have_one_group(&new, outermost)?))
+                .map_err(PlanError::io("look at", outermost))?;
+            if !is_alike {
+                // Only the directory itself keeps its owner and group.
+                return Err(PlanError::io("replace", outermost)(
                     ErrorKind::PermissionDenied.into(),
                 ));
             }
@@ -172,15 +189,20 @@ impl Plan {
             disk::refuse_links(root, &step.path)?;
             let path = step.path.under(root);
             let name = index.to_string();
+            let new = staging.new_files().join(&name);
             if let Some(had) = &step.had {
-                move_away(&path, &staging.old_files().join(&name), had)?;
+                let old = staging.old_files().join(&name);
+                move_away(&path, &old, had)?;
+                if let Some(file) = &self.writes[index].file {
+                    disk::keep_permissions(&old, &new, file.executable)?;
+                }
                 check(go_on)?;
             }
             if step.wrote.is_some() {
                 if let Some(parent) = path.parent() {
                     disk::create_dirs(parent)?;
                 }
-                disk::place(&staging.new_files().join(&name), &path)?;
+                disk::place(&new, &path)?;
             }
         }
         check(go_on)?;

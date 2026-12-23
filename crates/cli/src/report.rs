@@ -14,11 +14,25 @@ use crate::texts::{fill, text};
 
 /// Prints one text. A closed output, as with `| head`, is no reason to stop.
 pub(crate) fn line(text: &str) {
-    let _ = writeln!(io::stdout(), "{text}");
+    let _ = writeln!(io::stdout(), "{}", printable(text));
 }
 
 pub(crate) fn note(text: &str) {
-    let _ = writeln!(io::stderr(), "{text}");
+    let _ = writeln!(io::stderr(), "{}", printable(text));
+}
+
+/// Shows control characters instead of sending them to the terminal, where
+/// one from an answers file or a file name could change what is on the screen.
+fn printable(text: &str) -> String {
+    let mut shown = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c.is_control() && c != '\n' {
+            shown.extend(c.escape_debug());
+        } else {
+            shown.push(c);
+        }
+    }
+    shown
 }
 
 pub(crate) fn error(failure: &Failure) {

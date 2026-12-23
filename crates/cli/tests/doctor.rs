@@ -62,7 +62,6 @@ fn a_skill_copy_that_differs_is_named_with_the_repair() {
     assert!(ran.stdout.contains("npm --prefix tools run sync:agents"));
 }
 
-/// Scenario: project-check: Interrupted run found
 #[test]
 fn a_killed_run_is_reported_with_the_way_out() {
     let space = project();

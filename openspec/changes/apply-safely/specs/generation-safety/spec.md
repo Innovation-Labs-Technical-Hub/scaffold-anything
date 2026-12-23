@@ -32,6 +32,11 @@ directory unless it is a project the tool generated, identified by its
 - **WHEN** the target has a `.scaffold/` directory whose files are missing, damaged or name a path outside the project
 - **THEN** the tool exits non-zero, writes nothing and names the file
 
+#### Scenario: Files appear while the questions are open
+
+- **WHEN** a file appears in the target directory while the tool waits for the user
+- **THEN** the tool exits non-zero, writes nothing and names what it found
+
 ### Requirement: Plan before apply
 
 Every change to an existing project MUST be shown as a plan listing each file
@@ -53,7 +58,8 @@ is written. Apply MUST do only what the plan says.
 The tool MUST NOT overwrite a file whose content differs from the hash the
 tool recorded when it last wrote it, and MUST NOT write through a symbolic
 link inside the project. A run that kept such a file SHALL end with an exit
-code of its own, so that a script notices it.
+code of its own, so that a script notices it. A file the tool replaces SHALL
+keep the permissions the user gave it.
 
 #### Scenario: Changed file kept
 
@@ -69,6 +75,11 @@ code of its own, so that a script notices it.
 
 - **WHEN** a `.scaffold-new` file with other content already exists next to a conflict
 - **THEN** it is left as is and the new version gets the next free numbered name
+
+#### Scenario: Permissions kept
+
+- **WHEN** the user changed the permissions of a generated file and the tool updates its content
+- **THEN** the file has the new content and the user's permissions
 
 #### Scenario: Directory replaced by a link
 
@@ -105,6 +116,16 @@ undone by the next run.
 - **WHEN** the process is killed while it changes an existing project or fills a directory that cannot be replaced
 - **THEN** the next run restores every file to what it was before it does anything else, and says so
 
+#### Scenario: Something else beside a killed run
+
+- **WHEN** a killed run left its staging directory and somebody put another file into it
+- **THEN** the next run still restores every file, and keeps the other file
+
+#### Scenario: Killed run that had moved the answers
+
+- **WHEN** a run was killed after it moved the answers file away, and the next run is given that answers file
+- **THEN** the files are restored before the answers are read
+
 #### Scenario: Ctrl+C while writing
 
 - **WHEN** the user presses Ctrl+C while files are written
@@ -122,6 +143,22 @@ undone by the next run.
 
 ## ADDED Requirements
 
+### Requirement: Only its own staging directory
+
+The tool SHALL use a staging directory only when it made it itself or it is
+empty, and MUST NOT follow a symbolic link in it. It MUST refuse one that
+belongs to another user.
+
+#### Scenario: Link where files are prepared
+
+- **WHEN** the staging directory, or an entry of it that the tool uses, is a symbolic link
+- **THEN** the tool exits non-zero, names the place, and changes nothing there or behind the link
+
+#### Scenario: Directory of the user where files are prepared
+
+- **WHEN** a directory of the user has the name of the staging directory
+- **THEN** the tool exits non-zero, names it and changes nothing in it
+
 ### Requirement: One run per target
 
 Two runs MUST NOT write to one target at the same time.
@@ -130,6 +167,11 @@ Two runs MUST NOT write to one target at the same time.
 
 - **WHEN** two runs create the same project at the same time
 - **THEN** one completes, the other exits non-zero, and the project is complete
+
+#### Scenario: Another run still working
+
+- **WHEN** the tool looks at a project that another run is changing
+- **THEN** it says that another run is writing there, and not that one was killed
 
 ### Requirement: Surroundings reported
 

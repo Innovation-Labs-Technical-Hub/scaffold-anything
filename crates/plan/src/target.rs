@@ -178,13 +178,16 @@ fn locate(path: &Path) -> Result<(PathBuf, PathBuf), PlanError> {
 fn classify(root: &Path) -> Result<State, PlanError> {
     let staging = staging::inside(root);
     if staging::has_journal(&staging) {
+        if staging::is_busy(&staging) {
+            return Err(PlanError::Busy { staging });
+        }
         return Ok(State::Unfinished);
     }
     let mut names = Vec::new();
     for entry in fs::read_dir(root).map_err(PlanError::io("read", root))? {
         let entry = entry.map_err(PlanError::io("read", root))?;
         // A killed run can leave its staging directory; the next one uses it.
-        if entry.path() != staging || !staging::is_ours(&staging) {
+        if entry.path() != staging || !staging::is_leftover(&staging) {
             names.push(entry.file_name());
         }
     }

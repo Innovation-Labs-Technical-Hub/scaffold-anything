@@ -103,6 +103,7 @@ fn outdated() -> tempfile::TempDir {
     space
 }
 
+/// Scenario: project-check: Interrupted run found
 #[test]
 fn a_changed_project_is_put_back_whenever_the_run_is_killed() {
     let finished = outdated();
@@ -122,6 +123,9 @@ fn a_changed_project_is_put_back_whenever_the_run_is_killed() {
             .exists()
         {
             undone += 1;
+            let ran = scaffold(space.path(), &["doctor", "demo"]);
+            assert_eq!(ran.code, Some(1), "{ran:?}");
+            assert!(ran.stdout.contains("Run `scaffold new demo`"), "{ran:?}");
             // The run that undoes the change is killed as well, sometimes.
             if moment % 3 == 0 {
                 kill_after(time * (moment % 7) / 10, space.path(), NEW);
@@ -137,9 +141,10 @@ fn a_changed_project_is_put_back_whenever_the_run_is_killed() {
         assert_eq!(ran.code, Some(1), "{ran:?}");
         fs::remove_file(space.path().join("other.toml")).expect("removed");
         let mut now = picture(space.path());
+        // A run killed before its first step or after its last one leaves the
+        // directory it prepared files in.
+        now.retain(|name, _| !name.starts_with("demo/.scaffold-staging"));
         if now != finished {
-            // A run killed before its first step leaves its preparations.
-            now.retain(|name, _| !name.starts_with("demo/.scaffold-staging"));
             assert_same(&now, &before);
         }
         let ran = scaffold(space.path(), NEW);

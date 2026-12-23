@@ -1,9 +1,10 @@
 use std::fs;
+use std::mem::discriminant;
 use std::path::{Path, PathBuf};
 
 use scaffold_answers::{Answers, Given};
 use scaffold_compose::Engine;
-use scaffold_plan::{Change, Plan, Project, State, Target, restore};
+use scaffold_plan::{Change, Plan, PlanError, Project, State, Target, restore};
 use scaffold_prompt::Terminal;
 
 use crate::args::New;
@@ -20,11 +21,17 @@ pub(crate) fn run(engine: &Engine, args: &New) -> Result<Outcome, Failure> {
     if is_interactive && !Terminal::is_usable() {
         return Err(Failure::Usage(text("error.no_terminal")));
     }
-    let stop = Stop::listen();
+    if let Some(directory) = &args.directory {
+        // Before the answers are read: they can be a file of the project that
+        // a killed run moved away.
+        open(directory, args.dry_run)?;
+    }
     let given = match &args.answers {
         Some(file) => read_answers(file)?,
         None => Given::default(),
     };
+    // Only from here on: a signal ends the reading of answers at once.
+    let stop = Stop::listen();
     let run = Run {
         engine,
         only_show: args.dry_run,
@@ -46,7 +53,9 @@ pub(crate) fn run(engine: &Engine, args: &New) -> Result<Outcome, Failure> {
         }
         (None, None, None) => None,
     };
-    let target = directory.map(|path| run.open(&path)).transpose()?;
+    let target = directory
+        .map(|path| open(&path, args.dry_run))
+        .transpose()?;
     if let Some(target) = &target
         && let State::Project(project) = target.state()
     {
@@ -89,6 +98,35 @@ fn parse(source: &str, file: &str) -> Result<Given, Failure> {
     })
 }
 
+/// Looks at the target. What an earlier run left half done is undone first.
+fn open(path: &Path, only_show: bool) -> Result<Target, Failure> {
+    let target = Target::inspect(path)?;
+    if !matches!(target.state(), State::Unfinished) {
+        return Ok(target);
+    }
+    let shown = target.path().display().to_string();
+    if only_show {
+        return Err(Failure::Failed(fill(
+            "error.unfinished",
+            &[("path", &shown)],
+        )));
+    }
+    let kept = restore(&target)?;
+    report::restored(&shown, &kept);
+    Ok(Target::inspect(path)?)
+}
+
+/// Looks at the target of a new project again. While the questions were open
+/// somebody may have put something there.
+fn look_again(target: &Target) -> Result<Target, Failure> {
+    let now = Target::inspect(target.path())?;
+    if discriminant(now.state()) == discriminant(target.state()) {
+        return Ok(now);
+    }
+    let path = target.path().to_path_buf();
+    Err(PlanError::ChangedMeanwhile { path }.into())
+}
+
 struct Run<'a> {
     engine: &'a Engine,
     /// Whether to show what would happen and do nothing.
@@ -97,24 +135,6 @@ struct Run<'a> {
 }
 
 impl Run<'_> {
-    /// Looks at the target. What an earlier run left half done is undone first.
-    fn open(&self, path: &Path) -> Result<Target, Failure> {
-        let target = Target::inspect(path)?;
-        if !matches!(target.state(), State::Unfinished) {
-            return Ok(target);
-        }
-        let shown = target.path().display().to_string();
-        if self.only_show {
-            return Err(Failure::Failed(fill(
-                "error.unfinished",
-                &[("path", &shown)],
-            )));
-        }
-        let kept = restore(&target)?;
-        report::restored(&shown, &kept);
-        Ok(Target::inspect(path)?)
-    }
-
     fn plan(&self, target: &Target, answers: &Answers) -> Result<Plan, Failure> {
         let tree = self.engine.generate(answers).map_err(|error| {
             Failure::Failed(fill("error.generate", &[("reason", &error.to_string())]))
@@ -161,6 +181,7 @@ impl Run<'_> {
         let mut wizard = Wizard::new(self.engine, &mut terminal, target);
         loop {
             let (target, answers) = wizard.fill()?;
+            let target = look_again(&target)?;
             let plan = self.plan(&target, &answers)?;
             report::note("");
             report::answers(self.engine, &answers, &plan)?;
@@ -169,7 +190,10 @@ impl Run<'_> {
                 return self.finish_new(&answers, &plan);
             }
             match wizard.confirm()? {
-                Decision::Write => return self.finish_new(&answers, &plan),
+                Decision::Write => {
+                    let plan = self.plan(&look_again(&target)?, &answers)?;
+                    return self.finish_new(&answers, &plan);
+                }
                 Decision::Back => {}
             }
         }
@@ -204,6 +228,7 @@ impl Run<'_> {
             return Ok(Outcome::Done);
         }
         if plan.is_empty() {
+            self.write(&plan)?; // It may still have to clean up.
             line(&fill("done.nothing", &[("path", &path)]));
         } else {
             if is_interactive {
