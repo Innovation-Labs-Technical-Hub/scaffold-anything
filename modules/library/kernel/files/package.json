@@ -1,5 +1,5 @@
 {
-  "name": "@scaffold-sample/kernel",
+  "name": "@repo/kernel",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",

@@ -1,0 +1,92 @@
+import { drizzleAdapter } from '@better-auth/drizzle-adapter';
+import type { Connection, Scope } from '@repo/database/service';
+import { product } from '@repo/sample-service-contract';
+import { betterAuth } from 'better-auth';
+import type { Log } from '../log.ts';
+import { aboutError } from '../log.ts';
+import { scoped, scopeOf } from './access.ts';
+import type { Mailer } from './mail.ts';
+import { mails } from './mail.ts';
+import * as tables from './tables.ts';
+
+/** Who asks, and which rows they may see at all. */
+export interface Actor {
+  userId: string;
+  scope: Scope;
+}
+
+export interface Identity {
+  /** Answers everything below `/api/auth/`. */
+  handle(request: Request): Promise<Response>;
+  /** The user of a valid session, read from the database every time. */
+  actorOf(headers: Headers): Promise<Actor | undefined>;
+}
+
+export interface IdentityNeeds {
+  connection: Connection;
+  secret: string;
+  webOrigin: string;
+  /** Holds the address of the client, and no client can set it. */
+  addressHeader: string;
+  mailer: Mailer;
+  log: Log;
+}
+
+export function createIdentity(needs: IdentityNeeds): Identity {
+  const { connection, secret, webOrigin, addressHeader, mailer, log } = needs;
+  const auth = betterAuth({
+    ...scoped(connection),
+    appName: product.name,
+    // The browser knows only the web app, which passes `/api/` on to here.
+    baseURL: webOrigin,
+    basePath: '/api/auth',
+    trustedOrigins: [webOrigin],
+    secret,
+    database: drizzleAdapter(connection, { provider: 'pg', schema: tables, transaction: true }),
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 12,
+      // Without this, anybody can sign up with the address of somebody else,
+      // and the answer tells who has an account.
+      requireEmailVerification: true,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: ({ user, url }) => mailer.send(mails.resetPassword(user.email, url)),
+      onExistingUserSignUp: ({ user }) => mailer.send(mails.signUpAgain(user.email, webOrigin)),
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: ({ user, url }) => mailer.send(mails.confirm(user.email, url)),
+    },
+    // In the database, so that several instances count together.
+    rateLimit: { enabled: true, storage: 'database' },
+    advanced: {
+      ipAddress: { ipAddressHeaders: [addressHeader] },
+      useSecureCookies: webOrigin.startsWith('https:'),
+      // An answer that waits for the mail would tell whether an account exists.
+      backgroundTasks: {
+        handler: (task) => {
+          task.catch((error: unknown) => log('error', 'mail not sent', aboutError(error)));
+        },
+      },
+    },
+    logger: {
+      // The first line only, and no arguments: the rest can hold values.
+      log: (level, message) =>
+        log(level === 'debug' ? 'info' : level, 'auth', { message: firstLine(message) }),
+    },
+    telemetry: { enabled: false },
+  });
+  return {
+    handle: (request) => auth.handler(request),
+    async actorOf(headers) {
+      const session = await auth.api.getSession({ headers });
+      if (!session) return undefined;
+      const scope = await scopeOf(connection, session);
+      return scope && { userId: session.user.id, scope };
+    },
+  };
+}
+
+const firstLine = (text: string) => text.split('\n', 1)[0];

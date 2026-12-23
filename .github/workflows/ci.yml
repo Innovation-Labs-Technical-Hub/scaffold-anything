@@ -28,6 +28,18 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    services:
+      # The tests of generated projects make databases of their own on it.
+      postgres:
+        image: postgres:18.7-alpine3.25@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready --username postgres"
+          --health-interval 2s
+          --health-retries 30
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

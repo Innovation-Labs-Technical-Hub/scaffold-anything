@@ -1,0 +1,11 @@
+[module]
+id = "library.tenancy.none"
+kind = "library"
+summary = "module.tenancy-none"
+ecosystem = "ts"
+
+[placement]
+root = "{libs_core}/database"
+
+[requires]
+modules = ["library.database"]

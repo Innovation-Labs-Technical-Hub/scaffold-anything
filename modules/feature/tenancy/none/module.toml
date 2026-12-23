@@ -1,0 +1,11 @@
+[module]
+id = "feature.tenancy.none"
+kind = "feature"
+summary = "module.tenancy-none"
+ecosystem = "ts"
+
+[placement]
+root = "services/{service}"
+
+[requires]
+modules = ["library.tenancy.none", "stack.service.ts.hono"]

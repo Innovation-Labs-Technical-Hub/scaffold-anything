@@ -8,7 +8,22 @@ ecosystem = "ts"
 root = "services/{service}"
 
 [requires]
-modules = ["ecosystem.ts", "library.kernel"]
+modules = ["ecosystem.ts", "library.database", "library.kernel"]
 
 [interaction]
 provides = ["openapi:api"]
+
+[[contribute]]
+file = "README.md"
+format = "markdown-sections"
+fragment = "contrib/README.md"
+
+[[contribute]]
+file = ".principles/README.md"
+format = "markdown-sections"
+fragment = "contrib/principles.md"
+
+[[contribute]]
+file = "mise.toml"
+format = "toml"
+fragment = "contrib/mise.toml"

@@ -23,6 +23,7 @@ modules = ["license.proprietary"]
 question = "platforms"
 value = "backend"
 rank = 1
+modules = ["infra.mailpit", "infra.postgres"]
 
 [[option]]
 question = "service.language"
@@ -35,3 +36,9 @@ question = "service.framework"
 value = "hono"
 rank = 1
 modules = ["stack.service.ts.hono"]
+
+[[option]]
+question = "service.tenancy"
+value = "none"
+rank = 1
+modules = ["feature.tenancy.none", "library.tenancy.none"]

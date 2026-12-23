@@ -2,7 +2,7 @@
 # `cargo xtask catalog propose` looks for newer ones.
 
 [licenses]
-allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "MIT OR Apache-2.0"]
+allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "MIT-0", "MIT OR Apache-2.0"]
 
 [[version]]
 id = "tool:node"
@@ -80,4 +80,55 @@ license = "MIT"
 [[version]]
 id = "image:oven/bun"
 version = "1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a"
+license = "MIT"
+
+[[version]]
+id = "npm:better-auth"
+version = "1.7.31"
+license = "MIT"
+
+[[version]]
+id = "npm:@better-auth/drizzle-adapter"
+version = "1.7.31"
+license = "MIT"
+
+[[version]]
+id = "npm:drizzle-orm"
+version = "0.45.4"
+license = "Apache-2.0"
+
+[[version]]
+id = "npm:drizzle-kit"
+version = "0.31.11"
+license = "MIT"
+
+[[version]]
+id = "npm:pg"
+version = "8.23.1"
+license = "MIT"
+
+[[version]]
+id = "npm:@types/pg"
+version = "8.23.1"
+license = "MIT"
+
+[[version]]
+id = "npm:nodemailer"
+version = "10.6.7"
+license = "MIT-0"
+
+[[version]]
+id = "npm:@types/nodemailer"
+version = "8.0.2"
+license = "MIT"
+
+[[version]]
+id = "image:postgres"
+version = "18.7-alpine3.25@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5"
+license = "PostgreSQL"
+exception = "Runs as a separate, unmodified service. The license is permissive."
+
+[[version]]
+id = "image:axllent/mailpit"
+version = "v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721"
 license = "MIT"

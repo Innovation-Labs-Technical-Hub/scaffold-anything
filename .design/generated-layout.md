@@ -51,18 +51,18 @@ Answers (*example*): back end TypeScript with two services, web React.
 
 ```text
 order-desk/
-  apps/web/                     React app (package @order-desk/web)
-  services/api/                 HTTP API (package @order-desk/api)
+  apps/web/                     React app (package @repo/web)
+  services/api/                 HTTP API (package @repo/api)
     modules/orders/             business module, its own package
     modules/billing/
-  services/worker/              background jobs (package @order-desk/worker)
-  libs/core/ts/kernel/          shared domain types (package @order-desk/kernel)
+  services/worker/              background jobs (package @repo/worker)
+  libs/core/ts/kernel/          shared domain types (package @repo/kernel)
   libs/core/ts/database/        tenant-scoped data access
   libs/utils/ts/date-format/    one helper library, named for what it does
   contracts/openapi/api.yaml
   infra/docker/compose/{api,worker,web,postgres}.yaml
   package.json                  workspaces: apps/*, services/*, services/*/modules/*, libs/*/ts/*
-  turbo.json
+  turbo.jsonc
 ```
 
 ### Example 2: several ecosystems

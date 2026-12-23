@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use scaffold_answers::{Project, Slug};
 
 use crate::prose;
@@ -27,6 +29,8 @@ pub struct Identity {
     everywhere: Vec<(String, String)>,
     /// These and the spellings only people read, longest first.
     in_prose: Vec<(String, String)>,
+    /// These and the display name, as it is written inside a JSON string.
+    in_json: Vec<(String, String)>,
 }
 
 /// A trace of the sample identity that no spelling covers.
@@ -121,13 +125,17 @@ impl Identity {
             ]));
         }
         in_prose.extend(everywhere.iter().cloned());
+        let mut in_json = everywhere.clone();
+        in_json.push(("Scaffold Sample".to_owned(), inside_json(&project.name)));
         let longest_first =
             |a: &(String, String), b: &(String, String)| (b.0.len(), &a.0).cmp(&(a.0.len(), &b.0));
         everywhere.sort_by(longest_first);
         in_prose.sort_by(longest_first);
+        in_json.sort_by(longest_first);
         Self {
             everywhere,
             in_prose,
+            in_json,
         }
     }
 
@@ -135,13 +143,20 @@ impl Identity {
     ///
     /// # Errors
     ///
-    /// Returns every trace of the sample that no spelling covers. The display
-    /// name and the copyright line are covered only in prose.
+    /// Returns every trace of the sample that no spelling covers. The copyright
+    /// line is covered only in prose, the display name also in JSON: only there
+    /// is one way to write any text without changing what surrounds it.
     pub fn text(&self, path: &str, text: &str) -> Result<String, Vec<Leftover>> {
         let prose = prose::start(path, text).unwrap_or(text.len());
         let (parsed, prose) = text.split_at(prose);
         let mut output = Output::default();
-        output.rewrite(parsed, &self.everywhere);
+        let is_json = Path::new(path).extension().is_some_and(|e| e == "json");
+        let in_parsed = if is_json {
+            &self.in_json
+        } else {
+            &self.everywhere
+        };
+        output.rewrite(parsed, in_parsed);
         output.rewrite(prose, &self.in_prose);
         Self::finish(output)
     }
@@ -177,6 +192,20 @@ impl Identity {
             Err(leftovers)
         }
     }
+}
+
+/// The text as it is written between the quotes of a JSON string.
+fn inside_json(text: &str) -> String {
+    let mut written = String::new();
+    for c in text.chars() {
+        match c {
+            '"' | '\\' => written.extend(['\\', c]),
+            // A name has no control characters; none may pass if that changes.
+            c if c.is_control() => {}
+            c => written.push(c),
+        }
+    }
+    written
 }
 
 /// The text in lowercase with every gap as one space, and for each byte of it
@@ -264,6 +293,16 @@ mod tests {
         );
     }
 
+    /// Scenario: composition: Display name in a JSON file
+    #[test]
+    fn the_display_name_is_escaped_in_json() {
+        let identity = Identity::new(&project("Say \"hi\" \\o/", "say-hi"), None);
+        assert_eq!(
+            identity.text("product.json", "{ \"name\": \"Scaffold Sample\" }"),
+            Ok(r#"{ "name": "Say \"hi\" \\o/" }"#.to_owned())
+        );
+    }
+
     /// Scenario: composition: Display name in a structured file
     #[test]
     fn the_display_name_is_refused_where_a_program_reads_it() {
@@ -275,7 +314,7 @@ mod tests {
             }])
         };
         assert_eq!(
-            identity.text("package.json", "{\n\"x\": \"Scaffold Sample\"}"),
+            identity.text("compose.yaml", "\nx: Scaffold Sample"),
             line(2)
         );
         assert_eq!(

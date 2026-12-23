@@ -1,0 +1,26 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { CASING } from '@repo/database/service';
+import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api';
+import { expect, test } from 'vitest';
+import { describeApi } from './modules.ts';
+import * as schema from './schema.ts';
+
+const read = async (path: string) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+
+test('contracts/openapi describes the routes as they are', async () => {
+  const written = await read('../../../contracts/openapi/sample-service.json');
+  const real = JSON.parse(JSON.stringify(describeApi()));
+  expect(written, 'run `bun run openapi` in services/sample-service').toEqual(real);
+});
+
+test('the migrations make the tables that the code declares', async () => {
+  const files = await readdir(new URL('../migrations/meta', import.meta.url));
+  const latest = files
+    .filter((name) => name.endsWith('_snapshot.json'))
+    .sort()
+    .at(-1);
+  const before = await read(`../migrations/meta/${latest}`);
+  const now = generateDrizzleJson(schema, before.id, undefined, CASING);
+  const missing = await generateMigration(before, now);
+  expect(missing, 'run `bun run migration` in services/sample-service').toEqual([]);
+});

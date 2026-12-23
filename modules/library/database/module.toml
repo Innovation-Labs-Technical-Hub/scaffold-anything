@@ -1,0 +1,11 @@
+[module]
+id = "library.database"
+kind = "library"
+summary = "module.database"
+ecosystem = "ts"
+
+[placement]
+root = "{libs_core}/database"
+
+[requires]
+modules = ["ecosystem.ts"]

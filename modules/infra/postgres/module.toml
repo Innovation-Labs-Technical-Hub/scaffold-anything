@@ -1,0 +1,9 @@
+[module]
+id = "infra.postgres"
+kind = "infrastructure"
+summary = "module.postgres"
+
+[[contribute]]
+file = "compose.yaml"
+format = "compose-include"
+fragment = "contrib/compose.yaml"

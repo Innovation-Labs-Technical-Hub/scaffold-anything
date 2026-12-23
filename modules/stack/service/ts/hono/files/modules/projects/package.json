@@ -1,0 +1,21 @@
+{
+  "name": "@repo/sample-service-projects",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./module": "./src/module.ts",
+    "./tables": "./src/tables.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "1.6.4",
+    "@repo/database": "workspace:*",
+    "@repo/kernel": "workspace:*",
+    "@repo/sample-service-contract": "workspace:*",
+    "hono": "5.0.3"
+  }
+}

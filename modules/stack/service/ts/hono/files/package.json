@@ -1,21 +1,35 @@
 {
-  "name": "@scaffold-sample/sample-service",
+  "name": "@repo/sample-service",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun run --watch src/server.ts",
-    "build": "bun build src/server.ts --target=bun --outdir=dist",
+    "settings": "node scripts/local-settings.mjs",
+    "dev": "bun run migrate && bun run --watch src/server.ts",
+    "build": "bun build src/server.ts src/migrate.ts --target=bun --outdir=dist",
     "start": "bun run dist/server.js",
+    "migrate": "bun run src/migrate.ts",
+    "migration": "drizzle-kit generate",
+    "openapi": "bun run src/write-openapi.ts",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run --dir src"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.31",
     "@hono/zod-openapi": "1.6.4",
-    "@scaffold-sample/kernel": "workspace:*",
+    "@repo/database": "workspace:*",
+    "@repo/kernel": "workspace:*",
+    "@repo/sample-service-contract": "workspace:*",
+    "@repo/sample-service-projects": "workspace:*",
+    "@repo/sample-service-tasks": "workspace:*",
+    "better-auth": "1.7.31",
+    "drizzle-orm": "0.45.4",
     "hono": "5.0.3",
+    "nodemailer": "10.6.7",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/bun": "1.4.4"
+    "@types/bun": "1.4.4",
+    "@types/nodemailer": "8.0.2",
+    "drizzle-kit": "0.31.11"
   }
 }

@@ -34,3 +34,10 @@ stage = "stack"
 kind = "one"
 each = "services"
 when = ["service.language=ts"]
+
+[[question]]
+id = "service.tenancy"
+stage = "stack"
+kind = "one"
+each = "services"
+when = ["service.language=ts"]

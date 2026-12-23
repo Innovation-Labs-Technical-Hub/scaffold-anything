@@ -88,6 +88,7 @@
     - **Services:** `api`
     - **Language (api):** TypeScript. Runs on Bun, and shares types and tools with the web app.
     - **Framework (api):** Hono. Small, built on web standards, and runs on Bun and on Cloudflare Workers.
+    - **Tenants (api):** No tenants. Every user has their own data. The simplest start.
 
     ## Consequences
 
@@ -96,8 +97,12 @@
     - The root of the project: rules, design, specs, agent files and checks.
     - The MIT License.
     - The TypeScript workspace: Bun, Turborepo, Biome, dependency-cruiser and Vitest.
+    - The database library: one door for modules, migrations and test databases.
     - A library with what every part of the domain needs.
+    - Data access without tenants.
     - A service on Bun with Hono, built from modules.
+    - Catches the mail of the services during development.
+    - PostgreSQL for development and tests.
 
     A later choice gets a record of its own that says which one it replaces.
 ==> .design/decisions/README.md (base)
@@ -145,6 +150,9 @@
     - [engineering.md](engineering.md): tests, dependencies, size
     - [security.md](security.md): secrets, dependencies, untrusted text
     - [typescript.md](typescript.md): layers, modules and what they may use
+    - [back-end.md](back-end.md): data, sessions, rights and errors of a service
+==> .principles/back-end.md (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/principles/back-end.md
 ==> .principles/engineering.md (base)
     = modules/base/principles/engineering.md
 ==> .principles/layout.md (base)
@@ -269,6 +277,16 @@
     npm ci --prefix tools --ignore-scripts
     ```
 
+    The services need PostgreSQL and a mail server. For development both run in
+    containers, reachable from this machine only:
+
+    ```sh
+    docker compose up --detach --wait
+    ```
+
+    Without Docker, name your own in the settings of the service, which the setup
+    wrote. The tests read the address of theirs from `TEST_DATABASE_URL`.
+
     ## Check
 
     ```sh
@@ -307,6 +325,9 @@
     | `libs/core/ts/` | Libraries of the TypeScript workspace |
     | `biome.jsonc`, `tools/lint/` | Format and lint rules |
     | `.dependency-cruiser.cjs` | Which part may import which |
+    | Path | Holds |
+    | --- | --- |
+    | `services/api/` | The back end. Its [README](services/api/README.md) explains the layers, the settings, and how to remove the sample modules |
 
     ## License
 
@@ -330,6 +351,11 @@
     bun run dev
     bun run check
     ```
+
+    | Address | Is |
+    | --- | --- |
+    | http://localhost:3001 | The API of `services/api/` |
+    | http://localhost:8025 | Every mail the services sent. None leaves this machine |
 ==> THIRD_PARTY_NOTICES.md (base)
     = modules/base/THIRD_PARTY.md
 ==> biome.jsonc (ecosystem.ts)
@@ -344,7 +370,7 @@
           "devDependencies": {
             "@biomejs/biome": "2.6.11",
             "@types/node": "24.19.5",
-    ... 347 lines
+    ... 653 lines
 ==> bunfig.toml (ecosystem.ts)
     = modules/ecosystem/ts/files/bunfig.toml
 ==> compose.yaml (base)
@@ -352,26 +378,489 @@
     # infra/docker/compose/; this file only lists them.
     name: order-desk
 
-    include: []
+    include:
+      - infra/docker/compose/mailpit.yaml
+      - infra/docker/compose/postgres.yaml
 ==> contracts/README.md (base)
     = modules/base/files/contracts/README.md
+==> contracts/openapi/api.json (stack.service.ts.hono)
+    {
+      "openapi": "3.1.0",
+      "info": {
+        "title": "Order Desk",
+        "version": "1"
+      },
+      "components": {
+        "schemas": {
+          "Project": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "archivedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "createdAt",
+              "archivedAt"
+            ]
+          },
+          "Problem": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "status": {
+                "type": "integer"
+              },
+              "code": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "message"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "title",
+              "status",
+              "code"
+            ]
+          },
+          "Task": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "projectId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              },
+              "done": {
+                "type": "boolean"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "projectId",
+              "title",
+              "done",
+              "createdAt"
+            ]
+          }
+        },
+        "parameters": {}
+      },
+      "paths": {
+        "/api/projects": {
+          "get": {
+            "responses": {
+              "200": {
+                "description": "Your newest projects",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Project"
+                          }
+                        },
+                        "more": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "more"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ]
+                  }
+                }
+              }
+            },
+            "responses": {
+              "201": {
+                "description": "The new project",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Project"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "The name is not valid",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "You already use this name",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/projects/{id}/archive": {
+          "post": {
+            "parameters": [
+              {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "required": true,
+                "name": "id",
+                "in": "path"
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "The archived project",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Project"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "You have no such project",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "It is archived already",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/projects/{id}/tasks": {
+          "get": {
+            "parameters": [
+              {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "required": true,
+                "name": "id",
+                "in": "path"
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "The newest tasks of the project",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Task"
+                          }
+                        },
+                        "more": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "more"
+                      ]
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "You have no such project",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "parameters": [
+              {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "required": true,
+                "name": "id",
+                "in": "path"
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "title"
+                    ]
+                  }
+                }
+              }
+            },
+            "responses": {
+              "201": {
+                "description": "The new task",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "The title is not valid",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "You have no such project",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "The project is archived",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/tasks/{id}": {
+          "patch": {
+            "parameters": [
+              {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "required": true,
+                "name": "id",
+                "in": "path"
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "done": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "done"
+                    ]
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "The changed task",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "The change is not valid",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "You have no such task",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "webhooks": {}
+    }
 ==> infra/docker/README.md (base)
     = modules/base/files/infra/docker/README.md
+==> infra/docker/compose/mailpit.yaml (infra.mailpit)
+    = modules/infra/mailpit/files/infra/docker/compose/mailpit.yaml
+==> infra/docker/compose/postgres.yaml (infra.postgres)
+    = modules/infra/postgres/files/infra/docker/compose/postgres.yaml
 ==> infra/terraform/README.md (base)
     = modules/base/files/infra/terraform/README.md
 ==> libs/core/README.md (base)
     = modules/base/files/libs/core/README.md
+==> libs/core/ts/database/README.md (library.database)
+    = modules/library/database/files/README.md
+==> libs/core/ts/database/package.json (library.database)
+    = modules/library/database/files/package.json
+==> libs/core/ts/database/src/connection.ts (library.database)
+    = modules/library/database/files/src/connection.ts
+==> libs/core/ts/database/src/door.test.ts (library.database)
+    = modules/library/database/files/src/door.test.ts
+==> libs/core/ts/database/src/door.ts (library.database)
+    = modules/library/database/files/src/door.ts
+==> libs/core/ts/database/src/errors.ts (library.database)
+    = modules/library/database/files/src/errors.ts
+==> libs/core/ts/database/src/index.ts (library.database)
+    = modules/library/database/files/src/index.ts
+==> libs/core/ts/database/src/migrate.ts (library.database)
+    = modules/library/database/files/src/migrate.ts
+==> libs/core/ts/database/src/scope.ts (library.tenancy.none)
+    = modules/library/tenancy/none/files/src/scope.ts
+==> libs/core/ts/database/src/service.ts (library.database)
+    = modules/library/database/files/src/service.ts
+==> libs/core/ts/database/src/table.ts (library.database)
+    = modules/library/database/files/src/table.ts
+==> libs/core/ts/database/src/testing-scope.ts (library.tenancy.none)
+    = modules/library/tenancy/none/files/src/testing-scope.ts
+==> libs/core/ts/database/src/testing.ts (library.database)
+    = modules/library/database/files/src/testing.ts
+==> libs/core/ts/database/tsconfig.json (library.database)
+    = modules/library/database/files/tsconfig.json
+==> libs/core/ts/kernel/README.md (library.kernel)
+    = modules/library/kernel/files/README.md
 ==> libs/core/ts/kernel/package.json (library.kernel)
-    {
-      "name": "@order-desk/kernel",
-      "private": true,
-      "type": "module",
-      "exports": "./src/index.ts",
-      "scripts": {
-        "typecheck": "tsc",
-        "test": "vitest run"
-      }
-    }
+    = modules/library/kernel/files/package.json
 ==> libs/core/ts/kernel/src/clock.ts (library.kernel)
     = modules/library/kernel/files/src/clock.ts
 ==> libs/core/ts/kernel/src/ids.ts (library.kernel)
@@ -402,7 +891,7 @@
 
     [tasks.setup]
     description = "Install everything this repository needs"
-    depends = ["setup:tools", "setup:code"]
+    depends = ["setup:tools", "setup:code", "setup:api"]
 
     [tasks."setup:tools"]
     description = "Install the pinned tools of the checks"
@@ -439,6 +928,10 @@
     [tasks.test]
     description = "Run the tests"
     run = "bun run test"
+
+    [tasks."setup:api"]
+    description = "Write the settings of api for development"
+    run = "node services/api/scripts/local-settings.mjs"
 ==> openspec/README.md (base)
     # Specs
 
@@ -488,6 +981,25 @@
         "vitest": "5.1.2"
       }
     }
+==> services/api/.env.example (stack.service.ts.hono)
+    # The settings of this service for development. `mise run setup` copies this file
+    # to `.env`, which Git ignores, and fills in the secret. In production the same
+    # names are set in the environment, each with a value of its own.
+
+    # The owner of the tables, for `bun run migrate` only.
+    DATABASE_ADMIN_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres
+    # The role that `migrate` makes for the service.
+    DATABASE_URL=postgres://api:api@127.0.0.1:5432/postgres
+
+    # Signs the session cookies: 32 random characters or more.
+    AUTH_SECRET=
+
+    # Where the web app is.
+    WEB_ORIGIN=http://localhost:3000
+
+    # Mail goes to Mailpit, which shows it at http://localhost:8025.
+    SMTP_URL=smtp://127.0.0.1:1025
+    MAIL_FROM=hello@order-desk.example
 ==> services/api/AGENTS.md (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/AGENTS.md
 ==> services/api/CLAUDE.md (stack.service.ts.hono)
@@ -514,50 +1026,773 @@
 ==> services/api/README.md (stack.service.ts.hono)
     # api
 
-    The HTTP service of Order Desk, on Bun with Hono.
+    The HTTP API of Order Desk: Hono on Bun, PostgreSQL with Drizzle, and
+    sign-in with Better Auth. It is a modular monolith: one process, made of
+    modules that keep apart.
 
     ## Run
 
-    ```sh
-    bun run dev      # restarts when a file changes; http://localhost:3001
-    bun run test
-    bun run build    # writes dist/server.js
-    ```
-==> services/api/package.json (stack.service.ts.hono)
+    The database and the mail catcher run in containers; start them from the root
+    of the repository with `docker compose up --detach --wait`. Then, here:
+
+    | Command | Does |
+    | --- | --- |
+    | `bun run settings` | Writes `.env` for development, with a secret of its own. `mise run setup` does it too |
+    | `bun run dev` | Brings the database up to date and starts the service at http://localhost:3001 |
+    | `bun run test` | The tests. They make databases of their own on the PostgreSQL server and remove them |
+    | `bun run migration` | Writes a migration after a change of a `tables.ts` |
+    | `bun run migrate` | Applies the migrations |
+    | `bun run openapi` | Writes `contracts/openapi/api.json` after a change of a route |
+
+    The tests use the server in `TEST_DATABASE_URL`, with a role that may create
+    databases and roles; without it, the one of `docker compose`.
+
+    ## Where things are
+
+    | Path | Holds |
+    | --- | --- |
+    | `contract/` | What clients may rely on: the shapes of requests and answers |
+    | `modules/<name>/src/domain/` | The rules of the business, without any library |
+    | `modules/<name>/src/application/` | The use cases, and as interfaces what they need |
+    | `modules/<name>/src/adapters/` | HTTP routes, and the interfaces filled with the database |
+    | `modules/<name>/src/index.ts` | What other modules may use |
+    | `modules/<name>/src/module.ts`, `tables.ts` | What this service uses to put the module together |
+    | `src/modules.ts` | Who gets what: the only file that knows every module |
+    | `src/identity/` | Accounts, sessions and their mails |
+    | `src/service.ts`, `src/server.ts` | The service as a whole, and the process |
+    | `migrations/` | The history of the tables. Written by `bun run migration`, never changed later |
+
+    ## Settings
+
+    They come from the environment and are checked at the start, in
+    `src/config.ts`. `.env.example` lists those for development.
+
+    | Name | Is |
+    | --- | --- |
+    | `DATABASE_URL` | The database, with the role of the service. The service refuses to start with a role that owns tables |
+    | `DATABASE_ADMIN_URL` | The database, with the owner of the tables. Only `bun run migrate` reads it, and makes the other role |
+    | `AUTH_SECRET` | Signs the sessions: 32 random characters or more. There is no default |
+    | `WEB_ORIGIN` | The address of the web app. A request from another origin changes nothing |
+    | `SMTP_URL`, `MAIL_FROM` | The mail server and the sender |
+    | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client. Sign-in attempts are counted by address |
+    | `HOST`, `PORT` | Where it listens. Without them, `127.0.0.1` and 3001 |
+
+    ## Add a module
+
+    1. Copy the layers of `modules/projects/` to `modules/<name>/`, and change the
+       name in its `package.json`.
+    2. Declare its tables with `defineTable` in its `src/tables.ts`, and list them
+       in `src/schema.ts` of the service. Run `bun run migration`.
+    3. Put it together in `src/modules.ts` of the service, and add its routes.
+    4. Name it in the `dependencies` of the service, run `bun install` and
+       `bun run openapi`.
+
+    ## Remove the sample
+
+    `projects` and `tasks` show how two modules work together. To start without
+    them:
+
+    1. Delete `modules/projects/`, `modules/tasks/`, `contract/src/projects.ts` and
+       `contract/src/tasks.ts`.
+    2. Remove the lines that name them in `package.json`, `src/modules.ts`,
+       `src/schema.ts` and `contract/src/index.ts`, and the tests in
+       `src/app.test.ts` that use their routes.
+    3. As long as nobody uses the database, delete `migrations/` and run
+       `bun run migration`, so that the history starts with your tables. Later,
+       `bun run migration` alone writes a migration that drops theirs.
+    4. Run `bun install`, `bun run openapi` and, at the root, `bun run check`.
+==> services/api/contract/package.json (stack.service.ts.hono)
     {
-      "name": "@order-desk/api",
+      "name": "@repo/api-contract",
       "private": true,
       "type": "module",
+      "exports": "./src/index.ts",
       "scripts": {
-        "dev": "bun run --watch src/server.ts",
-        "build": "bun build src/server.ts --target=bun --outdir=dist",
-        "start": "bun run dist/server.js",
+        "typecheck": "tsc"
+      },
+      "dependencies": {
+        "zod": "4.6.7"
+      }
+    }
+==> services/api/contract/src/index.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/contract/src/index.ts
+==> services/api/contract/src/problem.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/contract/src/problem.ts
+==> services/api/contract/src/product.json (stack.service.ts.hono)
+    {
+      "name": "Order Desk"
+    }
+==> services/api/contract/src/product.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/contract/src/product.ts
+==> services/api/contract/src/projects.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/contract/src/projects.ts
+==> services/api/contract/src/tasks.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/contract/src/tasks.ts
+==> services/api/contract/tsconfig.json (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/contract/tsconfig.json
+==> services/api/drizzle.config.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/drizzle.config.ts
+==> services/api/migrations/0000_start.sql (feature.tenancy.none)
+    = modules/feature/tenancy/none/files/migrations/0000_start.sql
+==> services/api/migrations/meta/0000_snapshot.json (feature.tenancy.none)
+    = modules/feature/tenancy/none/files/migrations/meta/0000_snapshot.json
+==> services/api/migrations/meta/_journal.json (feature.tenancy.none)
+    = modules/feature/tenancy/none/files/migrations/meta/_journal.json
+==> services/api/modules/projects/package.json (stack.service.ts.hono)
+    {
+      "name": "@repo/api-projects",
+      "private": true,
+      "type": "module",
+      "exports": {
+        ".": "./src/index.ts",
+        "./module": "./src/module.ts",
+        "./tables": "./src/tables.ts"
+      },
+      "scripts": {
         "typecheck": "tsc",
         "test": "vitest run"
       },
       "dependencies": {
         "@hono/zod-openapi": "1.6.4",
-        "@order-desk/kernel": "workspace:*",
+        "@repo/database": "workspace:*",
+        "@repo/kernel": "workspace:*",
+        "@repo/api-contract": "workspace:*",
+        "hono": "5.0.3"
+      }
+    }
+==> services/api/modules/projects/src/adapters/database-projects.test.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/projects/src/adapters/database-projects.test.ts
+==> services/api/modules/projects/src/adapters/database-projects.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/projects/src/adapters/database-projects.ts
+==> services/api/modules/projects/src/adapters/routes.ts (stack.service.ts.hono)
+    import type { OpenAPIHono } from '@hono/zod-openapi';
+    import { createRoute, z } from '@hono/zod-openapi';
+    import { NewProject, Project, ProjectList, refusals } from '@repo/api-contract';
+    import type { Context, Env } from 'hono';
+    import type { Projects } from '../application/projects.ts';
+    import type { Project as DomainProject } from '../domain/project.ts';
+
+    const json = <Schema>(description: string, schema: Schema) => ({
+      description,
+      content: { 'application/json': { schema } },
+    });
+
+    const list = createRoute({
+      method: 'get',
+      path: '/api/projects',
+      responses: { 200: json('Your newest projects', ProjectList) },
+    });
+
+    const start = createRoute({
+      method: 'post',
+      path: '/api/projects',
+      request: { body: { required: true, content: { 'application/json': { schema: NewProject } } } },
+      responses: {
+        201: json('The new project', Project),
+        ...refusals({ 400: 'The name is not valid', 409: 'You already use this name' }),
+      },
+    });
+
+    const archive = createRoute({
+      method: 'post',
+      path: '/api/projects/{id}/archive',
+      request: { params: z.object({ id: z.uuid() }) },
+      responses: {
+        200: json('The archived project', Project),
+        ...refusals({ 404: 'You have no such project', 409: 'It is archived already' }),
+      },
+    });
+
+    const view = ({ id, name, createdAt, archivedAt }: DomainProject): Project => ({
+      id,
+      name,
+      createdAt: createdAt.toISOString(),
+      archivedAt: archivedAt?.toISOString() ?? null,
+    });
+
+    /** Adds the routes. `open` gives the use cases and the user of one request. */
+    export function addProjectRoutes<E extends Env>(
+      app: OpenAPIHono<E>,
+      open: (c: Context<E>) => { projects: Projects; userId: string },
+    ) {
+      app.openapi(list, async (c) => {
+        const { projects, userId } = open(c);
+        const { items, more } = await projects.list(userId);
+        return c.json({ items: items.map(view), more }, 200);
+      });
+      app.openapi(start, async (c) => {
+        const { projects, userId } = open(c);
+        return c.json(view(await projects.start(userId, c.req.valid('json').name)), 201);
+      });
+      app.openapi(archive, async (c) => {
+        const { projects, userId } = open(c);
+        return c.json(view(await projects.archive(userId, c.req.valid('param').id)), 200);
+      });
+    }
+==> services/api/modules/projects/src/application/projects.test.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/projects/src/application/projects.test.ts
+==> services/api/modules/projects/src/application/projects.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/projects/src/application/projects.ts
+==> services/api/modules/projects/src/domain/project.test.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/projects/src/domain/project.test.ts
+==> services/api/modules/projects/src/domain/project.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/projects/src/domain/project.ts
+==> services/api/modules/projects/src/index.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/projects/src/index.ts
+==> services/api/modules/projects/src/module.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/projects/src/module.ts
+==> services/api/modules/projects/src/tables.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/projects/src/tables.ts
+==> services/api/modules/projects/tsconfig.json (stack.service.ts.hono)
+    = modules/library/kernel/files/tsconfig.json
+==> services/api/modules/tasks/package.json (stack.service.ts.hono)
+    {
+      "name": "@repo/api-tasks",
+      "private": true,
+      "type": "module",
+      "exports": {
+        ".": "./src/index.ts",
+        "./module": "./src/module.ts",
+        "./tables": "./src/tables.ts"
+      },
+      "scripts": {
+        "typecheck": "tsc",
+        "test": "vitest run"
+      },
+      "dependencies": {
+        "@hono/zod-openapi": "1.6.4",
+        "@repo/database": "workspace:*",
+        "@repo/kernel": "workspace:*",
+        "@repo/api-contract": "workspace:*",
+        "@repo/api-projects": "workspace:*",
+        "hono": "5.0.3"
+      }
+    }
+==> services/api/modules/tasks/src/adapters/database-tasks.test.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/tasks/src/adapters/database-tasks.test.ts
+==> services/api/modules/tasks/src/adapters/database-tasks.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/tasks/src/adapters/database-tasks.ts
+==> services/api/modules/tasks/src/adapters/routes.ts (stack.service.ts.hono)
+    import type { OpenAPIHono } from '@hono/zod-openapi';
+    import { createRoute, z } from '@hono/zod-openapi';
+    import { NewTask, refusals, Task, TaskChange, TaskList } from '@repo/api-contract';
+    import type { Context, Env } from 'hono';
+    import type { Tasks } from '../application/tasks.ts';
+    import type { Task as DomainTask } from '../domain/task.ts';
+
+    const json = <Schema>(description: string, schema: Schema) => ({
+      description,
+      content: { 'application/json': { schema } },
+    });
+    const params = z.object({ id: z.uuid() });
+
+    const list = createRoute({
+      method: 'get',
+      path: '/api/projects/{id}/tasks',
+      request: { params },
+      responses: {
+        200: json('The newest tasks of the project', TaskList),
+        ...refusals({ 404: 'You have no such project' }),
+      },
+    });
+
+    const plan = createRoute({
+      method: 'post',
+      path: '/api/projects/{id}/tasks',
+      request: { params, body: { required: true, content: { 'application/json': { schema: NewTask } } } },
+      responses: {
+        201: json('The new task', Task),
+        ...refusals({
+          400: 'The title is not valid',
+          404: 'You have no such project',
+          409: 'The project is archived',
+        }),
+      },
+    });
+
+    const mark = createRoute({
+      method: 'patch',
+      path: '/api/tasks/{id}',
+      request: { params, body: { required: true, content: { 'application/json': { schema: TaskChange } } } },
+      responses: {
+        200: json('The changed task', Task),
+        ...refusals({ 400: 'The change is not valid', 404: 'You have no such task' }),
+      },
+    });
+
+    const view = ({ id, projectId, title, createdAt, doneAt }: DomainTask): Task => ({
+      id,
+      projectId,
+      title,
+      done: doneAt !== null,
+      createdAt: createdAt.toISOString(),
+    });
+
+    /** Adds the routes. `open` gives the use cases and the user of one request. */
+    export function addTaskRoutes<E extends Env>(
+      app: OpenAPIHono<E>,
+      open: (c: Context<E>) => { tasks: Tasks; userId: string },
+    ) {
+      app.openapi(list, async (c) => {
+        const { tasks, userId } = open(c);
+        const { items, more } = await tasks.list(userId, c.req.valid('param').id);
+        return c.json({ items: items.map(view), more }, 200);
+      });
+      app.openapi(plan, async (c) => {
+        const { tasks, userId } = open(c);
+        return c.json(view(await tasks.plan(userId, c.req.valid('param').id, c.req.valid('json').title)), 201);
+      });
+      app.openapi(mark, async (c) => {
+        const { tasks, userId } = open(c);
+        return c.json(view(await tasks.mark(userId, c.req.valid('param').id, c.req.valid('json').done)), 200);
+      });
+    }
+==> services/api/modules/tasks/src/application/tasks.test.ts (stack.service.ts.hono)
+    import type { ProjectState } from '@repo/api-projects';
+    import { expect, test } from 'vitest';
+    import type { Task } from '../domain/task.ts';
+    import type { TaskStore } from './tasks.ts';
+    import { createTasks } from './tasks.ts';
+
+    function memory(): TaskStore {
+      const kept = new Map<string, Task>();
+      const of = (ownerId: string) => [...kept.values()].filter((task) => task.ownerId === ownerId);
+      return {
+        newest: async (ownerId, projectId, limit) =>
+          of(ownerId)
+            .filter((task) => task.projectId === projectId)
+            .reverse()
+            .slice(0, limit),
+        find: async (ownerId, id) => of(ownerId).find((task) => task.id === id),
+        add: async (task) => void kept.set(task.id, task),
+        save: async (task) => void kept.set(task.id, task),
+      };
+    }
+
+    const clock = () => new Date('2026-01-05T08:00:00Z');
+    /** The projects module, as far as this one knows it. */
+    const projects = { stateOf: async (_: string, id: string) => states[id] };
+    const states: Record<string, ProjectState> = { garden: 'open', attic: 'archived' };
+
+    test('a task goes into an open project', async () => {
+      const tasks = createTasks({ store: memory(), projects, clock });
+      const task = await tasks.plan('ann', 'garden', 'Water the trees');
+      expect(await tasks.list('ann', 'garden')).toEqual({ items: [task], more: false });
+    });
+
+    test('the state of the project decides, which the other module knows', async () => {
+      const tasks = createTasks({ store: memory(), projects, clock });
+      await expect(tasks.plan('ann', 'attic', 'Tidy up')).rejects.toThrow('project-archived');
+      await expect(tasks.plan('ann', 'cellar', 'Tidy up')).rejects.toThrow('project-not-found');
+      await expect(tasks.list('ann', 'cellar')).rejects.toThrow('project-not-found');
+    });
+
+    test('a task of somebody else does not exist', async () => {
+      const tasks = createTasks({ store: memory(), projects, clock });
+      const { id } = await tasks.plan('ann', 'garden', 'Water the trees');
+      await expect(tasks.mark('bob', id, true)).rejects.toThrow('task-not-found');
+    });
+==> services/api/modules/tasks/src/application/tasks.ts (stack.service.ts.hono)
+    import type { Clock } from '@repo/kernel';
+    import { newId, Refusal } from '@repo/kernel';
+    import type { ProjectDirectory } from '@repo/api-projects';
+    import type { Task } from '../domain/task.ts';
+    import { mark, planTask } from '../domain/task.ts';
+
+    /** Where tasks are kept. An owner sees only their own. */
+    export interface TaskStore {
+      newest(ownerId: string, projectId: string, limit: number): Promise<Task[]>;
+      find(ownerId: string, id: string): Promise<Task | undefined>;
+      add(task: Task): Promise<void>;
+      save(task: Task): Promise<void>;
+    }
+
+    export interface Tasks {
+      list(ownerId: string, projectId: string): Promise<{ items: Task[]; more: boolean }>;
+      plan(ownerId: string, projectId: string, title: string): Promise<Task>;
+      mark(ownerId: string, taskId: string, done: boolean): Promise<Task>;
+    }
+
+    const PAGE = 100;
+
+    export function createTasks(needs: {
+      store: TaskStore;
+      /** The other module, seen through its public entry. */
+      projects: ProjectDirectory;
+      clock: Clock;
+    }): Tasks {
+      const { store, projects, clock } = needs;
+      return {
+        async list(ownerId, projectId) {
+          if (!(await projects.stateOf(ownerId, projectId))) throw new Refusal('not-found', 'project-not-found');
+          const found = await store.newest(ownerId, projectId, PAGE + 1);
+          return { items: found.slice(0, PAGE), more: found.length > PAGE };
+        },
+        async plan(ownerId, projectId, title) {
+          const state = await projects.stateOf(ownerId, projectId);
+          if (!state) throw new Refusal('not-found', 'project-not-found');
+          if (state === 'archived') throw new Refusal('conflict', 'project-archived');
+          const task = planTask({ id: newId(), ownerId, projectId, title, now: clock() });
+          await store.add(task);
+          return task;
+        },
+        async mark(ownerId, taskId, done) {
+          const task = await store.find(ownerId, taskId);
+          if (!task) throw new Refusal('not-found', 'task-not-found');
+          const marked = mark(task, done, clock());
+          await store.save(marked);
+          return marked;
+        },
+      };
+    }
+==> services/api/modules/tasks/src/domain/task.test.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/tasks/src/domain/task.test.ts
+==> services/api/modules/tasks/src/domain/task.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/tasks/src/domain/task.ts
+==> services/api/modules/tasks/src/index.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/tasks/src/index.ts
+==> services/api/modules/tasks/src/module.ts (stack.service.ts.hono)
+    import type { Database } from '@repo/database';
+    import type { Clock } from '@repo/kernel';
+    import type { ProjectDirectory } from '@repo/api-projects';
+    import { databaseTasks } from './adapters/database-tasks.ts';
+    import type { Tasks } from './application/tasks.ts';
+    import { createTasks } from './application/tasks.ts';
+
+    export { addTaskRoutes } from './adapters/routes.ts';
+    export type { Tasks };
+
+    /** Puts the module together. The service calls this, with what the module needs. */
+    export const tasksModule = (needs: { database: Database; projects: ProjectDirectory; clock: Clock }): Tasks =>
+      createTasks({ store: databaseTasks(needs.database), projects: needs.projects, clock: needs.clock });
+==> services/api/modules/tasks/src/tables.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/modules/tasks/src/tables.ts
+==> services/api/modules/tasks/tsconfig.json (stack.service.ts.hono)
+    = modules/library/kernel/files/tsconfig.json
+==> services/api/package.json (stack.service.ts.hono)
+    {
+      "name": "@repo/api",
+      "private": true,
+      "type": "module",
+      "scripts": {
+        "settings": "node scripts/local-settings.mjs",
+        "dev": "bun run migrate && bun run --watch src/server.ts",
+        "build": "bun build src/server.ts src/migrate.ts --target=bun --outdir=dist",
+        "start": "bun run dist/server.js",
+        "migrate": "bun run src/migrate.ts",
+        "migration": "drizzle-kit generate",
+        "openapi": "bun run src/write-openapi.ts",
+        "typecheck": "tsc",
+        "test": "vitest run --dir src"
+      },
+      "dependencies": {
+        "@better-auth/drizzle-adapter": "1.7.31",
+        "@hono/zod-openapi": "1.6.4",
+        "@repo/database": "workspace:*",
+        "@repo/kernel": "workspace:*",
+        "@repo/api-contract": "workspace:*",
+        "@repo/api-projects": "workspace:*",
+        "@repo/api-tasks": "workspace:*",
+        "better-auth": "1.7.31",
+        "drizzle-orm": "0.45.4",
         "hono": "5.0.3",
+        "nodemailer": "10.6.7",
         "zod": "4.6.7"
       },
       "devDependencies": {
-        "@types/bun": "1.4.4"
+        "@types/bun": "1.4.4",
+        "@types/nodemailer": "8.0.2",
+        "drizzle-kit": "0.31.11"
       }
     }
+==> services/api/scripts/local-settings.mjs (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/scripts/local-settings.mjs
 ==> services/api/src/app.test.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/src/app.test.ts
 ==> services/api/src/app.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/src/app.ts
+==> services/api/src/config.test.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/src/config.test.ts
 ==> services/api/src/config.ts (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/src/config.ts
-==> services/api/src/server.ts (stack.service.ts.hono)
-    import { createApp } from './app.ts';
-    import { readConfig } from './config.ts';
+==> services/api/src/contract.test.ts (stack.service.ts.hono)
+    import { readdir, readFile } from 'node:fs/promises';
+    import { CASING } from '@repo/database/service';
+    import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api';
+    import { expect, test } from 'vitest';
+    import { describeApi } from './modules.ts';
+    import * as schema from './schema.ts';
 
-    const config = readConfig(process.env);
-    const server = Bun.serve({ hostname: config.HOST, port: config.PORT, fetch: createApp().fetch });
-    console.info(`api listens on ${server.url}`);
+    const read = async (path: string) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+
+    test('contracts/openapi describes the routes as they are', async () => {
+      const written = await read('../../../contracts/openapi/api.json');
+      const real = JSON.parse(JSON.stringify(describeApi()));
+      expect(written, 'run `bun run openapi` in services/api').toEqual(real);
+    });
+
+    test('the migrations make the tables that the code declares', async () => {
+      const files = await readdir(new URL('../migrations/meta', import.meta.url));
+      const latest = files
+        .filter((name) => name.endsWith('_snapshot.json'))
+        .sort()
+        .at(-1);
+      const before = await read(`../migrations/meta/${latest}`);
+      const now = generateDrizzleJson(schema, before.id, undefined, CASING);
+      const missing = await generateMigration(before, now);
+      expect(missing, 'run `bun run migration` in services/api').toEqual([]);
+    });
+==> services/api/src/identity/access.ts (feature.tenancy.none)
+    = modules/feature/tenancy/none/files/src/identity/access.ts
+==> services/api/src/identity/identity.ts (stack.service.ts.hono)
+    import { drizzleAdapter } from '@better-auth/drizzle-adapter';
+    import type { Connection, Scope } from '@repo/database/service';
+    import { product } from '@repo/api-contract';
+    import { betterAuth } from 'better-auth';
+    import type { Log } from '../log.ts';
+    import { aboutError } from '../log.ts';
+    import { scoped, scopeOf } from './access.ts';
+    import type { Mailer } from './mail.ts';
+    import { mails } from './mail.ts';
+    import * as tables from './tables.ts';
+
+    /** Who asks, and which rows they may see at all. */
+    export interface Actor {
+      userId: string;
+      scope: Scope;
+    }
+
+    export interface Identity {
+      /** Answers everything below `/api/auth/`. */
+      handle(request: Request): Promise<Response>;
+      /** The user of a valid session, read from the database every time. */
+      actorOf(headers: Headers): Promise<Actor | undefined>;
+    }
+
+    export interface IdentityNeeds {
+      connection: Connection;
+      secret: string;
+      webOrigin: string;
+      /** Holds the address of the client, and no client can set it. */
+      addressHeader: string;
+      mailer: Mailer;
+      log: Log;
+    }
+
+    export function createIdentity(needs: IdentityNeeds): Identity {
+      const { connection, secret, webOrigin, addressHeader, mailer, log } = needs;
+      const auth = betterAuth({
+        ...scoped(connection),
+        appName: product.name,
+        // The browser knows only the web app, which passes `/api/` on to here.
+        baseURL: webOrigin,
+        basePath: '/api/auth',
+        trustedOrigins: [webOrigin],
+        secret,
+        database: drizzleAdapter(connection, { provider: 'pg', schema: tables, transaction: true }),
+        emailAndPassword: {
+          enabled: true,
+          minPasswordLength: 12,
+          // Without this, anybody can sign up with the address of somebody else,
+          // and the answer tells who has an account.
+          requireEmailVerification: true,
+          revokeSessionsOnPasswordReset: true,
+          sendResetPassword: ({ user, url }) => mailer.send(mails.resetPassword(user.email, url)),
+          onExistingUserSignUp: ({ user }) => mailer.send(mails.signUpAgain(user.email, webOrigin)),
+        },
+        emailVerification: {
+          sendOnSignUp: true,
+          sendOnSignIn: true,
+          autoSignInAfterVerification: true,
+          sendVerificationEmail: ({ user, url }) => mailer.send(mails.confirm(user.email, url)),
+        },
+        // In the database, so that several instances count together.
+        rateLimit: { enabled: true, storage: 'database' },
+        advanced: {
+          ipAddress: { ipAddressHeaders: [addressHeader] },
+          useSecureCookies: webOrigin.startsWith('https:'),
+          // An answer that waits for the mail would tell whether an account exists.
+          backgroundTasks: {
+            handler: (task) => {
+              task.catch((error: unknown) => log('error', 'mail not sent', aboutError(error)));
+            },
+          },
+        },
+        logger: {
+          // The first line only, and no arguments: the rest can hold values.
+          log: (level, message) =>
+            log(level === 'debug' ? 'info' : level, 'auth', { message: firstLine(message) }),
+        },
+        telemetry: { enabled: false },
+      });
+      return {
+        handle: (request) => auth.handler(request),
+        async actorOf(headers) {
+          const session = await auth.api.getSession({ headers });
+          if (!session) return undefined;
+          const scope = await scopeOf(connection, session);
+          return scope && { userId: session.user.id, scope };
+        },
+      };
+    }
+
+    const firstLine = (text: string) => text.split('\n', 1)[0];
+==> services/api/src/identity/mail.ts (stack.service.ts.hono)
+    import { product } from '@repo/api-contract';
+
+    export interface Mail {
+      to: string;
+      subject: string;
+      text: string;
+    }
+
+    /** Sends mail, whoever carries it. */
+    export interface Mailer {
+      send(mail: Mail): Promise<void>;
+    }
+
+    const mail = (to: string, subject: string, ...paragraphs: string[]): Mail => ({
+      to,
+      subject,
+      text: `${paragraphs.join('\n\n')}\n`,
+    });
+
+    /** The texts of the mails about accounts. */
+    export const mails = {
+      confirm: (to: string, url: string) =>
+        mail(
+          to,
+          'Confirm your e-mail address',
+          `Welcome to ${product.name}.`,
+          `Open this link to confirm that this is your address:\n${url}`,
+          'If you did not create an account, ignore this message.',
+        ),
+      resetPassword: (to: string, url: string) =>
+        mail(
+          to,
+          'Choose a new password',
+          `Somebody, hopefully you, asked for a new password for ${product.name}.`,
+          `Open this link within an hour to choose one:\n${url}`,
+          'If it was not you, ignore this message. Your password stays as it is.',
+        ),
+      signUpAgain: (to: string, webOrigin: string) =>
+        mail(
+          to,
+          'You already have an account',
+          `Somebody, hopefully you, tried to create an account for ${product.name} with this address, which has one already.`,
+          `Sign in, or choose a new password, here:\n${webOrigin}/sign-in`,
+          'If it was not you, ignore this message.',
+        ),
+    };
+==> services/api/src/identity/smtp-mailer.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/src/identity/smtp-mailer.ts
+==> services/api/src/identity/tables.ts (feature.tenancy.none)
+    = modules/feature/tenancy/none/files/src/identity/tables.ts
+==> services/api/src/log.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/src/log.ts
+==> services/api/src/migrate.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/src/migrate.ts
+==> services/api/src/modules.ts (stack.service.ts.hono)
+    import { OpenAPIHono } from '@hono/zod-openapi';
+    import type { Database } from '@repo/database';
+    import type { Clock } from '@repo/kernel';
+    import { product } from '@repo/api-contract';
+    import type { Projects } from '@repo/api-projects/module';
+    import { addProjectRoutes, projectsModule } from '@repo/api-projects/module';
+    import type { Tasks } from '@repo/api-tasks/module';
+    import { addTaskRoutes, tasksModule } from '@repo/api-tasks/module';
+
+    /** The use cases for one request, and who asks. */
+    export interface Modules {
+      userId: string;
+      projects: Projects;
+      tasks: Tasks;
+    }
+
+    export interface Api {
+      Variables: { modules: Modules };
+    }
+
+    /** Who gets what. This file is the only place that knows every module. */
+    export function openModules(needs: { userId: string; database: Database; clock: Clock }): Modules {
+      const { userId, database, clock } = needs;
+      const projects = projectsModule({ database, clock });
+      const tasks = tasksModule({ database, clock, projects });
+      return { userId, projects, tasks };
+    }
+
+    export function createRoutes() {
+      const routes = new OpenAPIHono<Api>({
+        defaultHook: (result) => {
+          if (!result.success) throw result.error;
+        },
+      });
+      addProjectRoutes(routes, (c) => c.get('modules'));
+      addTaskRoutes(routes, (c) => c.get('modules'));
+      return routes;
+    }
+
+    /** The description of the API, for clients in any language. */
+    export const describeApi = () =>
+      createRoutes().getOpenAPI31Document({
+        openapi: '3.1.0',
+        info: { title: product.name, version: '1' },
+      });
+==> services/api/src/problems.ts (stack.service.ts.hono)
+    import type { RefusalKind } from '@repo/kernel';
+    import { Refusal } from '@repo/kernel';
+    import type { Problem } from '@repo/api-contract';
+    import type { Context } from 'hono';
+    import { HTTPException } from 'hono/http-exception';
+    import { z } from 'zod';
+    import type { Log } from './log.ts';
+    import { aboutError } from './log.ts';
+
+    const STATUS: Record<RefusalKind, number> = { invalid: 400, 'not-found': 404, conflict: 409 };
+
+    const TITLES: Record<number, string> = {
+      400: 'The request is not valid',
+      401: 'Sign in first',
+      403: 'This is not allowed',
+      404: 'There is no such thing',
+      409: 'This does not fit the current state',
+      413: 'The request is too large',
+    };
+
+    export function problem(status: number, code: string, fields?: Problem['fields']): Response {
+      const title = TITLES[status] ?? 'Something went wrong';
+      const body: Problem = { title, status, code, ...(fields && { fields }) };
+      const headers = { 'content-type': 'application/problem+json' };
+      return new Response(JSON.stringify(body), { status, headers });
+    }
+
+    /** Rules explain themselves. A defect goes to the log, and callers learn nothing about it. */
+    export const answerError = (log: Log) => (error: unknown, c: Context) => {
+      if (error instanceof Refusal) return problem(STATUS[error.kind], error.code);
+      if (error instanceof z.ZodError) {
+        const fields = error.issues.map(({ path, message }) => ({ path: path.join('.'), message }));
+        return problem(400, 'not-valid', fields);
+      }
+      if (error instanceof HTTPException) return problem(error.status, 'request');
+      log('error', 'request failed', { method: c.req.method, ...aboutError(error) });
+      return problem(500, 'internal');
+    };
+==> services/api/src/schema.ts (stack.service.ts.hono)
+    // Every table of the service, for the migrations. A new module adds its line.
+
+    export * from '@repo/api-projects/tables';
+    export * from '@repo/api-tasks/tables';
+    export * from './identity/tables.ts';
+==> services/api/src/server.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/src/server.ts
+==> services/api/src/service.ts (stack.service.ts.hono)
+    = modules/stack/service/ts/hono/files/src/service.ts
+==> services/api/src/write-openapi.ts (stack.service.ts.hono)
+    import { writeFile } from 'node:fs/promises';
+    import { describeApi } from './modules.ts';
+
+    const file = new URL('../../../contracts/openapi/api.json', import.meta.url);
+    await writeFile(file, `${JSON.stringify(describeApi(), null, 2)}\n`);
 ==> services/api/tsconfig.json (stack.service.ts.hono)
     = modules/stack/service/ts/hono/files/tsconfig.json
 ==> tools/README.md (base)
@@ -603,5 +1838,5 @@
     = modules/base/files/tools/specs.mjs
 ==> tsconfig.base.json (ecosystem.ts)
     = modules/ecosystem/ts/files/tsconfig.base.json
-==> turbo.json (ecosystem.ts)
-    = modules/ecosystem/ts/files/turbo.json
+==> turbo.jsonc (ecosystem.ts)
+    = modules/ecosystem/ts/files/turbo.jsonc

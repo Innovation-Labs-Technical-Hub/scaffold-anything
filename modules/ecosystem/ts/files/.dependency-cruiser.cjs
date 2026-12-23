@@ -133,7 +133,9 @@ module.exports = {
   ],
   options: {
     exclude: {
-      path: ['(^|/)(dist|[.]output|[.]turbo|[.]wrangler|[.]storybook|storybook-static)/', '^tools/', '^[.]'],
+      // What an app or a service is built into. The same names inside a package
+      // are not left out: an import is judged only when its file is seen.
+      path: ['^(apps|services)/[^/]+/(dist|[.]output|[.]turbo|[.]wrangler)/', '^tools/', '^[.]'],
     },
     doNotFollow: { path: 'node_modules' },
     tsPreCompilationDeps: true,

@@ -43,6 +43,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Contribution of the owner
+
+- Source: an existing repository of this repository's owner, private and
+  therefore not named here.
+- Paths: `modules/library/database/`, `modules/library/tenancy/` and
+  `modules/feature/tenancy/` are adapted from it. What was taken and how it
+  was checked is in
+  [`.design/default-typescript-template.md`](.design/default-typescript-template.md).
+- License: MIT, the license of this repository. The owner contributes these
+  parts under it, as recorded in
+  [decision 0022](.design/decisions/0022-owner-contributes-under-mit.md).
+
 ## Apache License text
 
 - Source: The Apache Software Foundation,

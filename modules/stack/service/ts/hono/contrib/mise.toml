@@ -1,0 +1,6 @@
+[tasks.setup]
+depends = ["setup:sample-service"]
+
+[tasks."setup:sample-service"]
+description = "Write the settings of sample-service for development"
+run = "node services/sample-service/scripts/local-settings.mjs"

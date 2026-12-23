@@ -213,9 +213,12 @@ fn a_project_is_filled_up_again_and_then_left_alone() {
     let space = project();
     let complete = picture(space.path());
     let root = space.path().join("demo");
-    fs::remove_dir_all(root.join(".principles")).expect("removed");
+    let principles = root.join(".principles");
+    let lost = fs::read_dir(&principles).expect("a directory").count();
+    fs::remove_dir_all(principles).expect("removed");
     let ran = done(space.path(), &["new", "demo", "--default"]);
-    assert!(ran.stdout.contains("create (7)"), "{}", ran.stdout);
+    let created = format!("create ({lost})");
+    assert!(ran.stdout.contains(&created), "{}", ran.stdout);
     assert_same(&picture(space.path()), &complete);
     let ran = done(space.path(), &["new", "demo", "--default"]);
     assert!(

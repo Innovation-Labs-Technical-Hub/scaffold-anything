@@ -9,6 +9,8 @@
 "service.language.record" = "Language"
 "service.framework.label" = "Which framework does the service use?"
 "service.framework.record" = "Framework"
+"service.tenancy.label" = "Does the product keep several customers apart?"
+"service.tenancy.record" = "Tenants"
 
 [option]
 "project.license.mit.label" = "MIT License"
@@ -23,6 +25,8 @@
 "service.language.ts.reason" = "Runs on Bun, and shares types and tools with the web app."
 "service.framework.hono.label" = "Hono"
 "service.framework.hono.reason" = "Small, built on web standards, and runs on Bun and on Cloudflare Workers."
+"service.tenancy.none.label" = "No tenants"
+"service.tenancy.none.reason" = "Every user has their own data. The simplest start."
 
 [module]
 base = "The root of the project: rules, design, specs, agent files and checks."
@@ -33,3 +37,7 @@ license-proprietary = "All rights reserved."
 ecosystem-ts = "The TypeScript workspace: Bun, Turborepo, Biome, dependency-cruiser and Vitest."
 kernel = "A library with what every part of the domain needs."
 service-ts-hono = "A service on Bun with Hono, built from modules."
+database = "The database library: one door for modules, migrations and test databases."
+tenancy-none = "Data access without tenants."
+postgres = "PostgreSQL for development and tests."
+mailpit = "Catches the mail of the services during development."

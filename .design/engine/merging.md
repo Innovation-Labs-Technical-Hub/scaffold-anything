@@ -20,7 +20,7 @@ fragments; mergers combine them by structure. Evidence:
 
 | Format id | Files | Library (Rust) | Notes |
 | --- | --- | --- | --- |
-| `json` | `package.json`, `turbo.json` | `serde_json` with `preserve_order` | No comments in the format |
+| `json` | `package.json` | `serde_json` with `preserve_order` | No comments in the format |
 | `toml` | `Cargo.toml`, `pyproject.toml`, `mise.toml` | `toml_edit` | Comments kept; table positions offset per layer; arrays re-formatted only when appended |
 | `markdown-sections` | `AGENTS.md`, `README.md` | own, line based, fence aware | Level-two sections merge by heading; lists that meet stay one tight list |
 | `lines` | `.gitignore`, `.dockerignore` | own | Blocks keyed by their comment; each line once |

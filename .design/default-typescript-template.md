@@ -2,8 +2,8 @@
 
 The owner decided (2026-12-23) that the default TypeScript template starts
 from one of the owner's existing repositories, called here **the source**. The
-source is private to the owner; this page names only its structures. Nothing
-was copied in this round. Decision record:
+source is private to the owner; this page names only its structures. What was taken is
+listed in [What was taken](#what-was-taken). Decision record:
 [0013](decisions/0013-default-typescript-template-source.md).
 
 The approved target is the [stack catalog](stack-catalog.md) and the
@@ -152,6 +152,28 @@ and the result is recorded in the copy's commit message body and in
    out. Dependency licenses are checked against the allow list for generated
    projects ([licensing.md](licensing.md)).
 5. **Scope.** Only the parts marked "Taken" above are copied, as a
-   template source under `templates/` following the
-   [template-sources spike](../spikes/template-sources/README.md), with a
-   rename table, and the leftover search passes.
+   module of this repository ([module manifest](engine/module-manifest.md)),
+   and the leftover search passes.
+
+## What was taken
+
+No file was copied unchanged. The target differs in the database, the
+repository tool, the layout and the wiring, so the rules below were written
+again for PostgreSQL and this layout, with the source open beside them.
+
+| Structure of the source | Here |
+| --- | --- |
+| The function that declares tables of a tenant and refuses keys without it | `modules/library/database/`, `modules/library/tenancy/` |
+| The scoped object that is the only door to the database, and errors that carry no values of a query | `modules/library/database/` |
+| The structure of the isolation suite: each kind of statement, tried across tenants | `modules/feature/tenancy/` |
+
+Result of the gate, 2026-12-23, over the paths these came from (the packages
+for the kernel, the database and the contract tests of isolation):
+
+| Item | Result |
+| --- | --- |
+| License | Met by [decision 0022](decisions/0022-owner-contributes-under-mit.md) |
+| Secrets | gitleaks 8.30.1 over the full history of the paths (16 commits) and of the whole source (82 commits): no finding |
+| Personal data and local paths | None found in the paths; the hygiene check passes on the result |
+| Third-party material | None in the paths |
+| Scope | Only parts marked "Taken" above |

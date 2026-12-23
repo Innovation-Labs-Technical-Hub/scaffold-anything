@@ -2,14 +2,26 @@
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    // The files of the agents and of the checks have checks of their own.
-    "includes": ["**", "!.agents", "!.claude", "!.scaffold", "!openspec", "!tools", "!**/*.gen.ts"]
+    // The files of the agents and of the checks have checks of their own, and
+    // what a tool writes stays as it writes it.
+    "includes": [
+      "**",
+      "!.agents",
+      "!.claude",
+      "!.scaffold",
+      "!openspec",
+      "!tools",
+      "!contracts/openapi",
+      "!**/migrations",
+      "!**/*.gen.ts"
+    ]
   },
   // Tables in documents are kept short, not aligned.
   "markdown": { "formatter": { "enabled": false }, "linter": { "enabled": false } },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
   "javascript": { "formatter": { "quoteStyle": "single" } },
-  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  // The order of imports is free: sorted, it would change with every name.
+  "assist": { "actions": { "source": { "organizeImports": "off" } } },
   "linter": {
     "rules": {
       "preset": "recommended",

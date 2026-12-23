@@ -1,0 +1,9 @@
+[module]
+id = "infra.mailpit"
+kind = "infrastructure"
+summary = "module.mailpit"
+
+[[contribute]]
+file = "compose.yaml"
+format = "compose-include"
+fragment = "contrib/compose.yaml"
