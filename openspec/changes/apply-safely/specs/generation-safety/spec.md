@@ -1,0 +1,138 @@
+## MODIFIED Requirements
+
+### Requirement: Write only into a safe target
+
+The tool SHALL write a new project only into a directory that does not exist,
+is empty, or holds nothing but a `.git` entry, and MUST refuse any other
+directory unless it is a project the tool generated, identified by its
+`.scaffold/` state.
+
+#### Scenario: Non-empty directory refused
+
+- **WHEN** the target directory contains a file and no `.scaffold/` state
+- **THEN** the tool exits non-zero, writes nothing and names the directory
+
+#### Scenario: New directory accepted
+
+- **WHEN** the target directory does not exist
+- **THEN** the tool creates it and writes the project
+
+#### Scenario: Fresh Git repository accepted
+
+- **WHEN** the target directory holds only `.git`
+- **THEN** the tool writes the project and leaves `.git` untouched
+
+#### Scenario: Target is not a directory
+
+- **WHEN** the target is a file or a symbolic link that leads nowhere
+- **THEN** the tool exits non-zero, writes nothing and names the target
+
+#### Scenario: Unreadable state refused
+
+- **WHEN** the target has a `.scaffold/` directory whose files are missing, damaged or name a path outside the project
+- **THEN** the tool exits non-zero, writes nothing and names the file
+
+### Requirement: Plan before apply
+
+Every change to an existing project MUST be shown as a plan listing each file
+as create, unchanged, update, conflict, remove or orphan before anything
+is written. Apply MUST do only what the plan says.
+
+#### Scenario: Dry run
+
+- **WHEN** the user runs a command with `--dry-run`
+- **THEN** the plan is printed and no file changes
+
+#### Scenario: File changed after the plan
+
+- **WHEN** a file changes between the plan and the moment it would be replaced
+- **THEN** the tool stops, restores what it had changed and names the file
+
+### Requirement: Never overwrite a user's change
+
+The tool MUST NOT overwrite a file whose content differs from the hash the
+tool recorded when it last wrote it, and MUST NOT write through a symbolic
+link inside the project.
+
+#### Scenario: Changed file kept
+
+- **WHEN** the user edited a generated file and the tool would change it
+- **THEN** the file is left as is, the plan marks it as a conflict and the new version is written next to it with a `.scaffold-new` suffix
+
+#### Scenario: Unchanged file updated
+
+- **WHEN** a generated file still matches its recorded hash
+- **THEN** the tool may update it
+
+#### Scenario: Earlier new version still there
+
+- **WHEN** a `.scaffold-new` file with other content already exists next to a conflict
+- **THEN** it is left as is and the new version gets the next free numbered name
+
+#### Scenario: Directory replaced by a link
+
+- **WHEN** a directory of the project was replaced by a symbolic link
+- **THEN** the tool exits non-zero, names the link and writes nothing
+
+### Requirement: No partial result
+
+The tool SHALL stage all output in a temporary directory on the same file
+system and move it into place only after every step succeeded; on any failure
+it MUST leave the target as it was. A new project MUST appear in one step. A
+change to an existing directory that is killed MUST be undone by the next run.
+
+#### Scenario: Failure during generation
+
+- **WHEN** a merger fails after some files were rendered
+- **THEN** the target directory is unchanged and the staging directory is removed
+
+#### Scenario: Interrupted run
+
+- **WHEN** the process is interrupted before the move
+- **THEN** the target directory is unchanged
+
+#### Scenario: Killed at any moment while creating
+
+- **WHEN** the process is killed at any moment while it creates a project in a new or empty directory
+- **THEN** the target is either as it was or complete
+
+#### Scenario: Killed while changing an existing directory
+
+- **WHEN** the process is killed while it changes an existing directory
+- **THEN** the next run restores every file to what it was before it does anything else, and says so
+
+#### Scenario: Ctrl+C while writing
+
+- **WHEN** the user presses Ctrl+C while files are written
+- **THEN** the target is as it was and the staging directory is removed
+
+#### Scenario: Disk full
+
+- **WHEN** writing fails because no space is left
+- **THEN** the tool exits non-zero, names the file, and leaves the target as it was and no staging directory
+
+#### Scenario: Directory without write permission
+
+- **WHEN** the tool may not write where the project would go
+- **THEN** it exits non-zero, names the directory and leaves nothing behind
+
+## ADDED Requirements
+
+### Requirement: One run per target
+
+Two runs MUST NOT write to one target at the same time.
+
+#### Scenario: Two runs at once
+
+- **WHEN** two runs create the same project at the same time
+- **THEN** one completes, the other exits non-zero, and the project is complete
+
+### Requirement: Surroundings reported
+
+The tool SHALL say before writing when the target lies inside another Git
+repository.
+
+#### Scenario: Target inside another repository
+
+- **WHEN** a parent directory of a new target is a Git repository
+- **THEN** the review names that repository, and the project is still created after confirmation
