@@ -11,8 +11,10 @@ here.
 
 Both options are **held back**: `scaffold` does not offer them yet. Nothing here
 could run on Android, iOS, macOS or Windows. `.github/workflows/platforms.yml` does
-that, and has not run, because this branch was not pushed. Of the four acceptance
-criteria none is fully met; two are met in part or prepared, as the table says.
+that. It ran once on `main`: the desktop app passed on macOS and failed on Windows
+and Ubuntu, Android failed before the app was built, and no runner took the job for
+iOS. "First run on real systems" below says why, and what changed. The changes have
+not run there yet, so none of the four acceptance criteria is fully met.
 
 `scaffold new shop --default` still means API and web, as before.
 
@@ -22,9 +24,9 @@ criteria none is fully met; two are met in part or prepared, as the table says.
 | --- | --- | --- |
 | The mobile app runs in Expo Go against the local API | Not in Expo Go: this machine has no emulator and no phone. Instead: tests of the screens and the sign-in, the bundles for Android and iOS, and the Maestro flow against the web output of Expo with the real API, which completed. The web output is no proof for a device | **Open** |
 | The desktop app opens the same screens | A real window on a virtual display, with the real API: sign up, sign in, work, archive, sign out, and still signed in after a restart. The window was built with the experimental `purego` backend of Wails, because the development files of GTK are missing here. The program users get is built with cgo | Met here in part; **open** for the real program |
-| The Maestro sign-in flow passes on an Android emulator in CI | The job is written. The flow passes the syntax check of Maestro, and tests compare its app and its fields with the app | **Open** until `platforms.yml` runs |
-| The iOS app builds on a macOS runner | The job is written | **Open** until `platforms.yml` runs |
-| The desktop binary is produced for three platforms | The job is written, for Ubuntu 24.04, macOS 26 and Windows 2025. It also opens each program and waits until its screens reach the service. That command was tried here with programs that work, stop and are missing | **Open** until `platforms.yml` runs |
+| The Maestro sign-in flow passes on an Android emulator in CI | The job ran and found no emulator; the app was not reached. The flow passes the syntax check of Maestro, and tests compare its app and its fields with the app | **Open** until `platforms.yml` runs |
+| The iOS app builds on a macOS runner | The job is written. No runner of GitHub took it | **Open** until `platforms.yml` runs |
+| The desktop binary is produced for three platforms | The job is written, for Ubuntu 24.04, macOS 26 and Windows 2025. It also opens each program and waits until its screens reach the service. That command was tried here with programs that work, stop and are missing | Met on macOS; **open** on Ubuntu and Windows |
 
 ## What the project checks of itself
 
@@ -131,12 +133,12 @@ in the cache.
 
 ## Not proven
 
-- Anything on a real Android, iOS, macOS or Windows, as above. For the desktop also
+- Anything on a real Android, iOS or Windows, as above. For the desktop also
   whether the web views of macOS and Windows send what WebKitGTK sends. If not, the
   sign-in fails there visibly, and the log says why.
 - That nothing in the Go code writes the session to a log or sends it elsewhere. No
   rule checks this; the principles of the project leave it to review.
-- That the sandbox of WebKitGTK starts on Ubuntu 24.04, where AppArmor restricts it.
+- That the sandbox of WebKitGTK starts on Ubuntu 24.04 with the profile.
 - That the Android emulator of a developer on macOS reaches the web app: Vite may
   listen on another address there.
 - That other programs of the same user cannot read the session from the Keychain of
@@ -161,6 +163,37 @@ Some documentation pages of Expo ask an agent to run a command of theirs and to 
 feedback, and those of Maestro to send the goal of the user to an address of theirs.
 Neither was done.
 
+## First run on real systems
+
+`ci` on `main` failed as well, in "a forgotten password is replaced with the link
+from the mail". **No change of this branch caused it.** The test clicks "Forgot your
+password?" and fills in the address at once. The page before has a field with the
+same label, and stays until the next page is loaded. When that takes a moment, the
+address lands in the old field, the new form stays empty, and nothing is ever sent.
+With the page delayed by 0.4 seconds, the test fails in this way every time, at both
+sizes, and so does the same step against the web app of `2179cbb`. The run kept no
+trace, so what happened in it is inferred from this. The limit for attempts is ruled
+out: it ends after 60 seconds, and the test went on for 88. The test now waits for
+the page it asked for, and passes with the same delay. A user is not affected.
+
+| Fault on a real system | Cause | What changed |
+| --- | --- | --- |
+| Ubuntu 24.04: the program ends with a trace | The system refuses the sandbox of WebKitGTK to a program without a profile of AppArmor | The app names the reason and ends. `bun run sandbox` prints a profile for this program alone, the README says how to load it, and the workflow does it. The sandbox stays on |
+| Windows: a test wants `text/javascript` | Go asks the system for types, and any program there can change the answer | The shell has its own types. A file of another kind is found by the tests. No other Go code of the templates asks the system |
+| Android: `Unknown AVD name [phone]` | The two tools looked for the device in different places | They are told one. An emulator that ends now fails the step at once, with its log |
+| iOS: no runner | Capacity of GitHub | Nothing |
+
+`platforms.yml` takes the systems to run on, such as `linux windows`, and refuses a
+name it does not know.
+
+What was tried here: the profile with the parser of AppArmor, the steps of the
+workflows with stand-ins for the Android tools, and the desktop app in a real window
+again. The changes are commits `9bb15d3` for `ci` and `05eb9c3` for the
+systems. Every step of `cargo xtask check` passed on the second, with 83 tests on
+generated projects, and so did the ten browser tests of the web app in development.
+**Not proven** until the next run: that the profile is enough on Ubuntu, and
+everything after the start of the emulator.
+
 ## Development database
 
 Three things of another piece of work were in the development database of this task:
@@ -180,6 +213,4 @@ stopped.
 
 ## Open
 
-The owner decides whether the branch is merged into `main`, with both options still
-held back. GitHub starts a workflow by hand only when it is on the default branch,
-so `platforms.yml` can run only after that.
+`platforms.yml` has to run again, on the four systems that have not passed.
