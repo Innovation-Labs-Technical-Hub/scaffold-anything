@@ -13,10 +13,36 @@ PostgreSQL, Drizzle, Better Auth) and a web app (React, TanStack Start,
 Tailwind, Astryx) where a user can sign in, in a repository with principles,
 design records, specs, agent files and its own checks. A mobile app (Expo) and a
 desktop app (Wails) are built and checked, and offered once they have run on
-their systems. The other stacks arrive one tested stack at a time; what is not tested is not offered. Nothing is
-released: build it from source.
+their systems. The other stacks arrive one tested stack at a time; what is not tested is not offered. No release is
+published yet: until one is, build it from source.
 
-## Try it
+## Download
+
+A release for testers is a prerelease under
+[Releases](https://github.com/Innovation-Labs-Technical-Hub/scaffold-anything/releases),
+with one archive for each of Linux, macOS and Windows on x86_64 and aarch64.
+The builds are not signed, so macOS and Windows warn before they start the
+program. Download the archive of your system and `SHA256SUMS` into one
+directory, then check the archive:
+
+```sh
+# Linux
+sha256sum --check --ignore-missing SHA256SUMS
+# macOS
+shasum --algorithm 256 --check --ignore-missing SHA256SUMS
+```
+
+```powershell
+# Windows, with the name of the archive
+$archive = "scaffold-<version>-x86_64-pc-windows-msvc.zip"
+(Get-FileHash $archive).Hash -eq ((Select-String -SimpleMatch $archive SHA256SUMS).Line -split " ")[0]
+```
+
+Linux and macOS say `OK` after the name; Windows says `True`. Unpack the archive
+and run `scaffold --version`. The page of a release lists the combinations that
+were tested.
+
+## Try it from source
 
 ```sh
 cargo run -p scaffold-cli -- new ../demo             # asks
