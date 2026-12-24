@@ -59,6 +59,24 @@ offered, and which then runs every night.
 Some tests run only on Linux: those in a pseudo-terminal, and those that fill a
 small file system of their own.
 
+## Releases
+
+A person releases; nothing does it on its own.
+`.github/workflows/release.yml` makes a prerelease for testers when a tag
+`v<version>` is pushed, and refuses a commit that is not proven.
+
+1. Set the version of the workspace in `Cargo.toml`, update `Cargo.lock` with
+   `cargo update --workspace`, and merge that.
+2. Wait for `ci` to pass on the merged commit of `main`.
+3. Start the other proof on the same commit, for every system, and wait for it:
+   `gh workflow run platforms.yml --ref main`.
+4. `cargo xtask release gate <commit>` says what still holds a release back.
+5. Tag that commit and push the tag:
+   `git tag v<version> <commit> && git push origin v<version>`.
+
+A pull request that changes how a release is made builds and checks every
+archive without publishing anything. `cargo xtask release` lists its steps.
+
 ## Changes
 
 1. Behavior starts as an OpenSpec change under `openspec/changes/`.

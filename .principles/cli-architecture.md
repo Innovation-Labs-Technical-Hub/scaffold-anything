@@ -28,7 +28,7 @@ CI results transferable to users.
 **Checked by.** `cargo xtask golden` compares every tested combination with
 its stored output; a test creates one project twice and compares all bytes;
 `cargo xtask boundaries` refuses clocks, environment, files and unordered maps
-in engine crates. A second platform joins with the release builds (planned).
+in engine crates. The release builds compare the project each system writes.
 
 ## Compose layers, never multiply templates
 

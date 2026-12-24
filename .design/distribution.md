@@ -1,7 +1,22 @@
 # Distribution
 
-How the `scaffold` binary reaches users. Nothing here exists yet; it is the
-last roadmap phase.
+How the `scaffold` binary reaches users. This page is the whole design; most of
+it is the last roadmap phase.
+
+## What exists
+
+`.github/workflows/release.yml` makes a prerelease for testers when a person
+pushes a tag `v<version>`, with the gate of
+[decision 0030](decisions/0030-release-from-proven-commit.md). It has the six
+archives below, `SHA256SUMS` and a build provenance attestation for every file.
+The Linux binaries are linked against musl and the Windows ones against their C
+runtime, so neither needs a library on the machine. macOS has two binaries. Each
+archive holds the licenses of what is linked into the command, except those of
+the Rust standard library and of musl.
+
+Not yet: signed and notarised binaries, a signature file of its own over
+`SHA256SUMS` (its attestation is one by Sigstore without a key), an SBOM, the
+other channels and a measured size.
 
 ## Artifacts
 

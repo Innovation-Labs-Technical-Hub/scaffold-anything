@@ -36,3 +36,4 @@ the owner and from spikes.
 | [0027. Apps outside the browser use the session of the web app](0027-sign-in-outside-the-browser.md) | Accepted (tech lead) |
 | [0028. The mobile app: layers in every feature, versions of its own](0028-mobile-app-with-expo.md) | Accepted (tech lead) |
 | [0029. The desktop app shows the web app, built a second time](0029-desktop-app-with-wails.md) | Accepted (tech lead) |
+| [0030. A release reads the runs of its commit](0030-release-from-proven-commit.md) | Proposed |

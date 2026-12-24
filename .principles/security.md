@@ -55,7 +55,8 @@ the binary and never pipe a second script.
 **Why.** Users install the tool with a shell one-liner; the one-liner must not
 be the weak link.
 
-**Checked by.** The release workflow (planned, distribution phase).
+**Checked by.** The release workflow for checksums and provenance. A signature
+file, the SBOM and install scripts are planned (distribution phase).
 
 ## Secrets never enter the project
 
