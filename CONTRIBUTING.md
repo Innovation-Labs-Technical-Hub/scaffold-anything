@@ -71,7 +71,10 @@ A person releases; nothing does it on its own.
    between two steps:
    `git fetch origin && commit=$(git rev-parse origin/main)`.
 3. Wait for `ci` to pass on it:
-   `gh run list --workflow ci.yml --commit "$commit"`.
+   `gh run list --workflow ci.yml --commit "$commit"`. A merge while it runs
+   cancels it, and the gate then refuses the commit. Start a cancelled run again
+   with `gh run rerun <id>`, once no newer run of `ci` on `main` is going: the
+   two share a group, so the one started later cancels the other.
 4. Start the other proof, for every system:
    `gh workflow run platforms.yml --ref main`. It runs what `main` is at that
    moment, so check that the new run is on your commit, and wait for it:
