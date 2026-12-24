@@ -33,7 +33,8 @@ make the matrix both small and honest.
 
 **Checked by.** The catalog check fails when an option or an interacting pair
 has no combination; a release is refused unless every combination is
-green for the release commit (`cargo xtask release gate`).
+green for the release commit, and so is the check on its system of every app the
+tool offers (`cargo xtask release gate`).
 
 ## Versions come from the catalog
 

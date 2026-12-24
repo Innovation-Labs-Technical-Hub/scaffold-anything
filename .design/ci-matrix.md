@@ -52,8 +52,10 @@ named without need costs a combination; a missed one costs a user.
 | 4. Full matrix | nightly and before every release | every combination, plus container image builds | the release gate |
 | 5. Platform-bound | nightly | iOS builds and tests on macOS runners; Android emulator tests; desktop builds on Windows and macOS | the most expensive runners, only here |
 
-A release is cut only from a commit whose tier 4 and 5 runs are green; the
-binary embeds that commit's matrix.
+A release is cut only from a commit whose tier 4 run is green, and whose tier 5
+jobs are green for every option the tool offers; the owner decided that what
+proves only held-back options does not hold a release back. The binary embeds
+that commit's matrix.
 
 ## Keeping it affordable
 
@@ -104,9 +106,11 @@ schedule for every night.
 
 `ci.yml` runs for pushes to `main`, pull requests and every night.
 
-A release is refused unless the newest run of `ci.yml` and of `platforms.yml` on
-the tagged commit passed with every job (`cargo xtask release gate <commit>`,
-[decision 0030](decisions/0030-release-from-proven-commit.md)). The release
+A release is refused unless the newest run of `ci.yml` on the tagged commit
+passed with every job, and the newest run of `platforms.yml` on it passed every
+job that proves an offered option (`cargo xtask release gate <commit>`,
+[decision 0030](decisions/0030-release-from-proven-commit.md)). While the mobile
+and the desktop app are held back, none of its jobs does. The release
 workflow also creates the default project with each binary it builds and compares
 what they wrote, byte for byte.
 

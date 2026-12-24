@@ -75,16 +75,21 @@ A person releases; nothing does it on its own.
    cancels it, and the gate then refuses the commit. Start a cancelled run again
    with `gh run rerun <id>`, once no newer run of `ci` on `main` is going: the
    two share a group, so the one started later cancels the other.
-4. Start the other proof, for every system:
+4. Ask the gate what still holds the commit back:
+   `cargo xtask release gate "$commit"`. It also names the jobs of
+   `platforms.yml` that do not count, because all they prove is held back. While
+   the mobile and the desktop app are held back, none of them counts, and there
+   is nothing to start.
+5. Only when a job of `platforms.yml` counts, start it for every system:
    `gh workflow run platforms.yml --ref main`. It runs what `main` is at that
    moment, so check that the new run is on your commit, and wait for it:
    `gh run list --workflow platforms.yml --commit "$commit"`. If it is not
    listed there, `main` has moved: push a branch at your commit
    (`git push origin "$commit:refs/heads/release-<version>"`) and start the
    workflow with `--ref release-<version>`.
-5. Check both proofs, tag the same commit and push the tag:
+6. Check once more, tag the same commit and push the tag:
    `cargo xtask release gate "$commit" && git tag v<version> "$commit" && git push origin v<version>`.
-   The gate reads only runs of that commit, and says what still holds it back.
+   The gate reads only runs of that commit, and its catalog and workflow.
 
 A pull request that changes how a release is made builds and checks every
 archive without publishing anything. `cargo xtask release` lists its steps.

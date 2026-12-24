@@ -24,8 +24,9 @@ more than having no scaffold. Trust is the product.
 
 **Checked by.** The question engine reads the tested set embedded in the binary
 and filters choices by it; `cargo xtask combinations` creates every tested
-combination and runs its checks. A release is refused when the matrix is not
-green (`cargo xtask release gate`; see `.design/ci-matrix.md`).
+combination and runs its checks. A release is refused when that is not green, or
+a check on its system of an app the tool offers (`cargo xtask release gate`; see
+`.design/ci-matrix.md`).
 
 ## Opinionated defaults, honest choices
 

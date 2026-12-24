@@ -50,7 +50,8 @@ Three rules keep answers out that would not work, or that nobody has proven:
 - `fixed = true` on a question for names: it is answered with its default and
   not shown, until a combination with other names is tested.
 - `held_back = "<why>"` on an option: its combinations are generated and
-  checked, and nobody is offered it. This is for what only a system proves
+  checked, and nobody is offered it. A release does not wait for the workflow
+  that proves it. This is for what only a system proves
   that the checks here do not run on, such as an app on macOS
   ([ci-matrix.md](../ci-matrix.md), tier 5). `cargo xtask project
   <combination> <directory>` writes such a project for
