@@ -3,34 +3,14 @@
 
 mod support;
 
-use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
+use support::node::node;
 use support::{Ran, done, edit, project, project_without_a_platform, read, space, write};
 
 const SKILL: &str = ".agents/skills/agent-files/SKILL.md";
 const COPY: &str = ".claude/skills/agent-files/SKILL.md";
-
-/// Runs a script of the project with Node.js and nothing else: no other
-/// program, `scaffold` included, is on its search path.
-fn node(root: &Path, arguments: &[&str]) -> Ran {
-    let searched = env::var_os("PATH").unwrap_or_default();
-    let node = env::split_paths(&searched)
-        .map(|directory| directory.join("node"))
-        .find(|node| node.is_file())
-        .expect("the tests need Node.js");
-    Command::new(node)
-        .args(arguments)
-        .current_dir(root)
-        .env_clear()
-        .envs([("OPENSPEC_TELEMETRY", "0"), ("DO_NOT_TRACK", "1")])
-        .envs([("HOME", root)])
-        .output()
-        .expect("Node.js runs")
-        .into()
-}
 
 fn agent_check(root: &Path) -> Ran {
     node(root, &["tools/agent-files.mjs", "check"])

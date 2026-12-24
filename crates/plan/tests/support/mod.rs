@@ -91,7 +91,7 @@ pub fn picture(root: &Path) -> BTreeMap<String, String> {
             } else {
                 String::from_utf8_lossy(&fs::read(&path).expect("readable")).into_owned()
             };
-            let content = format!("{:?} {content}", about.permissions());
+            let content = format!("{} {content}", permissions(&about));
             picture.insert(name.into_owned(), content);
         }
     }
@@ -100,6 +100,23 @@ pub fn picture(root: &Path) -> BTreeMap<String, String> {
         add(root, root, &mut picture);
     }
     picture
+}
+
+/// The permissions of what `about` describes, as a picture holds them.
+///
+/// Windows marks a directory once a file is linked or renamed into it, for
+/// backup programs. That is no permission and nothing the tool sets or could
+/// keep, so only this mark of a directory is left out.
+fn permissions(about: &fs::Metadata) -> String {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt as _;
+        const ARCHIVE: u32 = 0x20;
+        let mark = if about.is_dir() { ARCHIVE } else { 0 };
+        format!("attributes {:#x}", about.file_attributes() & !mark)
+    }
+    #[cfg(not(windows))]
+    format!("{:?}", about.permissions())
 }
 
 /// Asserts that writing is refused with this text and changes nothing.
