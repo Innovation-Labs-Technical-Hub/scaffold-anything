@@ -141,6 +141,21 @@ fn a_directory_some_platform_cannot_store_is_not_created() {
     }
 }
 
+#[cfg(windows)] // Elsewhere a drive letter is part of a name like any other.
+#[test]
+fn a_drive_without_a_root_is_named_as_it_was_typed() {
+    let space = space();
+    for (path, typed) in [
+        (r"C:demo", r"C:demo"),
+        (r"C:.\demo", r"C:.\demo"),
+        (r"C:./demo/deeper", r"C:./demo"),
+    ] {
+        let error = refused(space.path(), path.as_ref(), &first());
+        let said = format!("cannot be named `{typed}`");
+        assert!(error.contains(&said), "{path}: {error}");
+    }
+}
+
 #[test]
 fn an_existing_directory_is_written_into_whatever_it_is_called() {
     let space = space();

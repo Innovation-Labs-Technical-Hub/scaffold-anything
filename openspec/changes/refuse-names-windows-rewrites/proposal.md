@@ -9,8 +9,9 @@ at their names.
 
 - On Windows the names of a target are checked as they were typed, and refused
   with the name and the reason.
-- A path that starts with a drive letter and `:` without a `\` is refused,
-  because it cannot be told from a name that holds `:`.
+- A path that starts with a drive letter and `:` directly followed by a name is
+  refused, as it was typed, because it cannot be told from a name that holds
+  `:`.
 
 ## Capabilities
 
