@@ -47,18 +47,18 @@ system it is released for, and a release MUST be refused when one differs.
 
 ### Requirement: Released only from a proven commit
 
-A release SHALL be created only when the newest run of CI and of the workflow
-that proves the apps, on the tagged commit, passed with every job. Otherwise it
-MUST be refused with the reason.
+A release SHALL be created only when the newest run of CI on the tagged commit
+passed with every job, and the newest run on it of the workflow that proves the
+apps passed every job that counts. Otherwise it MUST be refused with the reason.
 
 #### Scenario: Matrix not green
 
-- **WHEN** a job of one of the two workflows failed for the tagged commit
+- **WHEN** a job that counts failed for the tagged commit
 - **THEN** the release is refused and names the workflow and the job
 
 #### Scenario: Workflow that did not run
 
-- **WHEN** one of the two workflows has no finished run for the tagged commit
+- **WHEN** CI, or the workflow that proves the apps while one of its jobs counts, has no finished run for the tagged commit
 - **THEN** the release is refused and names the workflow
 
 #### Scenario: Run that failed without a failed job
@@ -78,7 +78,7 @@ MUST be refused with the reason.
 
 #### Scenario: Proven commit
 
-- **WHEN** both workflows passed with every job on the tagged commit
+- **WHEN** CI and every job that counts passed on the tagged commit
 - **THEN** the release is not refused
 
 #### Scenario: Tag of another version
@@ -86,12 +86,35 @@ MUST be refused with the reason.
 - **WHEN** the tag is not `v` followed by the version of the command
 - **THEN** the release is refused and names both
 
+### Requirement: Only what is offered holds a release back
+
+A job of the workflow that proves the apps SHALL count only when it proves an
+option that the tool offers. Which jobs count SHALL follow from the catalog and
+the workflow of the tagged commit. A job that cannot be told to prove only
+held-back options SHALL count.
+
+#### Scenario: Held-back app that failed
+
+- **WHEN** a job that proves only held-back options failed or did not run for the tagged commit
+- **THEN** the release is not refused for it
+
+#### Scenario: Option that becomes offered
+
+- **WHEN** an option is no longer held back
+- **THEN** the jobs that prove it count again, and one that failed or did not run refuses the release
+
 ### Requirement: The release page says what was tested
 
 The page of a release SHALL list every tested combination built into the command
 with its answers, say which of them the command does not offer yet and why, and
-say how to check a download. It SHALL say where macOS lets a blocked program be
+say how to check a download. It SHALL say that a release does not wait for the
+checks of an option that is held back. It SHALL say where macOS lets a blocked program be
 allowed, and that this was not tried on a Mac.
+
+#### Scenario: Nothing held back shown as proven
+
+- **WHEN** the notes of a release name an option that is held back
+- **THEN** they say that the release did not wait for the checks of its app
 
 #### Scenario: Blocked on macOS
 

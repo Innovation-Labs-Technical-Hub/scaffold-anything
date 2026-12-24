@@ -15,3 +15,8 @@
 ## 4. A bill of materials
 
 - [x] 4.1 List the libraries of each archive beside it, named in the checksums
+
+## 5. What the gate counts
+
+- [x] 5.1 Count from the apps workflow only the jobs that prove an offered option
+- [x] 5.2 Say on the release page that held-back apps were not waited for

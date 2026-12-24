@@ -102,7 +102,9 @@ Every file also has a build provenance attestation, which the GitHub CLI checks 
 
 ## Tested combinations
 
-The binary holds these combinations. Each is created and checked before a release.
+The binary holds these combinations. CI creates and checks each before a release.
+A release does not wait for the checks of the app of an option that is not offered yet, so nothing
+here says that such an app works on its system.
 
 | Combination | Answers | Offered |
 | --- | --- | --- |
@@ -204,6 +206,14 @@ mod tests {
                 assert!(page.contains(&command), "no `{command}` in {page}");
             }
         }
+    }
+
+    /// Scenario: release: Nothing held back shown as proven
+    #[test]
+    fn the_page_says_that_held_back_apps_were_not_waited_for() {
+        let page = notes("1.0.0").expect("the built-in catalog");
+        let said = "A release does not wait for the checks of the app of an option that is not offered yet";
+        assert!(page.contains(said), "no `{said}` in {page}");
     }
 
     /// Scenario: release: Blocked on macOS

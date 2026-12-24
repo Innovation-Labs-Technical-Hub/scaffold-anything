@@ -2,6 +2,7 @@
 
 mod archive;
 mod collect;
+mod counted;
 mod gate;
 mod licenses;
 mod page;
@@ -49,7 +50,13 @@ fn gate(root: &Path, commit: &str, tag: Option<&str>) -> Result<(), String> {
         .and_then(|tag| gate::tag_refusal(tag, env!("CARGO_PKG_VERSION")))
         .into_iter()
         .collect();
-    refusals.extend(gate::refusals(commit, &|path| ask(root, path))?);
+    let verdict = gate::judge(commit, &|path| ask(root, path), &|path| {
+        file(root, commit, path)
+    })?;
+    for jobs in &verdict.not_counted {
+        println!("not counted, as all they prove is held back: {jobs}");
+    }
+    refusals.extend(verdict.refusals);
     if refusals.is_empty() {
         println!("{commit} can be released");
         return Ok(());
@@ -60,14 +67,30 @@ fn gate(root: &Path, commit: &str, tag: Option<&str>) -> Result<(), String> {
 
 /// Asks the API of GitHub. `gh` fills in the repository.
 fn ask(root: &Path, path: &str) -> Result<Value, String> {
+    let answer = gh_api(root, &[path])?;
+    serde_json::from_slice(&answer).map_err(|error| format!("{path}: {error}"))
+}
+
+/// A file of the repository as it is in `commit`, which may not be the one that
+/// is checked out.
+fn file(root: &Path, commit: &str, path: &str) -> Result<String, String> {
+    let path = format!("repos/{{owner}}/{{repo}}/contents/{path}?ref={commit}");
+    let raw = "Accept: application/vnd.github.raw+json";
+    String::from_utf8(gh_api(root, &["--header", raw, &path])?)
+        .map_err(|error| format!("{path}: {error}"))
+}
+
+fn gh_api(root: &Path, arguments: &[&str]) -> Result<Vec<u8>, String> {
     let output = Command::new("gh")
-        .args(["api", path])
+        .arg("api")
+        .args(arguments)
         .current_dir(root)
         .output()
         .map_err(|error| format!("could not run gh: {error}"))?;
     if !output.status.success() {
+        let asked = arguments.join(" ");
         let error = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("`gh api {path}` failed: {error}"));
+        return Err(format!("`gh api {asked}` failed: {error}"));
     }
-    serde_json::from_slice(&output.stdout).map_err(|error| format!("{path}: {error}"))
+    Ok(output.stdout)
 }

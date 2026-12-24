@@ -11,8 +11,9 @@ stacks are built. A release must not come from a commit that CI did not prove.
   provenance.
 - The release page says how to check a download and lists the tested
   combinations that the binary holds.
-- The release is refused unless CI, and the workflow that proves the apps,
-  passed in full on the tagged commit.
+- The release is refused unless CI passed in full on the tagged commit, and so
+  did every job of the workflow that proves the apps which proves something
+  offered.
 - The command generates the same bytes on every system it is released for.
 
 ## Capabilities

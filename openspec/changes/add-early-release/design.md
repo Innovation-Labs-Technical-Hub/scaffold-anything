@@ -1,18 +1,24 @@
 ## Context
 
-`.design/ci-matrix.md` says that a release is cut only from a commit whose tier 4
-and tier 5 runs are green. Tier 4 is `ci.yml`, tier 5 is `platforms.yml`, which
-somebody starts by hand while the options it proves are held back.
+Tier 4 of `.design/ci-matrix.md` is `ci.yml`, tier 5 is `platforms.yml`, which
+somebody starts by hand while the options it proves are held back. The owner
+decided on 2026-12-24 that a release counts from tier 5 only what proves an
+option that is offered.
 `.design/distribution.md` names the targets.
 
 ## Decisions
 
 - **The release reads the runs of the commit; it does not run the tiers
-  again.** For each tier the newest run decides, and every job it is made of
-  must be there and have passed, so a run of only some systems does not count.
+  again.** For each tier the newest run decides, and every job that counts must
+  be there and have passed, so a run of only some systems may not do.
   A run for a pull request does not count either: it tested a merge, not the
   commit. The alternative, calling both workflows from the release, takes an
   hour for every tag and leaves a refusal as a skipped job without a reason.
+- **Which jobs of `platforms.yml` count is worked out, not listed.** A job
+  proves the platforms whose `apps/<platform>` directory it works in, and a job
+  without one proves what the jobs that need it prove. It does not count when all
+  of that is held back in the catalog. A job nothing can be said about counts.
+  Both files are read as they are in the commit.
 - **The logic is in `cargo xtask release`.** The workflow only calls it, so it
   can be tested and tried by hand.
 - **The publishing job compiles nothing.** It alone may write, so it runs only
@@ -32,6 +38,7 @@ somebody starts by hand while the options it proves are held back.
 
 ## Risks
 
-- A release is not possible while `platforms.yml` fails. That is intended.
+- A release is possible while the checks of a held-back app fail. Its page says
+  that it did not wait for them.
 - A person with the right to create releases can still make one by hand; the
   workflow cannot stop that.
