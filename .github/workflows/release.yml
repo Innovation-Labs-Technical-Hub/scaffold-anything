@@ -204,7 +204,7 @@ jobs:
           if (-not $correct) { throw "The checksum of $archive does not match." }
           "${archive}: $correct"
           $name = $archive -replace '\.zip$'
-          Expand-Archive $name.zip -DestinationPath .
+          Expand-Archive "$name.zip" -DestinationPath .
           $said = & "./$name/scaffold.exe" --version
           $said
           $version = $archive -replace '^scaffold-' -replace "-$env:TARGET\.zip$"
