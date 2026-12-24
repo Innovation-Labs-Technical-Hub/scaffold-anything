@@ -293,6 +293,27 @@ mod tests {
         assert_eq!(there, b"two");
     }
 
+    #[test]
+    fn a_new_file_placed_just_before_the_kill_is_removed() {
+        let space = tempfile::tempdir().expect("a directory");
+        let staging = Staging::create(&staging::inside(space.path())).expect("created");
+        let journal = Journal {
+            steps: vec![Step {
+                path: TreePath::new("README.md").expect("valid"),
+                had: None,
+                wrote: Some(hash(b"two")),
+            }],
+            directories: Vec::new(),
+        };
+        staging.write_journal(&journal.to_text()).expect("written");
+        // Placed by a link, and the prepared one is still there.
+        let new = staging.new_files().join("0");
+        fs::write(&new, "two").expect("written");
+        fs::hard_link(&new, space.path().join("README.md")).expect("linked");
+        undo(space.path(), &staging).expect("undone");
+        assert!(!space.path().join("README.md").exists());
+    }
+
     #[cfg(unix)]
     #[test]
     fn a_directory_behind_a_link_is_not_removed() {
