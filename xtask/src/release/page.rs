@@ -48,7 +48,7 @@ pub fn notes(version: &str) -> Result<String, String> {
     let mut page = format!(
         "An early version for testers. Anything in it can change before the first release.
 
-The builds are not signed, so macOS and Windows warn before they start the program.
+The builds are not signed or notarised, so macOS may block the program and Windows may warn about it.
 
 ## Download and check
 
@@ -87,6 +87,12 @@ run it by its path, with the name of your archive.
     let _ = write!(
         page,
         "
+## If macOS blocks the program
+
+This has not been tried on a Mac. Apple says how to allow a program that macOS blocked: in System
+Settings, under Privacy & Security, with Open Anyway (<https://support.apple.com/102445>).
+Only do that for a download whose check said `OK`.
+
 The `.cdx.json` file beside an archive is its bill of materials in CycloneDX: the Rust libraries
 in the command, without the standard library and musl.
 
@@ -243,6 +249,21 @@ mod tests {
                 let command = command.replace("NAME", &name);
                 assert!(page.contains(&command), "no `{command}` in {page}");
             }
+        }
+    }
+
+    /// Scenario: release: Blocked on macOS
+    #[test]
+    fn the_page_says_what_to_do_when_macos_blocks_the_command() {
+        let page = notes("1.0.0").expect("the built-in catalog");
+        for part in [
+            "## If macOS blocks the program",
+            "This has not been tried on a Mac.",
+            "Open Anyway",
+            "https://support.apple.com/102445",
+            "Only do that for a download whose check said `OK`.",
+        ] {
+            assert!(page.contains(part), "no `{part}` in {page}");
         }
     }
 

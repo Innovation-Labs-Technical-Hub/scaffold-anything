@@ -22,9 +22,10 @@ A release for testers is a prerelease under
 [Releases](https://github.com/Innovation-Labs-Technical-Hub/scaffold-anything/releases),
 with one archive for each of Linux, macOS and Windows on x86_64 and aarch64, and
 beside each a CycloneDX list (`.cdx.json`) of the libraries in it.
-The builds are not signed, so macOS and Windows warn before they start the
-program. Download the archive of your system and `SHA256SUMS` into one
-directory, then check the archive:
+The builds are not signed or notarised, so macOS may block the program and
+Windows may warn about it; the page of a release says what to do on macOS.
+Download the archive of your system and `SHA256SUMS` into one directory, then
+check the archive:
 
 ```sh
 # Linux
