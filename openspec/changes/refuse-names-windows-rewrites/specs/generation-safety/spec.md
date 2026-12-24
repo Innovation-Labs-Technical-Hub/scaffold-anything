@@ -7,7 +7,7 @@ name that Linux, macOS or Windows cannot store, and SHALL say which name and
 why. On Windows it MUST check the names as they were typed, before the system
 reads them as other paths: a name that ends with a dot or a space is refused
 even when Windows would open another directory with it, and so is a path that
-starts with a drive letter and `:` without a `\`.
+starts with a drive letter and `:` directly followed by a name.
 
 #### Scenario: Name the system cannot store
 
