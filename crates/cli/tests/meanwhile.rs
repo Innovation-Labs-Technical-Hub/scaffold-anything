@@ -1,5 +1,6 @@
 //! What happens to the directory while the command waits for its user.
 
+// Windows: the sessions of `scaffold-pty-session` need a Unix pseudo-terminal.
 #![cfg(target_os = "linux")]
 
 mod support;

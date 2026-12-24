@@ -44,7 +44,7 @@ fn an_empty_directory_is_filled_and_keeps_its_permissions() {
     let space = space();
     let target = space.path().join("demo");
     fs::create_dir(&target).expect("created");
-    #[cfg(unix)]
+    #[cfg(unix)] // Windows: has no mode to close the directory with.
     {
         use std::os::unix::fs::PermissionsExt as _;
         fs::set_permissions(&target, fs::Permissions::from_mode(0o700)).expect("set");
@@ -70,7 +70,7 @@ fn a_fresh_repository_is_filled_and_git_is_untouched() {
 }
 
 /// Scenario: generation-safety: Target is not a directory
-#[cfg(unix)]
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
 #[test]
 fn a_file_or_a_link_that_leads_nowhere_is_refused_and_named() {
     let space = space();
@@ -84,7 +84,7 @@ fn a_file_or_a_link_that_leads_nowhere_is_refused_and_named() {
     assert!(error.contains("/file"), "{error}");
 }
 
-#[cfg(unix)]
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
 #[test]
 fn a_link_to_a_directory_is_followed_and_stays() {
     let space = space();
@@ -122,8 +122,8 @@ fn a_project_with_damaged_state_is_refused_and_the_file_is_named() {
     }
 }
 
-#[test]
 /// Scenario: generation-safety: Name the system cannot store
+#[test]
 fn a_directory_some_platform_cannot_store_is_not_created() {
     let space = space();
     // Windows reads `ends.` as `ends`, which may well be there.
@@ -141,7 +141,6 @@ fn a_directory_some_platform_cannot_store_is_not_created() {
     }
 }
 
-/// Scenario: generation-safety: Target inside another repository
 #[test]
 fn an_existing_directory_is_written_into_whatever_it_is_called() {
     let space = space();
@@ -151,6 +150,7 @@ fn an_existing_directory_is_written_into_whatever_it_is_called() {
     assert!(existing.join("demo/README.md").is_file());
 }
 
+/// Scenario: generation-safety: Target inside another repository
 #[test]
 fn a_repository_around_the_target_is_reported() {
     let space = space();

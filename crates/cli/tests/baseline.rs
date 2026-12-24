@@ -158,9 +158,11 @@ fn an_edited_skill_fails_the_check_until_the_sync() {
     assert_eq!(agent_check(&root).code, Some(0));
 }
 
+#[cfg(unix)] // Used by the test of every rule, which says why.
 /// One rule of the agent check: how to break it, and the file it must name.
 type Broken = (&'static str, fn(&Path), &'static str);
 
+#[cfg(unix)] // Only for the test of every rule.
 const RULES: &[Broken] = &[
     (
         "instructions exist",
@@ -275,10 +277,12 @@ const RULES: &[Broken] = &[
     ),
 ];
 
+#[cfg(unix)] // Only for the test of every rule.
 fn remove(root: &Path, path: &str) {
     fs::remove_file(root.join(path)).expect("removed");
 }
 
+#[cfg(unix)] // Only for the test of every rule.
 /// Writes a skill and an equal copy, so that only the skill itself is wrong.
 fn both(root: &Path, skill: &str, text: &str) {
     for skills in [".agents/skills", ".claude/skills"] {
@@ -287,12 +291,13 @@ fn both(root: &Path, skill: &str, text: &str) {
     }
 }
 
+#[cfg(unix)] // Only for the test of every rule.
 fn link(root: &Path) {
     link_to(root, "README.md", ".agents/skills/agent-files/linked.md");
 }
 
+#[cfg(unix)] // Only for the test of every rule.
 fn link_to(root: &Path, from: &str, to: &str) {
-    #[cfg(unix)]
     std::os::unix::fs::symlink(root.join(from), root.join(to)).expect("linked");
 }
 
@@ -313,7 +318,7 @@ fn a_file_where_a_copy_has_a_directory_is_named_and_kept() {
 
 /// Scenario: generated-baseline: Link among the copies
 #[test]
-#[cfg(unix)]
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
 fn the_sync_does_not_write_or_remove_through_a_link() {
     let copies = [
         "CLAUDE.md",
@@ -352,7 +357,7 @@ fn the_sync_does_not_write_or_remove_through_a_link() {
 /// `scaffold doctor` checks the same rules with code of its own, so both are
 /// held against the same broken projects.
 #[test]
-#[cfg(unix)]
+#[cfg(unix)] // Windows: some rules are broken with symbolic links, which a user may not create there by default.
 fn each_rule_of_the_agent_check_fails_when_it_is_broken() {
     let space = project();
     let root = space.path().join("demo");

@@ -314,7 +314,7 @@ mod tests {
         assert!(!space.path().join("README.md").exists());
     }
 
-    #[cfg(unix)]
+    #[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
     #[test]
     fn a_directory_behind_a_link_is_not_removed() {
         let space = tempfile::tempdir().expect("a directory");
@@ -332,7 +332,7 @@ mod tests {
         assert!(space.path().join("outside/empty").is_dir());
     }
 
-    #[cfg(unix)]
+    #[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
     #[test]
     fn a_link_put_there_at_the_last_moment_comes_back() {
         let (space, _) = moved_away(None, |path| {

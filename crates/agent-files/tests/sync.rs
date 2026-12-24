@@ -204,7 +204,7 @@ fn agents_md_must_exist_and_stay_within_what_agents_read() {
     );
 }
 
-#[cfg(unix)]
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
 #[test]
 fn a_link_where_the_sync_writes_is_reported_and_not_followed() {
     use std::os::unix::fs::symlink;

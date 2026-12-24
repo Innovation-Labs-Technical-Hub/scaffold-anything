@@ -1,5 +1,6 @@
 //! Real kills at many moments, spread over the time a run takes.
 
+// Windows and macOS: kills runs and watches them with `scaffold-pty-session`, which is for Linux.
 #![cfg(target_os = "linux")]
 
 mod support;
