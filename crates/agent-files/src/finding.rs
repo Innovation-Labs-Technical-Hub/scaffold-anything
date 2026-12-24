@@ -1,6 +1,8 @@
 use std::fmt;
 use std::path::PathBuf;
 
+use crate::shown::shown;
+
 /// One problem with the agent files, with what to do about it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Finding {
@@ -78,33 +80,33 @@ impl fmt::Display for Finding {
             Self::Link { path } => write!(
                 f,
                 "{} is a symbolic link, and the sync writes only plain files: remove the link, then run the sync",
-                path.display()
+                shown(path)
             ),
             Self::InTheWay { path } => write!(
                 f,
                 "{} is a file where a directory belongs, or the other way around: move it away, then run the sync",
-                path.display()
+                shown(path)
             ),
             Self::InvalidSkill { dir, reason } => {
-                write!(f, "{}: {reason}", dir.display())
+                write!(f, "{}: {reason}", shown(dir))
             }
             Self::GeneratedMissing { path } => {
-                write!(f, "{} is missing: run the sync", path.display())
+                write!(f, "{} is missing: run the sync", shown(path))
             }
             Self::GeneratedDiffers { path } => write!(
                 f,
                 "{} differs from its source: edit the source under .agents/skills, then run the sync",
-                path.display()
+                shown(path)
             ),
             Self::GeneratedStale { path } => write!(
                 f,
                 "{} has no source file: move it to .agents/skills to keep it; the sync removes it",
-                path.display()
+                shown(path)
             ),
             Self::SkillWithoutSource { dir } => write!(
                 f,
                 "{} has no source: move it to .agents/skills and run the sync",
-                dir.display()
+                shown(dir)
             ),
         }
     }
