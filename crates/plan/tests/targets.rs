@@ -122,14 +122,34 @@ fn a_project_with_damaged_state_is_refused_and_the_file_is_named() {
 }
 
 #[test]
+/// Scenario: generation-safety: Name the system cannot store
 fn a_directory_some_platform_cannot_store_is_not_created() {
     let space = space();
-    for name in ["con", "a:b", "nul/demo", "ends."] {
-        refused(space.path(), &space.path().join(name), &first());
+    // Windows reads `ends.` as `ends`, which may well be there.
+    fs::create_dir(space.path().join("ends")).expect("created");
+    for (path, name) in [
+        ("con", "con"),
+        ("a:b", "a:b"),
+        ("nul/demo", "nul"),
+        ("ends.", "ends."),
+        ("ends ", "ends "),
+    ] {
+        let error = refused(space.path(), &space.path().join(path), &first());
+        let said = format!("cannot be named `{name}`");
+        assert!(error.contains(&said), "{path}: {error}");
     }
 }
 
 /// Scenario: generation-safety: Target inside another repository
+#[test]
+fn an_existing_directory_is_written_into_whatever_it_is_called() {
+    let space = space();
+    let existing = space.path().join("com1.d");
+    fs::create_dir(&existing).expect("created");
+    write(&existing.join("demo"), &first()).expect("written");
+    assert!(existing.join("demo/README.md").is_file());
+}
+
 #[test]
 fn a_repository_around_the_target_is_reported() {
     let space = space();

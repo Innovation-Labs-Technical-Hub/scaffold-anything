@@ -14,6 +14,11 @@ questions, only a tree of files and a directory.
 | Directory the tool generated (has `.scaffold/` state) | Yes | Journal, with conflict handling |
 | Any other non-empty directory, a file, a link that leads nowhere | No | Refused |
 
+A directory that would be created must have a name every platform can store.
+Windows reads some paths as other paths (`ends.` as `ends`, `con` as a device,
+`a:b` as a place on drive `A`), so there the names are checked as they were
+typed.
+
 `--force` does not exist. A user who wants to generate into a full directory
 generates elsewhere and moves files themselves.
 
