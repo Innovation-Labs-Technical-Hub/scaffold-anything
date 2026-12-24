@@ -1,5 +1,5 @@
-//! The archives of all systems as one release: each is there, their commands
-//! wrote the same project, and `SHA256SUMS` names them.
+//! The archives of all systems as one release: each is there with its bill of
+//! materials, their commands wrote the same project, and `SHA256SUMS` names them.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -26,11 +26,13 @@ pub fn assemble(directory: &Path, version: &str) -> Result<(), String> {
     let mut first: Option<(&str, String)> = None;
     for target in TARGETS {
         let (_, archive) = archive::name(target, version);
-        let mut sum = String::new();
-        for byte in Sha256::digest(read(&archive)?) {
-            let _ = write!(sum, "{byte:02x}");
+        for file in [archive, archive::bill(target, version)] {
+            let mut sum = String::new();
+            for byte in Sha256::digest(read(&file)?) {
+                let _ = write!(sum, "{byte:02x}");
+            }
+            sums.insert(file, sum);
         }
-        sums.insert(archive, sum);
         let project = String::from_utf8_lossy(&read(&project_file(target))?).into_owned();
         match &first {
             None => first = Some((target, project)),
@@ -44,12 +46,10 @@ pub fn assemble(directory: &Path, version: &str) -> Result<(), String> {
         }
     }
     // The form `sha256sum` and `shasum` read, in the order of the names.
-    let sums = sums
-        .iter()
-        .fold(String::new(), |mut lines, (archive, sum)| {
-            let _ = writeln!(lines, "{sum}  {archive}");
-            lines
-        });
+    let sums = sums.iter().fold(String::new(), |mut lines, (file, sum)| {
+        let _ = writeln!(lines, "{sum}  {file}");
+        lines
+    });
     let to = directory.join(SUMS);
     fs::write(&to, sums).map_err(|error| format!("{}: {error}", to.display()))
 }
@@ -80,6 +80,8 @@ mod tests {
         for target in TARGETS {
             let archive = directory.path().join(archive::name(target, "1.0.0").1);
             fs::write(archive, "abc").expect("written");
+            let bill = directory.path().join(archive::bill(target, "1.0.0"));
+            fs::write(bill, "abc").expect("written");
             let project = directory.path().join(project_file(target));
             fs::write(project, "catalog f0\nab  README.md\n").expect("written");
         }
@@ -94,7 +96,11 @@ mod tests {
         let sums = fs::read_to_string(directory.path().join(SUMS)).expect("written");
         let mut expected: Vec<String> = TARGETS
             .iter()
-            .map(|target| format!("{OF_ABC}  {}\n", archive::name(target, "1.0.0").1))
+            .flat_map(|target| {
+                let archive = archive::name(target, "1.0.0").1;
+                [archive, archive::bill(target, "1.0.0")]
+            })
+            .map(|file| format!("{OF_ABC}  {file}\n"))
             .collect();
         expected.sort_by(|a, b| a.split_at(64).1.cmp(b.split_at(64).1));
         assert_eq!(sums, expected.concat());
@@ -112,6 +118,16 @@ mod tests {
         assert!(refused.contains("x86_64-pc-windows-msvc"), "{refused}");
         assert!(refused.contains("README.md"), "{refused}");
         assert!(!directory.path().join(SUMS).exists());
+    }
+
+    /// Scenario: release: Bill of materials
+    #[test]
+    fn a_missing_bill_of_materials_stops_the_release() {
+        let directory = built();
+        let gone = archive::bill("x86_64-apple-darwin", "1.0.0");
+        fs::remove_file(directory.path().join(&gone)).expect("removed");
+        let refused = assemble(directory.path(), "1.0.0").expect_err("missing");
+        assert!(refused.contains(&gone), "{refused}");
     }
 
     #[test]

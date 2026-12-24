@@ -14,8 +14,8 @@ const COMMAND: &str = "scaffold-cli";
 /// How the names of the files of a license begin.
 const NAMES: [&str; 5] = ["license", "licence", "copying", "notice", "unlicense"];
 
-/// The licenses of what the command links for `target`.
-pub fn of(root: &Path, target: &str) -> Result<String, String> {
+/// What `cargo metadata` says about what the command links for `target`.
+pub fn metadata(root: &Path, target: &str) -> Result<Value, String> {
     let output = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
         .args(["metadata", "--locked", "--format-version", "1"])
         .args(["--filter-platform", target])
@@ -25,9 +25,7 @@ pub fn of(root: &Path, target: &str) -> Result<String, String> {
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).into_owned());
     }
-    let metadata = serde_json::from_slice(&output.stdout)
-        .map_err(|error| format!("cargo metadata: {error}"))?;
-    text(&metadata)
+    serde_json::from_slice(&output.stdout).map_err(|error| format!("cargo metadata: {error}"))
 }
 
 /// The license files of every library linked into the command, from what
@@ -53,13 +51,9 @@ pub fn text(metadata: &Value) -> Result<String, String> {
     Ok(all)
 }
 
-/// The packages from elsewhere that are linked into the command, by name.
-fn linked(metadata: &Value) -> Result<Vec<&Value>, String> {
-    let packages: BTreeMap<&str, &Value> = list(&metadata["packages"])
-        .iter()
-        .map(|package| (of_key(package, "id"), package))
-        .collect();
-    let needs: BTreeMap<&str, Vec<&str>> = list(&metadata["resolve"]["nodes"])
+/// Which packages each package links.
+pub fn needs(metadata: &Value) -> BTreeMap<&str, Vec<&str>> {
+    list(&metadata["resolve"]["nodes"])
         .iter()
         .map(|node| {
             // Without a kind it is linked; the others are for tests and builds.
@@ -73,12 +67,26 @@ fn linked(metadata: &Value) -> Result<Vec<&Value>, String> {
                 .collect();
             (of_key(node, "id"), linked)
         })
-        .collect();
-    let command = packages
+        .collect()
+}
+
+/// The id of the package of the command.
+pub fn command(metadata: &Value) -> Result<&str, String> {
+    list(&metadata["packages"])
         .iter()
-        .find(|(_, package)| of_key(package, "name") == COMMAND)
-        .ok_or_else(|| format!("cargo knows no package `{COMMAND}`"))?;
-    let mut open = vec![*command.0];
+        .find(|package| of_key(package, "name") == COMMAND)
+        .map(|package| of_key(package, "id"))
+        .ok_or_else(|| format!("cargo knows no package `{COMMAND}`"))
+}
+
+/// The packages from elsewhere that are linked into the command, by name.
+pub fn linked(metadata: &Value) -> Result<Vec<&Value>, String> {
+    let packages: BTreeMap<&str, &Value> = list(&metadata["packages"])
+        .iter()
+        .map(|package| (of_key(package, "id"), package))
+        .collect();
+    let needs = needs(metadata);
+    let mut open = vec![command(metadata)?];
     let mut seen = BTreeSet::new();
     while let Some(id) = open.pop() {
         if seen.insert(id) {
@@ -99,7 +107,7 @@ fn list(value: &Value) -> &[Value] {
     value.as_array().map_or(&[], Vec::as_slice)
 }
 
-fn of_key<'a>(value: &'a Value, key: &str) -> &'a str {
+pub fn of_key<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or_default()
 }
 

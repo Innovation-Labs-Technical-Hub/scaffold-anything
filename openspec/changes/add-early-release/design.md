@@ -21,6 +21,10 @@ somebody starts by hand while the options it proves are held back.
 - **The same project on every system is checked** by comparing what each binary
   records of the project it creates from one answers file.
 - **The licenses of what is linked in travel in each archive.**
+- **The bill of materials comes from the same list as the licenses**, one for
+  each system, because the libraries differ between them. It is CycloneDX
+  written by the release task, so no further tool or dependency is needed. It
+  holds no time and no serial number.
 
 ## Risks
 
