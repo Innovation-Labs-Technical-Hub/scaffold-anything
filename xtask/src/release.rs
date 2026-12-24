@@ -5,6 +5,8 @@ mod collect;
 mod gate;
 mod licenses;
 mod page;
+#[cfg(test)]
+mod workflow;
 
 use std::fs;
 use std::path::Path;
