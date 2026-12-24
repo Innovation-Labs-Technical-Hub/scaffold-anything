@@ -1,24 +1,51 @@
 //! What a release is made of, and whether one may be made.
 
+mod archive;
+mod collect;
 mod gate;
+mod licenses;
+mod page;
 
+use std::fs;
 use std::path::Path;
 use std::process::Command;
 
 use serde_json::Value;
+
+use crate::tools;
 
 const USAGE: &str = "\
 Usage: cargo xtask release <step>
 
 Steps:
   gate <commit> [<tag>]  Refuse a commit that is not proven, or a tag of another
-                         version; needs `gh`";
+                         version; needs `gh`
+  package <target> <directory>
+                         Build the command for this system, try it and pack it
+  collect <directory>    Check the archives of all systems, and write their
+                         checksums and the notes
+  publish <tag> <directory>
+                         Create the prerelease with `gh`";
 
 /// Runs a step of a release.
 pub fn run(root: &Path, arguments: &[&str]) -> Result<(), String> {
+    let version = env!("CARGO_PKG_VERSION");
     match arguments {
         ["gate", commit] => gate(root, commit, None),
         ["gate", commit, tag] => gate(root, commit, Some(tag)),
+        ["package", target, directory] => archive::package(root, target, &root.join(directory)),
+        ["collect", directory] => {
+            let directory = root.join(directory);
+            collect::assemble(&directory, version)?;
+            let to = directory.join(page::NOTES);
+            fs::write(&to, page::notes(version)?)
+                .map_err(|error| format!("{}: {error}", to.display()))
+        }
+        ["publish", tag, directory] => {
+            let mut publish = Command::new("gh");
+            publish.args(page::publication(tag, directory, version));
+            tools::run(root, publish)
+        }
         _ => Err(USAGE.to_owned()),
     }
 }

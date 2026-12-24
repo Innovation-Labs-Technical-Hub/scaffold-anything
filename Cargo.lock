@@ -805,6 +805,8 @@ dependencies = [
  "scaffold-sources",
  "scaffold-tree",
  "serde_json",
+ "sha2",
+ "tempfile",
  "toml",
  "toml_edit",
 ]
