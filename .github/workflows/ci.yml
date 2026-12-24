@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Tier 4 of `.design/ci-matrix.md` also runs every night.
+  schedule:
+    - cron: "23 2 * * *"
 
 permissions:
   contents: read
