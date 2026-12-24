@@ -359,6 +359,25 @@ fn a_killed_run_is_undone_before_the_answers_are_read() {
 
 #[test]
 fn control_characters_do_not_reach_the_terminal() {
+/// Scenario: generation-safety: Name the system cannot store
+#[test]
+fn a_name_the_system_cannot_store_is_refused_with_its_reason() {
+    for (argument, name) in [
+        ("con", "con"),
+        ("a:b", "a:b"),
+        ("nul/demo", "nul"),
+        ("ends.", "ends."),
+        ("ends ", "ends "),
+    ] {
+        let space = space();
+        let ran = scaffold(space.path(), &["new", argument, "--default"]);
+        assert_eq!(ran.code, Some(1), "{argument}: {ran:?}");
+        let said = format!("cannot be named `{name}`");
+        assert!(ran.stderr.contains(&said), "{argument}: {ran:?}");
+        assert_eq!(fs::read_dir(space.path()).expect("readable").count(), 0);
+    }
+}
+
     let space = space();
     write(
         space.path(),

@@ -6,6 +6,7 @@ use scaffold_tree::{TreePath, check_name};
 
 use crate::disk::{self, Found};
 use crate::record::RECORD_FILE;
+use crate::spelling::refuse_rewritten_names;
 use crate::staging::{self, Staging};
 use crate::{PlanError, Record, journal};
 
@@ -146,6 +147,7 @@ pub fn restore(target: &Target) -> Result<Vec<PathBuf>, PlanError> {
 /// The full path of the target, and the outermost directory on the way to it
 /// that does not exist yet.
 fn locate(path: &Path) -> Result<(PathBuf, PathBuf), PlanError> {
+    refuse_rewritten_names(path)?;
     let absolute = std::path::absolute(path).map_err(PlanError::io("find", path))?;
     let mut existing = absolute.as_path();
     while let Err(error) = fs::symlink_metadata(existing) {
