@@ -117,7 +117,8 @@ fn a_project_with_damaged_state_is_refused_and_the_file_is_named() {
             None => fs::remove_file(target.join(file)).expect("removed"),
         }
         let error = refused(space.path(), &target, &second());
-        assert!(error.contains(file), "{error}");
+        // The error names the path as this platform writes it.
+        assert!(error.replace('\\', "/").contains(file), "{error}");
     }
 }
 
