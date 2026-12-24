@@ -136,6 +136,8 @@ mod tests {
         workflow: &'static str,
         event: &'static str,
         started: u32,
+        /// How the run ended; nothing while it is still going.
+        ended: Option<&'static str>,
         jobs: Vec<(&'static str, &'static str)>,
     }
 
@@ -144,6 +146,7 @@ mod tests {
             workflow: proof.workflow,
             event: "push",
             started,
+            ended: Some("success"),
             jobs: proof.jobs.iter().map(|job| (*job, "success")).collect(),
         }
     }
@@ -164,11 +167,12 @@ mod tests {
                     .filter(|(_, run)| run.workflow == workflow)
                     .map(|(id, run)| {
                         let failed = run.jobs.iter().any(|(_, how)| *how == "failure");
+                        let ended = run.ended.map(|how| if failed { "failure" } else { how });
                         json!({
                             "id": id,
                             "event": run.event,
-                            "status": "completed",
-                            "conclusion": if failed { "failure" } else { "success" },
+                            "status": if ended.is_some() { "completed" } else { "in_progress" },
+                            "conclusion": ended,
                             "run_started_at": format!("2026-01-{:02}T00:00:00Z", run.started),
                             "html_url": format!("run-{id}"),
                         })
@@ -217,6 +221,28 @@ mod tests {
         assert_eq!(
             ask_about(&[run(&PROOFS[0], 1)]),
             ["platforms.yml: no run of this commit"]
+        );
+    }
+
+    /// Scenario: release: Workflow that did not run
+    #[test]
+    fn a_run_that_has_not_finished_refuses_the_release() {
+        let mut runs = proven();
+        runs[0].ended = None;
+        assert_eq!(
+            ask_about(&runs),
+            ["ci.yml: its newest run has not finished (run-0)"]
+        );
+    }
+
+    /// Scenario: release: Run that failed without a failed job
+    #[test]
+    fn a_failed_run_refuses_the_release_even_with_every_job_passed() {
+        let mut runs = proven();
+        runs[1].ended = Some("failure");
+        assert_eq!(
+            ask_about(&runs),
+            ["platforms.yml: its newest run ended with failure (run-1)"]
         );
     }
 
