@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use support::{first, picture, project, refused, second, space, write};
 
 const SIGNATURE: &str = "scaffold prepares files here and removes this directory itself.\n";
+#[cfg(unix)] // Used by the test of links, which says why.
 const NAMES: &[&str] = &[
     "lock",
     "new",
@@ -27,7 +28,7 @@ fn places(space: &Path) -> [(PathBuf, PathBuf); 2] {
 }
 
 /// Scenario: generation-safety: Link where files are prepared
-#[cfg(unix)]
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
 #[test]
 fn a_link_where_files_are_prepared_is_refused_and_not_followed() {
     use std::os::unix::fs::symlink;
@@ -169,7 +170,7 @@ fn a_long_name_of_a_directory_is_no_obstacle() {
 }
 
 /// Scenario: generation-safety: Permissions kept
-#[cfg(unix)]
+#[cfg(unix)] // Windows: has no Unix permission bits to set or read.
 #[test]
 fn an_updated_file_keeps_the_permissions_the_user_gave_it() {
     use std::os::unix::fs::PermissionsExt as _;
@@ -195,7 +196,7 @@ fn an_updated_file_keeps_the_permissions_the_user_gave_it() {
     assert_eq!(mode("run.sh"), 0o750);
 }
 
-#[cfg(unix)]
+#[cfg(unix)] // Windows: has no Unix groups or permission bits.
 #[test]
 fn an_empty_directory_keeps_its_group_and_permissions() {
     use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _, chown};

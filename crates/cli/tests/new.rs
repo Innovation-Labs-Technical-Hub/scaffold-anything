@@ -4,7 +4,9 @@ mod support;
 
 use std::fs;
 
-use support::{SCAFFOLD, assert_same, done, edit, picture, project, read, scaffold, space, write};
+#[cfg(target_os = "linux")] // Used by the test of a full disk, which says why.
+use support::SCAFFOLD;
+use support::{assert_same, done, edit, picture, project, read, scaffold, space, write};
 
 /// Scenario: question-flow: Default run asks nothing
 #[test]
@@ -274,7 +276,7 @@ fn templates_that_do_not_fit_together_write_nothing() {
 }
 
 /// Scenario: generation-safety: Disk full
-#[cfg(target_os = "linux")]
+#[cfg(target_os = "linux")] // Windows: has no `tmpfs` or `ulimit` to fill a disk with.
 #[test]
 fn a_full_disk_leaves_the_target_as_it_was() {
     // A small file system in memory, that only this test sees.
@@ -357,8 +359,6 @@ fn a_killed_run_is_undone_before_the_answers_are_read() {
     assert_same(&picture(space.path()), &before);
 }
 
-#[test]
-fn control_characters_do_not_reach_the_terminal() {
 /// Scenario: generation-safety: Name the system cannot store
 #[test]
 fn a_name_the_system_cannot_store_is_refused_with_its_reason() {
@@ -378,6 +378,8 @@ fn a_name_the_system_cannot_store_is_refused_with_its_reason() {
     }
 }
 
+#[test]
+fn control_characters_do_not_reach_the_terminal() {
     let space = space();
     write(
         space.path(),

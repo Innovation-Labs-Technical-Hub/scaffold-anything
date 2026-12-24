@@ -263,7 +263,7 @@ fn of_two_runs_at_once_one_completes_and_the_other_changes_nothing() {
 }
 
 /// Scenario: generation-safety: Directory without write permission
-#[cfg(unix)]
+#[cfg(unix)] // Windows: has no Unix permission bits to set or read.
 #[test]
 fn a_directory_that_is_closed_is_named_and_nothing_is_left() {
     use std::os::unix::fs::PermissionsExt as _;
@@ -294,7 +294,7 @@ fn a_directory_that_is_closed_is_named_and_nothing_is_left() {
     set(&docs, 0o755);
 }
 
-#[cfg(unix)]
+#[cfg(unix)] // Windows: has no Unix permission bits to set or read.
 #[test]
 fn an_empty_directory_with_a_closed_parent_is_filled() {
     use std::os::unix::fs::PermissionsExt as _;
