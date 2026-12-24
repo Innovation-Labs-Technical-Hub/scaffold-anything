@@ -1,12 +1,13 @@
 //! What `release.yml` has to keep for the promises of a release, and what the
 //! gate has to know about the workflows that prove a commit.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
 use super::archive::{self, TARGETS};
 use super::collect::{SUMS, project_file};
+use super::counted::jobs;
 use super::gate::PROOFS;
 use super::page::{CHECKS, NOTES, RUNS};
 
@@ -15,26 +16,6 @@ fn read(workflow: &str) -> String {
         .join("../.github/workflows")
         .join(workflow);
     fs::read_to_string(&path).unwrap_or_else(|error| panic!("{workflow}: {error}"))
-}
-
-/// The jobs of a workflow by their key, each with its lines.
-fn jobs(workflow: &str) -> BTreeMap<String, String> {
-    let mut jobs: BTreeMap<String, String> = BTreeMap::new();
-    let mut job = None;
-    for line in workflow.lines().skip_while(|line| *line != "jobs:").skip(1) {
-        let key = line.strip_prefix("  ").and_then(|l| l.strip_suffix(':'));
-        match key {
-            Some(key) if !key.starts_with([' ', '#']) => job = Some(key.to_owned()),
-            _ => {
-                if let Some(job) = &job {
-                    let lines = jobs.entry(job.clone()).or_default();
-                    lines.push_str(line);
-                    lines.push('\n');
-                }
-            }
-        }
-    }
-    jobs
 }
 
 /// Scenario: release: Run of only some systems
