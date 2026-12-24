@@ -90,7 +90,13 @@ MUST be refused with the reason.
 
 The page of a release SHALL list every tested combination built into the command
 with its answers, say which of them the command does not offer yet and why, and
-say how to check a download.
+say how to check a download. It SHALL say where macOS lets a blocked program be
+allowed, and that this was not tried on a Mac.
+
+#### Scenario: Blocked on macOS
+
+- **WHEN** the notes of a release are written
+- **THEN** they say what a tester does when macOS blocks the unsigned command, only after a correct check, and that nobody has tried it
 
 #### Scenario: Tested combinations on the page
 
