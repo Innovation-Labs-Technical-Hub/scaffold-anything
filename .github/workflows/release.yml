@@ -1,6 +1,7 @@
 # Makes a prerelease for testers when a person pushes a tag `v<version>`. It is
-# refused unless `ci` and `platforms` passed on the tagged commit. A pull request
-# that changes how a release is made runs all of it but the publishing.
+# refused unless `ci` passed on the tagged commit, and so did every job of
+# `platforms` that proves something offered. A pull request that changes how a
+# release is made runs all of it but the publishing.
 name: release
 
 on:
