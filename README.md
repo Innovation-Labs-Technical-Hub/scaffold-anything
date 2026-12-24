@@ -34,14 +34,31 @@ shasum --algorithm 256 --check --ignore-missing SHA256SUMS
 ```
 
 ```powershell
-# Windows, with the name of the archive
-$archive = "scaffold-<version>-x86_64-pc-windows-msvc.zip"
+# Windows, with the name of the archive you downloaded, without `.zip`
+$name = "scaffold-<version>-x86_64-pc-windows-msvc"
+$archive = "$name.zip"
 (Get-FileHash $archive).Hash -eq ((Select-String -SimpleMatch $archive SHA256SUMS).Line -split " ")[0]
 ```
 
-Linux and macOS say `OK` after the name; Windows says `True`. Unpack the archive
-and run `scaffold --version`. The page of a release lists the combinations that
-were tested.
+Linux and macOS say `OK` after the name; Windows says `True`.
+
+Then unpack the archive. It holds one directory of its own name, and the command
+in it is not on your `PATH`, so run it by its path:
+
+```sh
+# Linux and macOS, with the name of the archive you downloaded, without `.tar.gz`
+name="scaffold-<version>-x86_64-unknown-linux-musl"
+tar -xzf $name.tar.gz
+./$name/scaffold --version
+```
+
+```powershell
+# Windows
+Expand-Archive $name.zip -DestinationPath .
+& "./$name/scaffold.exe" --version
+```
+
+The page of a release lists the combinations that were tested.
 
 ## Try it from source
 

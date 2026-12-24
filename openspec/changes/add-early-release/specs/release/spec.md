@@ -9,8 +9,8 @@ built into it.
 
 #### Scenario: Download and check
 
-- **WHEN** a tester downloads the archive of their system and `SHA256SUMS` and runs the documented command
-- **THEN** it reports the archive as correct, and the unpacked command prints the version of the release for `--version`
+- **WHEN** a tester downloads the archive of their system and `SHA256SUMS` and runs the documented commands
+- **THEN** the check reports the archive as correct, the archive unpacks into one directory, and the command at the documented path in it prints the version of the release for `--version`
 
 #### Scenario: Licenses in the archive
 

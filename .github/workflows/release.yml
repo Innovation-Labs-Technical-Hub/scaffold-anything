@@ -186,9 +186,10 @@ jobs:
           else
             shasum --algorithm 256 --check --ignore-missing SHA256SUMS
           fi
-          tar -xzf "${archive}"
+          name="${archive%.tar.gz}"
+          tar -xzf $name.tar.gz
           version="${archive#scaffold-}"
-          said="$("./${archive%.tar.gz}/scaffold" --version)"
+          said="$(./$name/scaffold --version)"
           echo "${said}"
           test "${said}" = "scaffold ${version%-"${TARGET}".tar.gz}"
 
@@ -202,8 +203,9 @@ jobs:
           $correct = (Get-FileHash $archive).Hash -eq ((Select-String -SimpleMatch $archive SHA256SUMS).Line -split " ")[0]
           if (-not $correct) { throw "The checksum of $archive does not match." }
           "${archive}: $correct"
-          Expand-Archive $archive -DestinationPath .
-          $said = & "./$($archive -replace '\.zip$')/scaffold.exe" --version
+          $name = $archive -replace '\.zip$'
+          Expand-Archive $name.zip -DestinationPath .
+          $said = & "./$name/scaffold.exe" --version
           $said
           $version = $archive -replace '^scaffold-' -replace "-$env:TARGET\.zip$"
           if ($said -ne "scaffold $version") { throw "The command says '$said'." }

@@ -7,7 +7,7 @@ use std::path::Path;
 
 use super::archive::TARGETS;
 use super::gate::PROOFS;
-use super::page::{CHECKS, PUBLICATION};
+use super::page::{CHECKS, PUBLICATION, RUNS};
 
 fn read(workflow: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -120,6 +120,15 @@ fn each_archive_is_built_and_then_checked_as_the_page_says() {
             jobs["verify"].contains(&command),
             "verify does not run `{command}`"
         );
+    }
+    for (_, unpack, run) in RUNS {
+        for command in [unpack, run] {
+            let command = command.replace("NAME", "$name");
+            assert!(
+                jobs["verify"].contains(&command),
+                "verify does not run `{command}`"
+            );
+        }
     }
 }
 
