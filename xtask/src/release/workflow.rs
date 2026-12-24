@@ -5,9 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-use super::archive::TARGETS;
+use super::archive::{self, TARGETS};
+use super::collect::{SUMS, project_file};
 use super::gate::PROOFS;
-use super::page::{CHECKS, PUBLICATION, RUNS};
+use super::page::{CHECKS, NOTES, RUNS};
 
 fn read(workflow: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -137,25 +138,38 @@ fn each_archive_is_built_and_then_checked_as_the_page_says() {
 fn every_file_is_attested_before_the_release_is_created() {
     let jobs = jobs(&read("release.yml"));
     let publish = &jobs["publish"];
-    let attest = publish
-        .find("uses: actions/attest-build-provenance@")
-        .expect("an attestation");
-    let creating = format!(
-        "      - name: Create the prerelease
-        run: |
-          mapfile -t arguments < dist/{PUBLICATION}
-          gh release create \"${{arguments[@]}}\"
+    let attested = format!(
+        "          subject-path: |
+            dist/scaffold-*
+            dist/{SUMS}
 "
     );
-    let create = publish.find(&creating).expect("a release");
-    assert!(attest < create);
-    for part in [
-        "id-token: write",
-        "attestations: write",
-        "dist/scaffold-*",
-        "dist/SHA256SUMS",
-    ] {
+    assert!(publish.contains("uses: actions/attest-build-provenance@"));
+    let attest = publish.find(&attested).expect("an attestation");
+    // The whole step, to the end of the file: every flag is fixed here, and the
+    // files are the attested ones.
+    let creating = format!(
+        "      - name: Create the prerelease
+        run: gh release create \"$GITHUB_REF_NAME\" --prerelease --verify-tag \
+         --title \"scaffold $GITHUB_REF_NAME\" --notes-file dist/{NOTES} dist/scaffold-* dist/{SUMS}
+"
+    );
+    assert!(publish.ends_with(&creating), "the release step changed");
+    assert!(attest < publish.len() - creating.len());
+    // Without a checkout, `gh` learns the repository from here.
+    assert!(publish.contains("      GH_REPO: ${{ github.repository }}\n"));
+    for part in ["id-token: write", "attestations: write"] {
         assert!(publish.contains(part), "publish has no `{part}`");
+    }
+}
+
+/// Scenario: release: Prerelease with provenance
+#[test]
+fn the_pattern_of_the_release_takes_the_archives_and_the_bills_only() {
+    for target in TARGETS {
+        assert!(archive::name(target, "1.0.0").1.starts_with("scaffold-"));
+        assert!(archive::bill(target, "1.0.0").starts_with("scaffold-"));
+        assert!(!project_file(target).starts_with("scaffold-"));
     }
 }
 
@@ -166,7 +180,4 @@ fn the_job_that_may_create_a_release_compiles_nothing() {
     for part in ["cargo", "rustup", "actions/checkout"] {
         assert!(!jobs["publish"].contains(part), "publish has `{part}`");
     }
-    // The arguments name the files as this step was given their directory.
-    let collecting = "        run: cargo xtask release collect dist\n";
-    assert!(jobs["collect"].contains(collecting));
 }
