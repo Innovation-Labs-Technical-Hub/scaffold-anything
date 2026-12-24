@@ -16,8 +16,9 @@ somebody starts by hand while the options it proves are held back.
 - **The logic is in `cargo xtask release`.** The workflow only calls it, so it
   can be tested and tried by hand.
 - **The publishing job compiles nothing.** It alone may write, so it runs only
-  `gh release create`, with the arguments the collecting job wrote. That job
-  and the building ones still decide what is in the release.
+  `gh release create`, written whole in the workflow: an argument from an
+  earlier job could add a flag or name a file of its machine. The earlier jobs
+  still decide what is in the files.
 - **Six archives, each built and run on its own system.** Linux is linked
   statically against musl and Windows against its C runtime, so neither needs a
   library on the tester's machine.

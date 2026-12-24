@@ -238,7 +238,7 @@ jobs:
             dist/scaffold-*
             dist/SHA256SUMS
 
+      # Written whole here: an argument from a job that builds could add a flag
+      # or name a file of this machine.
       - name: Create the prerelease
-        run: |
-          mapfile -t arguments < dist/publication.txt
-          gh release create "${arguments[@]}"
+        run: gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag --title "scaffold $GITHUB_REF_NAME" --notes-file dist/notes.md dist/scaffold-* dist/SHA256SUMS

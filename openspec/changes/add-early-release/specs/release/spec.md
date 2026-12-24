@@ -117,4 +117,4 @@ MUST NOT compile or run code of the repository or of its dependencies.
 #### Scenario: Publishing without building
 
 - **WHEN** the release of a tag is published
-- **THEN** the publishing job checks out and compiles nothing, and creates the release with the arguments that the collecting job wrote, each naming a file of the release
+- **THEN** the publishing job checks out and compiles nothing, and creates the release with a command written whole in the workflow, so that no earlier job can add to it, with the files that were attested

@@ -1,11 +1,11 @@
-//! What the page of a release says, and how the release is created.
+//! What the page of a release says.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use scaffold_compose::Engine;
 
-use crate::release::archive::{self, TARGETS};
+use crate::release::archive;
 use crate::release::collect::SUMS;
 
 /// The documented command that checks a download, by system. `FILE` stands for
@@ -150,32 +150,6 @@ fn combinations(version: &str) -> Result<String, String> {
     Ok(rows)
 }
 
-/// The file that tells the publishing job what to ask `gh release create`, one
-/// argument a line.
-pub const PUBLICATION: &str = "publication.txt";
-
-/// What `gh` is asked to do: a prerelease for a tag that exists.
-pub fn publication(tag: &str, directory: &str, version: &str) -> Vec<String> {
-    let file = |name: &str| format!("{directory}/{name}");
-    let title = format!("scaffold {tag}");
-    let notes = file(NOTES);
-    let mut arguments: Vec<String> = [
-        tag,
-        "--prerelease",
-        "--verify-tag",
-        "--title",
-        &title,
-        "--notes-file",
-        &notes,
-    ]
-    .map(str::to_owned)
-    .to_vec();
-    arguments.extend(TARGETS.map(|target| file(&archive::name(target, version).1)));
-    arguments.extend(TARGETS.map(|target| file(&archive::bill(target, version))));
-    arguments.push(file(SUMS));
-    arguments
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,27 +185,6 @@ mod tests {
         for (_, command) in CHECKS {
             let command = command.replace("FILE", "scaffold-1.0.0-x86_64-pc-windows-msvc.zip");
             assert!(page.contains(&command), "no `{command}` in {page}");
-        }
-    }
-
-    /// Scenario: release: Prerelease with provenance
-    #[test]
-    fn the_release_is_a_prerelease_of_an_existing_tag_with_every_file() {
-        let asked = publication("v1.0.0", "dist", "1.0.0");
-        assert_eq!(asked[0], "v1.0.0");
-        for part in [
-            "--prerelease",
-            "--verify-tag",
-            "dist/notes.md",
-            "dist/SHA256SUMS",
-        ] {
-            assert!(asked.iter().any(|a| a == part), "no `{part}` in {asked:?}");
-        }
-        for target in TARGETS {
-            let archive = format!("dist/{}", archive::name(target, "1.0.0").1);
-            assert!(asked.contains(&archive), "no `{archive}` in {asked:?}");
-            let bill = format!("dist/{}", archive::bill(target, "1.0.0"));
-            assert!(asked.contains(&bill), "no `{bill}` in {asked:?}");
         }
     }
 

@@ -24,8 +24,7 @@ Steps:
   package <target> <directory>
                          Build the command for this system, try it and pack it
   collect <directory>    Check the archives of all systems, and write their
-                         checksums, the notes and what the publishing job asks
-                         of `gh`";
+                         checksums and the notes";
 
 /// Runs a step of a release.
 pub fn run(root: &Path, arguments: &[&str]) -> Result<(), String> {
@@ -34,17 +33,12 @@ pub fn run(root: &Path, arguments: &[&str]) -> Result<(), String> {
         ["gate", commit] => gate(root, commit, None),
         ["gate", commit, tag] => gate(root, commit, Some(tag)),
         ["package", target, directory] => archive::package(root, target, &root.join(directory)),
-        ["collect", given] => {
-            let directory = root.join(given);
+        ["collect", directory] => {
+            let directory = root.join(directory);
             collect::assemble(&directory, version)?;
-            let write = |file: &str, content: String| {
-                let to = directory.join(file);
-                fs::write(&to, content).map_err(|error| format!("{}: {error}", to.display()))
-            };
-            write(page::NOTES, page::notes(version)?)?;
-            // The gate refuses any other tag for this version.
-            let asked = page::publication(&format!("v{version}"), given, version);
-            write(page::PUBLICATION, asked.join("\n") + "\n")
+            let to = directory.join(page::NOTES);
+            fs::write(&to, page::notes(version)?)
+                .map_err(|error| format!("{}: {error}", to.display()))
         }
         _ => Err(USAGE.to_owned()),
     }
@@ -76,39 +70,4 @@ fn ask(root: &Path, path: &str) -> Result<Value, String> {
         return Err(format!("`gh api {path}` failed: {error}"));
     }
     serde_json::from_slice(&output.stdout).map_err(|error| format!("{path}: {error}"))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Scenario: release: Publishing without building
-    #[test]
-    fn collecting_writes_arguments_that_name_files_of_the_release() {
-        let root = tempfile::tempdir().expect("a directory");
-        let dist = root.path().join("dist");
-        fs::create_dir(&dist).expect("made");
-        let version = env!("CARGO_PKG_VERSION");
-        for target in archive::TARGETS {
-            for file in [
-                archive::name(target, version).1,
-                archive::bill(target, version),
-                collect::project_file(target),
-            ] {
-                fs::write(dist.join(file), "abc").expect("written");
-            }
-        }
-
-        run(root.path(), &["collect", "dist"]).expect("collected");
-
-        let asked = fs::read_to_string(dist.join(page::PUBLICATION)).expect("the arguments");
-        let asked: Vec<&str> = asked.lines().collect();
-        assert_eq!(asked[0], format!("v{version}"));
-        let files: Vec<&&str> = asked.iter().filter(|a| a.starts_with("dist/")).collect();
-        // The notes, six archives, six bills and the checksums.
-        assert_eq!(files.len(), 14, "{asked:?}");
-        for file in files {
-            assert!(root.path().join(file).is_file(), "no {file}");
-        }
-    }
 }
