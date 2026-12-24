@@ -1,0 +1,3 @@
+# The catalog and the modules are built into the binary as they are on disk, and
+# the stored output is compared byte for byte, so every system gets the same ends.
+* text=auto eol=lf
