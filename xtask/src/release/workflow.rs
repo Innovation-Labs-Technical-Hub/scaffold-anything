@@ -56,6 +56,15 @@ fn the_gate_expects_every_job_of_the_workflows_that_prove_a_commit() {
     }
 }
 
+/// The gate takes the newest run of a commit, so a merge must not cancel the
+/// nightly run of the commit before it.
+#[test]
+fn a_push_and_the_nightly_run_do_not_cancel_each_other() {
+    let workflow = read("ci.yml");
+    let group = "\n  group: ci-${{ github.event_name }}-${{ github.ref }}\n";
+    assert!(workflow.contains(group), "ci.yml has another group");
+}
+
 /// Scenario: release: Matrix not green
 #[test]
 fn nothing_is_published_unless_the_gate_passed() {
