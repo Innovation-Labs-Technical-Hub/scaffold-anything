@@ -54,6 +54,9 @@ Download the archive of your system and `{SUMS}` into one directory, then check 
 Linux and macOS say `OK` after the name of the archive; Windows says `True`. Unpack it and run
 `scaffold --version`.
 
+The `.cdx.json` file beside an archive is its bill of materials in CycloneDX: the Rust libraries
+in the command, without the standard library and musl.
+
 Every file also has a build provenance attestation, which the GitHub CLI checks with
 `gh attestation verify <file> --repo {repository}`.
 
@@ -126,6 +129,7 @@ pub fn publication(tag: &str, directory: &str, version: &str) -> Vec<String> {
     .map(str::to_owned)
     .to_vec();
     arguments.extend(TARGETS.map(|target| file(&archive::name(target, version).1)));
+    arguments.extend(TARGETS.map(|target| file(&archive::bill(target, version))));
     arguments.push(file(SUMS));
     arguments
 }
@@ -184,6 +188,8 @@ mod tests {
         for target in TARGETS {
             let archive = format!("dist/{}", archive::name(target, "1.0.0").1);
             assert!(asked.contains(&archive), "no `{archive}` in {asked:?}");
+            let bill = format!("dist/{}", archive::bill(target, "1.0.0"));
+            assert!(asked.contains(&bill), "no `{bill}` in {asked:?}");
         }
     }
 

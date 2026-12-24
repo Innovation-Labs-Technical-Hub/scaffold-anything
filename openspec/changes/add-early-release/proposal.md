@@ -7,7 +7,8 @@ stacks are built. A release must not come from a commit that CI did not prove.
 ## What Changes
 
 - A tag makes a prerelease with one archive for each of Linux, macOS and
-  Windows on x86_64 and aarch64, their checksums and build provenance.
+  Windows on x86_64 and aarch64, a bill of materials for each, their checksums and build
+  provenance.
 - The release page says how to check a download and lists the tested
   combinations that the binary holds.
 - The release is refused unless CI, and the workflow that proves the apps,

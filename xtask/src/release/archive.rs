@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::release::{collect, licenses};
+use crate::release::{collect, licenses, sbom};
 use crate::{locks, tools};
 
 /// The systems a release is built for, as Rust names them.
@@ -40,6 +40,12 @@ pub fn name(target: &str, version: &str) -> (String, String) {
     };
     let file = format!("{directory}.{ending}");
     (directory, file)
+}
+
+/// The name of the bill of materials of an archive. It is not the name of the
+/// archive with an ending, which a search for that name would find too.
+pub fn bill(target: &str, version: &str) -> String {
+    format!("{}.cdx.json", name(target, version).0)
 }
 
 /// Puts what an archive holds into a directory.
@@ -88,9 +94,12 @@ pub fn package(root: &Path, target: &str, output: &Path) -> Result<(), String> {
     record(&built, &work, &output.join(collect::project_file(target)))?;
 
     let (directory, file) = name(target, version);
-    let licenses = licenses::of(root, target)?;
+    let metadata = licenses::metadata(root, target)?;
+    let licenses = licenses::text(&metadata)?;
     stage(root, &built, &licenses, &work.join(&directory))?;
     pack(&work, &directory, &output.join(&file))?;
+    let to = output.join(bill(target, version));
+    fs::write(&to, sbom::text(&metadata, version)?).map_err(|error| failed(&to, &error))?;
     println!("{}", output.join(&file).display());
     Ok(())
 }

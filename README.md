@@ -20,7 +20,8 @@ published yet: until one is, build it from source.
 
 A release for testers is a prerelease under
 [Releases](https://github.com/Innovation-Labs-Technical-Hub/scaffold-anything/releases),
-with one archive for each of Linux, macOS and Windows on x86_64 and aarch64.
+with one archive for each of Linux, macOS and Windows on x86_64 and aarch64, and
+beside each a CycloneDX list (`.cdx.json`) of the libraries in it.
 The builds are not signed, so macOS and Windows warn before they start the
 program. Download the archive of your system and `SHA256SUMS` into one
 directory, then check the archive:

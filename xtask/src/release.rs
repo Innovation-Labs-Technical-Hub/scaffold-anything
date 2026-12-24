@@ -5,6 +5,7 @@ mod collect;
 mod gate;
 mod licenses;
 mod page;
+mod sbom;
 #[cfg(test)]
 mod workflow;
 

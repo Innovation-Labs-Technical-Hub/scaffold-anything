@@ -8,15 +8,16 @@ it is the last roadmap phase.
 `.github/workflows/release.yml` makes a prerelease for testers when a person
 pushes a tag `v<version>`, with the gate of
 [decision 0030](decisions/0030-release-from-proven-commit.md). It has the six
-archives below, `SHA256SUMS` and a build provenance attestation for every file.
+archives below, a CycloneDX bill of materials for each, `SHA256SUMS` and a
+build provenance attestation for every file.
 The Linux binaries are linked against musl and the Windows ones against their C
 runtime, so neither needs a library on the machine. macOS has two binaries. Each
 archive holds the licenses of what is linked into the command, except those of
-the Rust standard library and of musl.
+the Rust standard library and of musl, which the bills do not name either.
 
 Not yet: signed and notarised binaries, a signature file of its own over
-`SHA256SUMS` (its attestation is one by Sigstore without a key), an SBOM, the
-other channels and a measured size.
+`SHA256SUMS` (its attestation is one by Sigstore without a key), the other
+channels and a measured size.
 
 ## Artifacts
 

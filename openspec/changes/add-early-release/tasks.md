@@ -11,3 +11,7 @@
 - [x] 3.1 An archive for each system, with its licenses, that runs and creates the same project
 - [x] 3.2 Checksums, and notes with the tested combinations
 - [x] 3.3 A prerelease with provenance, on a tag; everything but the publishing on a pull request
+
+## 4. A bill of materials
+
+- [x] 4.1 List the libraries of each archive beside it, named in the checksums

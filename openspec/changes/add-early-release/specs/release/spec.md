@@ -17,6 +17,19 @@ built into it.
 - **WHEN** an archive is unpacked
 - **THEN** it holds the license of the tool, its third-party notices and the license files of every library linked into the command
 
+### Requirement: A bill of materials for each system
+
+A release SHALL hold, for each archive, a CycloneDX bill of materials of the
+command in it: every Rust library from elsewhere that it depends on, with
+version and license, and which needs which. Libraries only for tests and build
+scripts are left out, and the standard library of Rust and musl are not named
+yet. `SHA256SUMS` SHALL name it.
+
+#### Scenario: Bill of materials
+
+- **WHEN** a release is assembled
+- **THEN** each archive has beside it the list of the libraries its command is built with, the checksums name the list, and a release without one is refused
+
 ### Requirement: Same project on every system
 
 The released command SHALL create the same bytes from the same answers on every
