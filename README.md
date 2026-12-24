@@ -55,7 +55,7 @@ tar -xzf $name.tar.gz
 
 ```powershell
 # Windows
-Expand-Archive $name.zip -DestinationPath .
+Expand-Archive "$name.zip" -DestinationPath .
 & "./$name/scaffold.exe" --version
 ```
 

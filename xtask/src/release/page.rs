@@ -33,7 +33,8 @@ pub const RUNS: [(&str, &str, &str); 2] = [
     ),
     (
         "Windows (PowerShell)",
-        "Expand-Archive NAME.zip -DestinationPath .",
+        // Without the quotes, PowerShell reads `$name.zip` as a property.
+        r#"Expand-Archive "NAME.zip" -DestinationPath ."#,
         r#"& "./NAME/scaffold.exe" --version"#,
     ),
 ];
