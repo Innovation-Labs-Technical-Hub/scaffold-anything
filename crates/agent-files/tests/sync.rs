@@ -240,3 +240,45 @@ fn a_link_where_the_sync_writes_is_reported_and_not_followed() {
         }
     }
 }
+
+/// Scenario: project-check: Paths written one way
+#[test]
+fn a_path_in_a_report_has_one_kind_of_separator() {
+    let nested = |names: [&str; 3]| names.iter().collect::<PathBuf>();
+    let copy = nested([".claude/skills", "review", "SKILL.md"]);
+    let skill = Path::new(".agents/skills").join("review");
+    let reports = [
+        Finding::GeneratedDiffers { path: copy.clone() }.to_string(),
+        Finding::GeneratedMissing { path: copy.clone() }.to_string(),
+        Finding::GeneratedStale { path: copy.clone() }.to_string(),
+        Finding::Link { path: copy.clone() }.to_string(),
+        Finding::InTheWay { path: copy.clone() }.to_string(),
+        Finding::SkillWithoutSource { dir: skill.clone() }.to_string(),
+        Finding::InvalidSkill {
+            dir: skill,
+            reason: "has no SKILL.md".to_owned(),
+        }
+        .to_string(),
+        Error::Io {
+            path: copy,
+            source: std::io::Error::other("refused"),
+        }
+        .to_string(),
+    ];
+    for report in reports {
+        assert!(!report.contains('\\'), "{report}");
+    }
+}
+
+/// Scenario: project-check: Paths written one way
+#[test]
+fn a_skill_the_check_refuses_is_named_with_one_kind_of_separator() {
+    let dir = project();
+    put(dir.path(), ".agents/skills/review/note.md", "note\n");
+    let findings = check(dir.path()).expect("check runs");
+    assert_ne!(findings, Vec::new());
+    for finding in findings {
+        let finding = finding.to_string();
+        assert!(!finding.contains('\\'), "{finding}");
+    }
+}

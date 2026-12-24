@@ -11,6 +11,7 @@ mod error;
 mod finding;
 mod frontmatter;
 mod instructions;
+mod shown;
 mod skills;
 mod sync;
 
