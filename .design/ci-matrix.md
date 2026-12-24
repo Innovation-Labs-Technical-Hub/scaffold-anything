@@ -102,5 +102,13 @@ commands of the two. An option is `held_back` until these jobs have passed, and 
 person then takes that line out of `catalog/options.toml` and gives the workflow its
 schedule for every night.
 
-Selecting affected combinations and the images of other combinations arrive when
-the matrix is too large to run whole (tier 3) and with the release phase (4).
+`ci.yml` runs for pushes to `main`, pull requests and every night.
+
+A release is refused unless the newest run of `ci.yml` and of `platforms.yml` on
+the tagged commit passed with every job (`cargo xtask release gate <commit>`,
+[decision 0030](decisions/0030-release-from-proven-commit.md)). The release
+workflow also creates the default project with each binary it builds and compares
+what they wrote, byte for byte.
+
+Selecting affected combinations arrives when the matrix is too large to run whole
+(tier 3). Container images are built for the default combination only.
