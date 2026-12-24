@@ -22,6 +22,22 @@ pub const CHECKS: [(&str, &str); 3] = [
     ),
 ];
 
+/// The documented commands that unpack an archive and run its command, by
+/// system. `NAME` stands for the name of the archive without its ending, which
+/// is also the directory it unpacks into.
+pub const RUNS: [(&str, &str, &str); 2] = [
+    (
+        "Linux and macOS",
+        "tar -xzf NAME.tar.gz",
+        "./NAME/scaffold --version",
+    ),
+    (
+        "Windows (PowerShell)",
+        "Expand-Archive NAME.zip -DestinationPath .",
+        r#"& "./NAME/scaffold.exe" --version"#,
+    ),
+];
+
 /// The file of the notes, beside the archives.
 pub const NOTES: &str = "notes.md";
 
@@ -48,12 +64,29 @@ Download the archive of your system and `{SUMS}` into one directory, then check 
         let command = command.replace("FILE", &example);
         let _ = write!(page, "\n{system}:\n\n```{shell}\n{command}\n```\n");
     }
+    page.push_str(
+        "
+Linux and macOS say `OK` after the name of the archive; Windows says `True`.
+
+## Unpack and run
+
+The archive unpacks into a directory of its own name. The command in it is not on your `PATH`, so
+run it by its path, with the name of your archive.
+",
+    );
+    for (system, unpack, run) in RUNS {
+        let (shell, target) = if system.contains("PowerShell") {
+            ("powershell", "x86_64-pc-windows-msvc")
+        } else {
+            ("sh", "x86_64-unknown-linux-musl")
+        };
+        let name = archive::name(target, version).0;
+        let commands = format!("{unpack}\n{run}").replace("NAME", &name);
+        let _ = write!(page, "\n{system}:\n\n```{shell}\n{commands}\n```\n");
+    }
     let _ = write!(
         page,
         "
-Linux and macOS say `OK` after the name of the archive; Windows says `True`. Unpack it and run
-`scaffold --version`.
-
 The `.cdx.json` file beside an archive is its bill of materials in CycloneDX: the Rust libraries
 in the command, without the standard library and musl.
 
@@ -195,12 +228,36 @@ mod tests {
         }
     }
 
+    /// Scenario: release: Download and check
+    #[test]
+    fn the_page_says_where_the_unpacked_command_is() {
+        let page = notes("1.0.0").expect("the built-in catalog");
+        for (system, unpack, run) in RUNS {
+            let target = if system.contains("Windows") {
+                "x86_64-pc-windows-msvc"
+            } else {
+                "x86_64-unknown-linux-musl"
+            };
+            let name = archive::name(target, "1.0.0").0;
+            for command in [unpack, run] {
+                let command = command.replace("NAME", &name);
+                assert!(page.contains(&command), "no `{command}` in {page}");
+            }
+        }
+    }
+
     #[test]
     fn the_readme_has_the_commands_of_the_page() {
         let readme = include_str!("../../../README.md");
         for (_, command) in CHECKS {
             let shown = command.replace("FILE", "$archive");
             assert!(readme.contains(&shown), "README.md has no `{shown}`");
+        }
+        for (_, unpack, run) in RUNS {
+            for command in [unpack, run] {
+                let shown = command.replace("NAME", "$name");
+                assert!(readme.contains(&shown), "README.md has no `{shown}`");
+            }
         }
     }
 }
