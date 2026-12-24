@@ -7,7 +7,8 @@ it is the last roadmap phase.
 
 `.github/workflows/release.yml` makes a prerelease for testers when a person
 pushes a tag `v<version>`, with the gate of
-[decision 0030](decisions/0030-release-from-proven-commit.md). It has the six
+[decision 0030](decisions/0030-release-from-proven-commit.md): CI has to pass in
+full, and the checks of the apps only for those the tool offers. It has the six
 archives below, a CycloneDX bill of materials for each, `SHA256SUMS` and a
 build provenance attestation for every file.
 The Linux binaries are linked against musl and the Windows ones against their C
