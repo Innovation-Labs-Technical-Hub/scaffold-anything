@@ -79,8 +79,14 @@ fn nothing_is_published_unless_the_gate_passed() {
         let line = format!("    needs: {needs}\n");
         assert!(jobs[job].contains(&line), "{job} does not wait for {needs}");
     }
-    assert!(jobs["gate"].contains("cargo xtask release gate \"$(git rev-parse HEAD)\""));
-    assert!(jobs["gate"].contains("\"${GITHUB_REF_NAME}\""));
+    // The whole step, to its blank line: a changed condition or anything added
+    // to the command, such as `|| true`, would let a refusal pass.
+    let refusing = "      - name: Refuse a commit that CI did not prove
+        if: github.event_name == 'push'
+        run: cargo xtask release gate \"$(git rev-parse HEAD)\" \"${GITHUB_REF_NAME}\"
+
+";
+    assert!(jobs["gate"].contains(refusing), "the gate step changed");
     // Each of these would let a job run after one before it failed.
     for part in ["always()", "failure()", "cancelled()", "continue-on-error"] {
         assert!(!workflow.contains(part), "release.yml has `{part}`");
