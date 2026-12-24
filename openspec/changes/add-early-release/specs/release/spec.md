@@ -61,6 +61,11 @@ MUST be refused with the reason.
 - **WHEN** one of the two workflows has no finished run for the tagged commit
 - **THEN** the release is refused and names the workflow
 
+#### Scenario: Run that failed without a failed job
+
+- **WHEN** the newest run of a workflow did not succeed although each of its jobs did
+- **THEN** the release is refused and names the workflow and how the run ended
+
 #### Scenario: Run of only some systems
 
 - **WHEN** the newest run of a workflow passed without one of its jobs
