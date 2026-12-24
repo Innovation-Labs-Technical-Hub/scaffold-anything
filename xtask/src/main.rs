@@ -11,6 +11,7 @@ mod golden;
 mod hygiene;
 mod locks;
 mod propose;
+mod release;
 mod scenarios;
 mod templates;
 mod tools;
@@ -50,7 +51,8 @@ Tasks:
   images <project>
                  The same with its images, started by its profile `app`
   catalog propose [--major]
-                 Look for newer versions and write them into the catalog";
+                 Look for newer versions and write them into the catalog
+  release <step> Decide on and make a release; without a step it lists them";
 
 type Step = fn(&Path) -> Result<(), String>;
 
@@ -80,6 +82,7 @@ fn main() -> ExitCode {
         .as_slice()
     {
         ["check"] => check_all(&root),
+        ["release", step @ ..] => release::run(&root, step),
         ["agents", "sync"] => agents::sync(&root),
         ["agents", "check"] => agents::check(&root),
         ["golden", "update"] => golden::update(&root),
