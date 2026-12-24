@@ -282,3 +282,16 @@ fn a_skill_the_check_refuses_is_named_with_one_kind_of_separator() {
         assert!(!finding.contains('\\'), "{finding}");
     }
 }
+
+/// Scenario: project-check: Paths written one way
+#[test]
+fn a_full_path_in_a_report_has_one_kind_of_separator() {
+    let dir = project();
+    let report = Error::Io {
+        path: dir.path().join(".claude/skills/review/SKILL.md"),
+        source: std::io::Error::other("refused"),
+    }
+    .to_string();
+    let has_both = report.contains('/') && report.contains('\\');
+    assert!(!has_both, "{report}");
+}
