@@ -1,0 +1,90 @@
+## ADDED Requirements
+
+### Requirement: An archive for each system
+
+A release SHALL hold one archive for each of Linux, macOS and Windows on x86_64
+and on aarch64, and a `SHA256SUMS` file that names every archive. An archive
+SHALL hold the command and the licenses of the tool and of everything that is
+built into it.
+
+#### Scenario: Download and check
+
+- **WHEN** a tester downloads the archive of their system and `SHA256SUMS` and runs the documented command
+- **THEN** it reports the archive as correct, and the unpacked command prints the version of the release for `--version`
+
+#### Scenario: Licenses in the archive
+
+- **WHEN** an archive is unpacked
+- **THEN** it holds the license of the tool, its third-party notices and the license files of every library linked into the command
+
+### Requirement: Same project on every system
+
+The released command SHALL create the same bytes from the same answers on every
+system it is released for, and a release MUST be refused when one differs.
+
+#### Scenario: Sources with other line ends
+
+- **WHEN** the repository is checked out on a system that uses other line ends
+- **THEN** the sources built into the command have the same bytes as everywhere else
+
+#### Scenario: One system writes something else
+
+- **WHEN** the command of one system records other bytes for a project than the others
+- **THEN** no release is assembled, and the system and the file are named
+
+### Requirement: Released only from a proven commit
+
+A release SHALL be created only when the newest run of CI and of the workflow
+that proves the apps, on the tagged commit, passed with every job. Otherwise it
+MUST be refused with the reason.
+
+#### Scenario: Matrix not green
+
+- **WHEN** a job of one of the two workflows failed for the tagged commit
+- **THEN** the release is refused and names the workflow and the job
+
+#### Scenario: Workflow that did not run
+
+- **WHEN** one of the two workflows has no finished run for the tagged commit
+- **THEN** the release is refused and names the workflow
+
+#### Scenario: Run of only some systems
+
+- **WHEN** the newest run of a workflow passed without one of its jobs
+- **THEN** the release is refused and names the missing job
+
+#### Scenario: Run for a pull request
+
+- **WHEN** the only green run for the commit was made for a pull request
+- **THEN** the release is refused
+
+#### Scenario: Proven commit
+
+- **WHEN** both workflows passed with every job on the tagged commit
+- **THEN** the release is not refused
+
+#### Scenario: Tag of another version
+
+- **WHEN** the tag is not `v` followed by the version of the command
+- **THEN** the release is refused and names both
+
+### Requirement: The release page says what was tested
+
+The page of a release SHALL list every tested combination built into the command
+with its answers, say which of them the command does not offer yet and why, and
+say how to check a download.
+
+#### Scenario: Tested combinations on the page
+
+- **WHEN** the notes of a release are written
+- **THEN** they name every combination of the built-in catalog with its answers, and mark those with an option that is held back
+
+### Requirement: An unfinished version, with its origin
+
+A release SHALL be marked as a prerelease and carry a build provenance
+attestation for every file.
+
+#### Scenario: Prerelease with provenance
+
+- **WHEN** a tag is released
+- **THEN** every file of the release has a provenance attestation, and the release is created as a prerelease for a tag that exists
