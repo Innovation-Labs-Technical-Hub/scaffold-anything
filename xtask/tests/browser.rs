@@ -1,10 +1,13 @@
 //! What a person does with a generated project, in a real browser. Its tests
 //! are the browser tests of the project, which start the API and the web app.
 
+#[cfg(unix)]
 use std::net::TcpStream;
 use std::path::PathBuf;
 use std::process::Command;
+#[cfg(unix)]
 use std::thread::sleep;
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 /// A script of a directory of the project.
@@ -25,6 +28,7 @@ fn assert_works(title: &str) {
 }
 
 /// Waits until the web app and the API both answer, or both do not.
+#[cfg(unix)] // Used by the test of signals, which says why.
 fn assert_servers(running: bool, when: &str) {
     let start = Instant::now();
     for port in [3000, 3001] {
@@ -72,7 +76,7 @@ fn a_button_waits_until_it_works() {
 }
 
 /// Scenario: typescript-web: End of the browser tests
-#[cfg(unix)]
+#[cfg(unix)] // Windows: has no process groups or `kill` to send Ctrl-C with.
 #[test]
 #[ignore = "needs a project, its containers and a browser"]
 fn the_browser_tests_end_only_what_they_started() {

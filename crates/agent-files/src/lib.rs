@@ -11,11 +11,13 @@ mod error;
 mod finding;
 mod frontmatter;
 mod instructions;
+mod shown;
 mod skills;
 mod sync;
 
 pub use error::Error;
 pub use finding::Finding;
+pub use shown::shown;
 pub use skills::{Skill, discover_skills};
 pub use sync::{SyncReport, check, sync};
 

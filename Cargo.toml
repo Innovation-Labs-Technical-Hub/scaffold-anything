@@ -13,6 +13,7 @@ publish = false
 [workspace.dependencies]
 crossterm = { version = "0.29", default-features = false, features = ["bracketed-paste", "events", "windows"] }
 rustix = { version = "1", features = ["pty", "termios", "process"] }
+same-file = "1"
 scaffold-agent-files = { path = "crates/agent-files" }
 scaffold-answers = { path = "crates/answers" }
 scaffold-catalog = { path = "crates/catalog" }

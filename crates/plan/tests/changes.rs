@@ -5,7 +5,9 @@ mod support;
 use std::fs;
 
 use scaffold_plan::{Change, PlanError};
-use support::{changes, first, picture, plan, project, refused, second, tree, write};
+#[cfg(unix)] // Used by the test of links, which says why.
+use support::refused;
+use support::{changes, first, picture, plan, project, second, tree, write};
 
 /// Scenario: generation-safety: Unchanged file updated
 #[test]
@@ -117,7 +119,7 @@ fn a_file_the_user_made_where_the_new_version_has_one_is_a_conflict() {
 }
 
 /// Scenario: generation-safety: Directory replaced by a link
-#[cfg(unix)]
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
 #[test]
 fn nothing_is_written_through_a_link() {
     let space = project();
@@ -128,7 +130,7 @@ fn nothing_is_written_through_a_link() {
     assert!(error.contains("demo/docs"), "{error}");
 }
 
-#[cfg(unix)]
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
 #[test]
 fn a_file_replaced_by_a_link_is_kept_like_any_other_change() {
     let space = project();

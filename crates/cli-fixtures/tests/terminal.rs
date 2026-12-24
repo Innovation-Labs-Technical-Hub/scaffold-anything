@@ -1,5 +1,6 @@
 //! The questions as a person meets them: through a terminal.
 
+// Windows: the sessions of `scaffold-pty-session` need a Unix pseudo-terminal.
 #![cfg(target_os = "linux")]
 
 use std::collections::BTreeMap;

@@ -10,6 +10,7 @@ mod error;
 mod journal;
 mod plan;
 mod record;
+mod spelling;
 mod staging;
 mod target;
 

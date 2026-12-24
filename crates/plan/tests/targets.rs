@@ -44,7 +44,7 @@ fn an_empty_directory_is_filled_and_keeps_its_permissions() {
     let space = space();
     let target = space.path().join("demo");
     fs::create_dir(&target).expect("created");
-    #[cfg(unix)]
+    #[cfg(unix)] // Windows: has no mode to close the directory with.
     {
         use std::os::unix::fs::PermissionsExt as _;
         fs::set_permissions(&target, fs::Permissions::from_mode(0o700)).expect("set");
@@ -70,7 +70,7 @@ fn a_fresh_repository_is_filled_and_git_is_untouched() {
 }
 
 /// Scenario: generation-safety: Target is not a directory
-#[cfg(unix)]
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
 #[test]
 fn a_file_or_a_link_that_leads_nowhere_is_refused_and_named() {
     let space = space();
@@ -84,7 +84,7 @@ fn a_file_or_a_link_that_leads_nowhere_is_refused_and_named() {
     assert!(error.contains("/file"), "{error}");
 }
 
-#[cfg(unix)]
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
 #[test]
 fn a_link_to_a_directory_is_followed_and_stays() {
     let space = space();
@@ -117,16 +117,52 @@ fn a_project_with_damaged_state_is_refused_and_the_file_is_named() {
             None => fs::remove_file(target.join(file)).expect("removed"),
         }
         let error = refused(space.path(), &target, &second());
-        assert!(error.contains(file), "{error}");
+        // The error names the path as this platform writes it.
+        assert!(error.replace('\\', "/").contains(file), "{error}");
+    }
+}
+
+/// Scenario: generation-safety: Name the system cannot store
+#[test]
+fn a_directory_some_platform_cannot_store_is_not_created() {
+    let space = space();
+    // Windows reads `ends.` as `ends`, which may well be there.
+    fs::create_dir(space.path().join("ends")).expect("created");
+    for (path, name) in [
+        ("con", "con"),
+        ("a:b", "a:b"),
+        ("nul/demo", "nul"),
+        ("ends.", "ends."),
+        ("ends ", "ends "),
+    ] {
+        let error = refused(space.path(), &space.path().join(path), &first());
+        let said = format!("cannot be named `{name}`");
+        assert!(error.contains(&said), "{path}: {error}");
+    }
+}
+
+#[cfg(windows)] // Elsewhere a drive letter is part of a name like any other.
+#[test]
+fn a_drive_without_a_root_is_named_as_it_was_typed() {
+    let space = space();
+    for (path, typed) in [
+        (r"C:demo", r"C:demo"),
+        (r"C:.\demo", r"C:.\demo"),
+        (r"C:./demo/deeper", r"C:./demo"),
+    ] {
+        let error = refused(space.path(), path.as_ref(), &first());
+        let said = format!("cannot be named `{typed}`");
+        assert!(error.contains(&said), "{path}: {error}");
     }
 }
 
 #[test]
-fn a_directory_some_platform_cannot_store_is_not_created() {
+fn an_existing_directory_is_written_into_whatever_it_is_called() {
     let space = space();
-    for name in ["con", "a:b", "nul/demo", "ends."] {
-        refused(space.path(), &space.path().join(name), &first());
-    }
+    let existing = space.path().join("com1.d");
+    fs::create_dir(&existing).expect("created");
+    write(&existing.join("demo"), &first()).expect("written");
+    assert!(existing.join("demo/README.md").is_file());
 }
 
 /// Scenario: generation-safety: Target inside another repository

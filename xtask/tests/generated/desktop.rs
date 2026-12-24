@@ -1,7 +1,7 @@
 //! The borders of the desktop app, and what its tests notice.
 
+#[cfg(unix)] // Used by the test of programs, which says why.
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 
 use crate::broken::Broken;
@@ -332,7 +332,10 @@ fn apps_stay_apart() {
 }
 
 /// Runs the command that tries a program, with a script in the place of one.
+#[cfg(unix)] // Used by the test of programs, which says why.
 fn tried(script: &str) -> (bool, String) {
+    use std::os::unix::fs::PermissionsExt as _;
+
     let file = format!("{APP}/a-program");
     let broken = Broken::new(PROJECT).add(&file, &format!("#!/bin/sh\n{script}\n"));
     let executable = fs::Permissions::from_mode(0o755);
@@ -350,6 +353,7 @@ fn tried(script: &str) -> (bool, String) {
 ///
 /// Scenario: wails-desktop: Program that opens
 /// Scenario: wails-desktop: Program that does not open
+#[cfg(unix)] // Windows: the stand-in for the program is a shell script, which it cannot start.
 #[test]
 #[ignore = "needs an installed project"]
 fn a_program_works_when_its_screens_reach_the_service() {

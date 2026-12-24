@@ -4,6 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::frontmatter;
+use crate::shown::shown;
 use crate::{Error, Finding, SKILLS_SOURCE_DIR};
 
 const NAME_MAX_CHARS: usize = 64;
@@ -131,7 +132,7 @@ fn collect_files(base: &Path, relative: &Path, out: &mut Vec<PathBuf>) -> Result
         if kind.is_symlink() {
             return Err(SkillProblem::Invalid(format!(
                 "{} is a symbolic link; skills hold plain files only",
-                path.display()
+                shown(&path)
             )));
         } else if kind.is_dir() {
             collect_files(base, &path, out)?;

@@ -2,6 +2,8 @@ use std::fmt;
 use std::io;
 use std::path::PathBuf;
 
+use crate::shown::shown;
+
 /// A failure that stops checking or syncing: the files could not be read or
 /// written. Problems with their content are reported as [`crate::Finding`]s.
 #[derive(Debug)]
@@ -32,7 +34,7 @@ impl Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Io { path, source } => write!(f, "{}: {source}", path.display()),
+            Self::Io { path, source } => write!(f, "{}: {source}", shown(path)),
             Self::InvalidSource { findings } => {
                 write!(f, "nothing was written: the agent files have problems")?;
                 for finding in findings {

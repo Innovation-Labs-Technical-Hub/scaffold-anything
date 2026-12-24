@@ -42,6 +42,7 @@ fn files_the_user_changed_are_listed_and_are_no_problem() {
 }
 
 /// Scenario: project-check: Agent files out of step
+/// Scenario: project-check: Paths written one way
 #[test]
 fn a_skill_copy_that_differs_is_named_with_the_repair() {
     let space = project();
