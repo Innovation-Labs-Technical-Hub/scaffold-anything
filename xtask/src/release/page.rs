@@ -110,14 +110,16 @@ fn combinations(version: &str) -> Result<String, String> {
     Ok(rows)
 }
 
+/// The file that tells the publishing job what to ask `gh release create`, one
+/// argument a line.
+pub const PUBLICATION: &str = "publication.txt";
+
 /// What `gh` is asked to do: a prerelease for a tag that exists.
 pub fn publication(tag: &str, directory: &str, version: &str) -> Vec<String> {
     let file = |name: &str| format!("{directory}/{name}");
     let title = format!("scaffold {tag}");
     let notes = file(NOTES);
     let mut arguments: Vec<String> = [
-        "release",
-        "create",
         tag,
         "--prerelease",
         "--verify-tag",
@@ -176,7 +178,7 @@ mod tests {
     #[test]
     fn the_release_is_a_prerelease_of_an_existing_tag_with_every_file() {
         let asked = publication("v1.0.0", "dist", "1.0.0");
-        assert_eq!(asked[..3], ["release", "create", "v1.0.0"]);
+        assert_eq!(asked[0], "v1.0.0");
         for part in [
             "--prerelease",
             "--verify-tag",

@@ -15,6 +15,9 @@ somebody starts by hand while the options it proves are held back.
   hour for every tag and leaves a refusal as a skipped job without a reason.
 - **The logic is in `cargo xtask release`.** The workflow only calls it, so it
   can be tested and tried by hand.
+- **The publishing job compiles nothing.** It alone may write, so it runs only
+  `gh release create`, with the arguments the collecting job wrote. That job
+  and the building ones still decide what is in the release.
 - **Six archives, each built and run on its own system.** Linux is linked
   statically against musl and Windows against its C runtime, so neither needs a
   library on the tester's machine.

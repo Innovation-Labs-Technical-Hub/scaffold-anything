@@ -100,9 +100,15 @@ say how to check a download.
 ### Requirement: An unfinished version, with its origin
 
 A release SHALL be marked as a prerelease and carry a build provenance
-attestation for every file.
+attestation for every file. The job that holds the right to create a release
+MUST NOT compile or run code of the repository or of its dependencies.
 
 #### Scenario: Prerelease with provenance
 
 - **WHEN** a tag is released
 - **THEN** every file of the release has a provenance attestation, and the release is created as a prerelease for a tag that exists
+
+#### Scenario: Publishing without building
+
+- **WHEN** the release of a tag is published
+- **THEN** the publishing job checks out and compiles nothing, and creates the release with the arguments that the collecting job wrote, each naming a file of the release

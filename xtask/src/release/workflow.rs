@@ -7,7 +7,7 @@ use std::path::Path;
 
 use super::archive::TARGETS;
 use super::gate::PROOFS;
-use super::page::CHECKS;
+use super::page::{CHECKS, PUBLICATION};
 
 fn read(workflow: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -131,9 +131,14 @@ fn every_file_is_attested_before_the_release_is_created() {
     let attest = publish
         .find("uses: actions/attest-build-provenance@")
         .expect("an attestation");
-    let create = publish
-        .find("cargo xtask release publish")
-        .expect("a release");
+    let creating = format!(
+        "      - name: Create the prerelease
+        run: |
+          mapfile -t arguments < dist/{PUBLICATION}
+          gh release create \"${{arguments[@]}}\"
+"
+    );
+    let create = publish.find(&creating).expect("a release");
     assert!(attest < create);
     for part in [
         "id-token: write",
@@ -143,4 +148,16 @@ fn every_file_is_attested_before_the_release_is_created() {
     ] {
         assert!(publish.contains(part), "publish has no `{part}`");
     }
+}
+
+/// Scenario: release: Publishing without building
+#[test]
+fn the_job_that_may_create_a_release_compiles_nothing() {
+    let jobs = jobs(&read("release.yml"));
+    for part in ["cargo", "rustup", "actions/checkout"] {
+        assert!(!jobs["publish"].contains(part), "publish has `{part}`");
+    }
+    // The arguments name the files as this step was given their directory.
+    let collecting = "        run: cargo xtask release collect dist\n";
+    assert!(jobs["collect"].contains(collecting));
 }
