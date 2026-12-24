@@ -67,12 +67,21 @@ A person releases; nothing does it on its own.
 
 1. Set the version of the workspace in `Cargo.toml`, update `Cargo.lock` with
    `cargo update --workspace`, and merge that.
-2. Wait for `ci` to pass on the merged commit of `main`.
-3. Start the other proof on the same commit, for every system, and wait for it:
-   `gh workflow run platforms.yml --ref main`.
-4. `cargo xtask release gate <commit>` says what still holds a release back.
-5. Tag that commit and push the tag:
-   `git tag v<version> <commit> && git push origin v<version>`.
+2. Name the commit to release, once, and use that name below. `main` can move
+   between two steps:
+   `git fetch origin && commit=$(git rev-parse origin/main)`.
+3. Wait for `ci` to pass on it:
+   `gh run list --workflow ci.yml --commit "$commit"`.
+4. Start the other proof, for every system:
+   `gh workflow run platforms.yml --ref main`. It runs what `main` is at that
+   moment, so check that the new run is on your commit, and wait for it:
+   `gh run list --workflow platforms.yml --commit "$commit"`. If it is not
+   listed there, `main` has moved: push a branch at your commit
+   (`git push origin "$commit:refs/heads/release-<version>"`) and start the
+   workflow with `--ref release-<version>`.
+5. Check both proofs, tag the same commit and push the tag:
+   `cargo xtask release gate "$commit" && git tag v<version> "$commit" && git push origin v<version>`.
+   The gate reads only runs of that commit, and says what still holds it back.
 
 A pull request that changes how a release is made builds and checks every
 archive without publishing anything. `cargo xtask release` lists its steps.
