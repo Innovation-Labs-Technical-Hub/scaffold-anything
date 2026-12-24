@@ -122,9 +122,15 @@ pub(crate) fn are_one_file(a: &Path, b: &Path) -> io::Result<bool> {
     Ok((a.dev(), a.ino()) == (b.dev(), b.ino()))
 }
 
+/// Whether two paths lead to one file.
+#[cfg(windows)]
+pub(crate) fn are_one_file(a: &Path, b: &Path) -> io::Result<bool> {
+    same_file::is_same_file(a, b)
+}
+
 /// Elsewhere the standard library cannot tell. The caller has compared the
 /// content.
-#[cfg(not(unix))]
+#[cfg(not(any(unix, windows)))]
 #[allow(clippy::unnecessary_wraps)] // The other platforms can fail.
 pub(crate) fn are_one_file(_: &Path, _: &Path) -> io::Result<bool> {
     Ok(true)
