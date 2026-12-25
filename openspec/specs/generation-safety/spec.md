@@ -233,7 +233,7 @@ a damaged record or from a file is left as it is.
 
 #### Scenario: Refusal that names a path
 
-- **WHEN** `scaffold new` refuses on Windows and names a path
+- **WHEN** `scaffold new` refuses on Windows and names a path that it does not quote as typed or from a file or record
 - **THEN** the path is written without the prefix, also when it was typed with it
 
 #### Scenario: Directory on a share
