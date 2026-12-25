@@ -13,8 +13,14 @@ archives below, a CycloneDX bill of materials for each, `SHA256SUMS` and a
 build provenance attestation for every file.
 The Linux binaries are linked against musl and the Windows ones against their C
 runtime, so neither needs a library on the machine. macOS has two binaries. Each
-archive holds the licenses of what is linked into the command, except those of
-the Rust standard library and of musl, which the bills do not name either.
+archive holds the licenses of the libraries linked into the command and the
+notices of the Rust standard library of the toolchain that built it
+(`RUST_STANDARD_LIBRARY.html` and `..._LICENSES.txt`, taken from that
+toolchain). The Linux archives also hold the notice of musl and the license of
+LLVM's libunwind, kept in `xtask/notices/` for the pinned toolchain; a test fails
+when that toolchain changes. Packing fails when an archive lacks one of these.
+The bills of materials name none of these parts, nor the Microsoft C runtime,
+and the release page says so.
 
 Not yet: signed and notarised binaries, a signature file of its own over
 `SHA256SUMS` (its attestation is one by Sigstore without a key), the other

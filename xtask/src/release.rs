@@ -5,6 +5,7 @@ mod collect;
 mod counted;
 mod gate;
 mod licenses;
+mod notices;
 mod page;
 mod projects;
 mod sbom;
