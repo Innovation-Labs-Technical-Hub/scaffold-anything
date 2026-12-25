@@ -41,7 +41,8 @@ yet. `SHA256SUMS` SHALL name it.
 ### Requirement: Same project on every system
 
 The released command SHALL create the same bytes from the same answers on every
-system it is released for, and a release MUST be refused when one differs.
+system it is released for, and a release MUST be refused when one differs for a
+combination that is compared.
 
 #### Scenario: Sources with other line ends
 
@@ -149,3 +150,21 @@ MUST NOT compile or run code of the repository or of its dependencies.
 
 - **WHEN** the release of a tag is published
 - **THEN** the publishing job checks out and compiles nothing, and creates the release with a command written whole in the workflow, so that no earlier job can add to it, with the files that were attested
+
+### Requirement: Every offered combination is compared
+
+The comparison between the systems SHALL cover every tested combination that the
+released command offers, each with one fixed name, short name, copyright holder
+and year. A tested combination with an option that is held back is not compared,
+because the released command refuses to create it. Answers that are offered but
+are no tested combination are not compared.
+
+#### Scenario: Every offered combination is created
+
+- **WHEN** the command of a system is packed
+- **THEN** it creates each tested combination it offers, and the record names each with its files
+
+#### Scenario: Difference in one combination only
+
+- **WHEN** one system records other bytes for one combination only
+- **THEN** no release is assembled, and the system, the combination and the file are named
