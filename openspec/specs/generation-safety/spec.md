@@ -220,11 +220,11 @@ starts with a drive letter and `:` followed by a name, with or without `.\` or
 
 ### Requirement: Paths written without the Windows prefix
 
-On Windows, a path the command writes MUST NOT start with `\\?\`: a path on a
-drive SHALL start with the drive, a path on a share with `\\` and the server,
+On Windows, a path the command writes MUST NOT start with `\\?\`: a full path on
+a drive SHALL start with the drive, a path on a share with `\\` and the server,
 and any other such path with `\\.\`. An argument that the command line parser
-refuses is quoted as typed, and text quoted from a damaged record or from a file
-is left as it is.
+refuses and what is typed into a prompt are shown as typed, and text quoted from
+a damaged record or from a file is left as it is.
 
 #### Scenario: Paths of a new project
 

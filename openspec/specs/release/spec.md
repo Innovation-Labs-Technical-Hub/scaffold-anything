@@ -244,4 +244,4 @@ file where it takes one. The README of the repository SHALL say the same.
 #### Scenario: README agrees with the page
 
 - **WHEN** the catalog or what a project needs changes
-- **THEN** a check fails until the README says what the page says
+- **THEN** a check fails while the README lacks what the page says
