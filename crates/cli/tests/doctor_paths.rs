@@ -111,6 +111,23 @@ fn the_command_to_restore_a_directory_with_a_space_works_as_written() {
     assert_eq!(ran.stdout, "my demo is in order.\n");
 }
 
+/// Scenario: project-check: Paths written one way
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
+#[test]
+fn a_link_inside_a_skill_is_named_from_the_project_directory() {
+    let space = project();
+    let references = space
+        .path()
+        .join("demo/.agents/skills/agent-files/references");
+    fs::create_dir(&references).expect("created");
+    std::os::unix::fs::symlink("../SKILL.md", references.join("linked")).expect("linked");
+    let ran = scaffold(space.path(), &["doctor", "demo"]);
+    assert_eq!(ran.code, Some(1), "{ran:?}");
+    let said = "\n  .agents/skills/agent-files/references/linked: is a symbolic link; \
+                skills hold plain files only\n";
+    assert!(ran.stdout.contains(said), "{ran:?}");
+}
+
 /// What Windows makes of the ways to write a directory.
 #[cfg(windows)]
 mod windows {

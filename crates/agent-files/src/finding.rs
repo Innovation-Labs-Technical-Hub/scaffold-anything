@@ -33,6 +33,9 @@ pub enum Finding {
     InvalidSkill {
         /// The skill directory, relative to the root.
         dir: PathBuf,
+        /// The file of the skill that is at fault, relative to its directory;
+        /// `None` when it is the skill as a whole.
+        file: Option<PathBuf>,
         /// What is wrong.
         reason: String,
     },
@@ -87,8 +90,9 @@ impl fmt::Display for Finding {
                 "{} is a file where a directory belongs, or the other way around: move it away, then run the sync",
                 shown(path)
             ),
-            Self::InvalidSkill { dir, reason } => {
-                write!(f, "{}: {reason}", shown(dir))
+            Self::InvalidSkill { dir, file, reason } => {
+                let at = file.as_ref().map(|file| dir.join(file));
+                write!(f, "{}: {reason}", shown(at.as_ref().unwrap_or(dir)))
             }
             Self::GeneratedMissing { path } => {
                 write!(f, "{} is missing: run the sync", shown(path))

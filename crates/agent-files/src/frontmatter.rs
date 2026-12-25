@@ -10,11 +10,12 @@ pub(crate) struct Frontmatter {
     pub(crate) description: Option<String>,
 }
 
-/// Reads the front matter at the start of `text`.
+/// Reads the front matter at the start of `text`. An error reads after the path
+/// of the file.
 pub(crate) fn parse(text: &str) -> Result<Frontmatter, String> {
     let mut lines = text.lines();
     if lines.next().map(str::trim_end) != Some("---") {
-        return Err("SKILL.md must start with a `---` front matter line".into());
+        return Err("must start with a `---` front matter line".into());
     }
     let mut body = Vec::new();
     let mut closed = false;
@@ -26,7 +27,7 @@ pub(crate) fn parse(text: &str) -> Result<Frontmatter, String> {
         body.push(line);
     }
     if !closed {
-        return Err("the front matter of SKILL.md has no closing `---` line".into());
+        return Err("its front matter has no closing `---` line".into());
     }
 
     let mut front = Frontmatter::default();
