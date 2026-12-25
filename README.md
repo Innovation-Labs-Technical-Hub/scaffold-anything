@@ -25,7 +25,8 @@ A release for testers is a prerelease under
 with one archive for each of Linux, macOS and Windows on x86_64 and aarch64, and
 beside each a CycloneDX list (`.cdx.json`) of the libraries in it.
 The builds are not signed or notarised, so macOS may block the program and
-Windows may warn about it; the page of a release says what to do on macOS.
+Windows may warn about it or block it. For Windows, see
+[below](#if-windows-stops-the-program); for macOS, the page of a release.
 Download the archive of your system and `SHA256SUMS` into one directory, then
 check the archive:
 
@@ -62,6 +63,116 @@ Expand-Archive "$name.zip" -DestinationPath .
 ```
 
 The page of a release lists the combinations that were tested.
+
+### If Windows stops the program
+
+This has not been tried: nobody has seen Windows warn about this program or block it. Microsoft says
+what Windows does with a program that is not signed, as this one is:
+
+- SmartScreen checks downloaded files. For one without a signature and without a record of safe
+  downloads it warns with "Windows protected your PC", and you have to choose Run anyway before
+  the program runs; the policy of an organisation can prevent that
+  (<https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation>).
+  Only do that for a download whose check said `True`.
+- Smart App Control, where it is on, blocks an unsigned program that Microsoft's service cannot
+  tell to be safe, and there is no way to let one program through
+  (<https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions>).
+  Leave it on: a computer with it may not run this program.
+
+### What a project needs
+
+`scaffold` itself needs none of these; setting up and running a project does. The versions are those
+the project names in its `mise.toml`, and [mise](https://mise.jdx.dev) can install all but Docker.
+Instead of Docker you can name your own PostgreSQL and mail server in the settings of the project.
+
+| Combination | Tools |
+| --- | --- |
+| `back-end`, `defaults`, `tenants` | Node.js 24.23.0, Bun 1.4.4, Docker with Compose |
+| `apache`, `baseline`, `proprietary` | Node.js 24.23.0 |
+
+### Create a tested combination
+
+Without options, `scaffold new <directory>` asks its questions. The names of the combinations are not
+arguments of the command: to create a listed one, run its command below, where `scaffold` stands for
+the path of the command you unpacked.
+
+An answers file is TOML. It has to hold `schema = 1`, the number of its format; every other key
+answers a question, and what is left out takes its default. The project is named after its
+directory. Keep the file outside that directory: a new project goes only into a new or empty
+directory, or a fresh Git repository.
+
+Every default, for `defaults`:
+
+```sh
+scaffold new shop-defaults --default
+```
+
+Save as `tenants.toml`, for `tenants`:
+
+```toml
+schema = 1
+
+[service.api]
+tenancy = "shared-schema"
+```
+
+```sh
+scaffold new shop-tenants --answers tenants.toml
+```
+
+Save as `back-end.toml`, for `back-end`:
+
+```toml
+schema = 1
+
+platforms = ["backend"]
+```
+
+```sh
+scaffold new shop-back-end --answers back-end.toml
+```
+
+Save as `baseline.toml`, for `baseline`:
+
+```toml
+schema = 1
+
+platforms = []
+```
+
+```sh
+scaffold new shop-baseline --answers baseline.toml
+```
+
+Save as `apache.toml`, for `apache`:
+
+```toml
+schema = 1
+
+platforms = []
+
+[project]
+license = "apache-2.0"
+```
+
+```sh
+scaffold new shop-apache --answers apache.toml
+```
+
+Save as `proprietary.toml`, for `proprietary`:
+
+```toml
+schema = 1
+
+platforms = []
+
+[project]
+license = "proprietary"
+```
+
+```sh
+scaffold new shop-proprietary --answers proprietary.toml
+```
 
 ## Try it from source
 

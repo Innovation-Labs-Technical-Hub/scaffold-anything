@@ -3,6 +3,7 @@
 mod archive;
 mod collect;
 mod counted;
+mod first_use;
 mod gate;
 mod licenses;
 mod notices;

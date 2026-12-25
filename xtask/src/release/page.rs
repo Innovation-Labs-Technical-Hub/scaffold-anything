@@ -7,6 +7,7 @@ use scaffold_compose::Engine;
 
 use crate::release::archive;
 use crate::release::collect::SUMS;
+use crate::release::first_use;
 
 /// The documented command that checks a download, by system. `FILE` stands for
 /// the name of the archive.
@@ -49,7 +50,7 @@ pub fn notes(version: &str) -> Result<String, String> {
     let mut page = format!(
         "An early version for testers. Anything in it can change before the first release.
 
-The builds are not signed or notarised, so macOS may block the program and Windows may warn about it.
+The builds are not signed or notarised, so macOS may block the program and Windows may warn about it or block it.
 
 ## Download and check
 
@@ -88,6 +89,9 @@ run it by its path, with the name of your archive.
     let _ = write!(
         page,
         "
+## {windows_title}
+
+{windows}
 ## If macOS blocks the program
 
 This has not been tried on a Mac. Apple says how to allow a program that macOS blocked: in System
@@ -102,6 +106,12 @@ library, musl and libunwind on Linux, and the Microsoft C runtime on Windows.
 Every file also has a build provenance attestation, which the GitHub CLI checks with
 `gh attestation verify <file> --repo {repository}`.
 
+## {tools_title}
+
+{needs}
+## {create_title}
+
+{creation}
 ## Tested combinations
 
 The binary holds these combinations. CI creates and checks each before a release.
@@ -110,7 +120,13 @@ here says that such an app works on its system.
 
 | Combination | Answers | Offered |
 | --- | --- | --- |
-"
+",
+        windows_title = first_use::WINDOWS_TITLE,
+        windows = first_use::WINDOWS,
+        tools_title = first_use::TOOLS_TITLE,
+        needs = first_use::needs()?,
+        create_title = first_use::CREATE_TITLE,
+        creation = first_use::creation()?,
     );
     page.push_str(&combinations(version)?);
     Ok(page)

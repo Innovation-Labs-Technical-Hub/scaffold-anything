@@ -22,6 +22,11 @@ when that toolchain changes. Packing fails when an archive lacks one of these.
 The bills of materials name none of these parts, nor the Microsoft C runtime,
 and the release page says so.
 
+The release page also says what a first use needs: what Microsoft says Windows
+does with an unsigned program, the tools of each offered combination, read from
+the projects the command writes, and a command for each. `README.md` holds the
+same three parts, and a test fails when the two differ.
+
 Not yet: signed and notarised binaries, a signature file of its own over
 `SHA256SUMS` (its attestation is one by Sigstore without a key), the other
 channels and a measured size.

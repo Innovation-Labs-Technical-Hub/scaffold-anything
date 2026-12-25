@@ -21,6 +21,13 @@ empty or a fresh Git repository. In a project scaffold generated, it writes \
 again what is missing or outdated; a file you changed is kept, and the new \
 version is written next to it with the ending .scaffold-new.
 
+An answers file for --answers is TOML. It has to hold `schema = 1`, the number \
+of its format; every other key answers a question, and what is left out takes \
+its default. A project with a back end only, for example:
+
+    schema = 1
+    platforms = ["backend"]
+
 Exit codes: 0 done, 1 failed or declined, 2 wrong usage, 3 done, but files \
 you changed were kept, 130 stopped."""
 directory = "Where the project goes; its name is the default name of the project"
