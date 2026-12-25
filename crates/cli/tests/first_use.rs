@@ -105,3 +105,27 @@ fn a_project_without_a_web_app_says_nothing_of_a_blocked_script() {
         assert!(!readme.contains("postinstall"), "{readme}");
     }
 }
+
+#[test]
+fn the_readmes_say_which_changes_restart_a_service() {
+    let space = space();
+    let answers = "schema = 1\nplatforms = [\"backend\"]\n";
+    write(space.path(), "answers.toml", answers);
+    done(space.path(), &["new", "demo", "--answers", "answers.toml"]);
+    let project = space.path().join("demo");
+    for (path, restart) in [
+        ("README.md", "stop `mise run dev` or `bun run dev`"),
+        ("services/api/README.md", "stop `bun run dev`"),
+    ] {
+        let readme = read(&project, path).replace('\n', " ");
+        for said in [
+            "restarts when a file whose code it runs changes",
+            "settings file, `.env` in ",
+            "restarts nothing: ",
+            restart,
+            "and start it again",
+        ] {
+            assert!(readme.contains(said), "no `{said}` in {path}: {readme}");
+        }
+    }
+}
