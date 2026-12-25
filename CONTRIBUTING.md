@@ -52,6 +52,11 @@ Two tasks use a running project in a real browser and are not part of
 itself and checks that it ends again, so nothing may run on ports 3000 and
 3001. CI runs both.
 
+`cargo xtask restarts <project>` is not part of it either: it needs a project
+that is set up and an empty PostgreSQL server, such as its containers, and
+nothing on ports 3000 and 3001. It runs `bun run dev`, changes files and expects
+the service to restart. CI runs it on Linux, macOS and Windows.
+
 The mobile and the desktop app are proven on their systems by
 `.github/workflows/platforms.yml`, which somebody starts by hand until the two are
 offered, and which then runs every night.

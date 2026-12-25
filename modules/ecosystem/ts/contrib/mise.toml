@@ -20,7 +20,7 @@ description = "Install the packages bun.lock names"
 run = ["node tools/lock-file.mjs", "bun install --frozen-lockfile"]
 
 [tasks.dev]
-description = "Start every app and service, and restart them on a change"
+description = "Start every service, and the web app if there is one"
 run = "bun run dev"
 
 [tasks.check]

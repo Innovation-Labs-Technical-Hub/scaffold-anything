@@ -50,6 +50,9 @@ Tasks:
                  needs its containers, so `check` leaves it to CI
   images <project>
                  The same with its images, started by its profile `app`
+  restarts <project>
+                 Change the libraries of a project in development and expect
+                 its services to restart; needs a PostgreSQL server
   catalog propose [--major]
                  Look for newer versions and write them into the catalog
   release <step> Decide on and make a release; without a step it lists them";
@@ -89,7 +92,9 @@ fn main() -> ExitCode {
         ["locks", "update"] => locks::update(&root),
         ["sample", combination, directory] => locks::sample(&root, combination, directory),
         ["project", combination, directory] => locks::project(&root, combination, directory),
-        [name @ ("browser" | "images"), project] => used(&root, name, Path::new(project)),
+        [name @ ("browser" | "images" | "restarts"), project] => {
+            used(&root, name, Path::new(project))
+        }
         ["catalog", "propose"] => propose::run(&root, false),
         ["catalog", "propose", "--major"] => propose::run(&root, true),
         [name] => match CHECKS.iter().find(|(step, _)| step == name) {

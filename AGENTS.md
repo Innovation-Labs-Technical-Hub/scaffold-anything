@@ -44,6 +44,7 @@ cargo xtask locks update    # after a dependency change in modules/: needs Bun a
 cargo xtask release              # its steps; `gate <commit>` says whether it can be released
 cargo xtask sample <combination> <directory>   # a tested combination to work in
 cargo xtask browser <project>   # its browser tests in development; `images` for its built images
+cargo xtask restarts <project>  # its services restart in development when a library changes
 cargo xtask agents sync     # regenerate .claude/skills/ and CLAUDE.md from the source
 cargo xtask agents check    # fail when generated agent files drift
 cargo run -p scaffold-cli -- new <directory> --default

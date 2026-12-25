@@ -7,10 +7,13 @@ bun install
 ## Develop
 
 ```sh
-mise run dev      # the services and the web app; they restart when a file changes
+mise run dev      # every service, and the web app if there is one
 mise run test     # the tests
 bun run format    # formats the code and repairs what can be repaired
 ```
+
+While it runs, a service restarts when a file it has loaded changes, its own or
+one of a library in `libs/`.
 
 Without mise, `bun run dev` and `bun run test` do the same. Bun manages the
 packages, and Turborepo runs the scripts of all of them and remembers what did

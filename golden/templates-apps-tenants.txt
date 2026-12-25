@@ -509,10 +509,13 @@
     ## Develop
 
     ```sh
-    mise run dev      # the services and the web app; they restart when a file changes
+    mise run dev      # every service, and the web app if there is one
     mise run test     # the tests
     bun run format    # formats the code and repairs what can be repaired
     ```
+
+    While it runs, a service restarts when a file it has loaded changes, its own or
+    one of a library in `libs/`.
 
     Without mise, `bun run dev` and `bun run test` do the same. Bun manages the
     packages, and Turborepo runs the scripts of all of them and remembers what did
@@ -4436,7 +4439,7 @@
     run = ["node tools/lock-file.mjs", "bun install --frozen-lockfile"]
 
     [tasks.dev]
-    description = "Start every app and service, and restart them on a change"
+    description = "Start every service, and the web app if there is one"
     run = "bun run dev"
 
     [tasks."check:code"]
@@ -4562,11 +4565,15 @@
     | Command | Does |
     | --- | --- |
     | `bun run settings` | Writes `.env` for development, with a secret of its own. `mise run setup` does it too |
-    | `bun run dev` | Brings the database up to date and starts the service at http://localhost:3001 |
+    | `bun run dev` | Brings the database up to date and starts the service at http://localhost:3001. The service restarts when a file it has loaded changes, its own or one of a library in `libs/` |
     | `bun run test` | The tests. They make databases of their own on the PostgreSQL server and remove them |
     | `bun run migration` | Writes a migration after a change of a `tables.ts` |
     | `bun run migrate` | Applies the migrations |
     | `bun run openapi` | Writes `contracts/openapi/api.json` after a change of a route |
+
+    `bun run dev` starts the service from the root of the repository, because on
+    Windows Bun watches only files below the directory it starts in. The script
+    names the `.env` files of this directory that Bun reads in development.
 
     The tests use the server in `TEST_DATABASE_URL`, with a role that may create
     databases and roles; without it, the one of `docker compose`.
@@ -5084,7 +5091,7 @@
       "type": "module",
       "scripts": {
         "settings": "node scripts/local-settings.mjs",
-        "dev": "bun run migrate && bun run --watch src/server.ts",
+        "dev": "bun run migrate && cd ../.. && bun --watch --env-file=services/api/.env,services/api/.env.development,services/api/.env.local,services/api/.env.development.local services/api/src/server.ts",
         "build": "bun build src/server.ts src/migrate.ts --target=bun --outdir=dist",
         "workers": "wrangler deploy --dry-run --outdir dist/worker",
         "start": "bun run dist/server.js",
