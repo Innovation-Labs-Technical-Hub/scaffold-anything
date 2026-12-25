@@ -356,7 +356,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-agent-files"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "scaffold-tree",
  "tempfile",
@@ -364,7 +364,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-answers"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "scaffold-tree",
  "toml",
@@ -372,7 +372,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-catalog"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "scaffold-manifest",
  "scaffold-tree",
@@ -383,7 +383,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-cli"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "clap",
  "scaffold-agent-files",
@@ -403,7 +403,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-cli-fixtures"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "scaffold-cli",
  "scaffold-pty-session",
@@ -413,7 +413,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-compose"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "scaffold-agent-files",
  "scaffold-answers",
@@ -429,7 +429,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-manifest"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "scaffold-merge",
  "scaffold-tree",
@@ -439,7 +439,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-merge"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "serde_json",
  "toml_edit",
@@ -447,7 +447,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-plan"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "same-file",
  "scaffold-tree",
@@ -459,7 +459,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-prompt"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "crossterm",
  "unicode-width",
@@ -467,7 +467,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-pty-session"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "rustix",
  "vt100",
@@ -475,7 +475,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-questions"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "scaffold-answers",
  "scaffold-catalog",
@@ -486,7 +486,7 @@ dependencies = [
 
 [[package]]
 name = "scaffold-render"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "scaffold-answers",
  "scaffold-tree",
@@ -494,14 +494,14 @@ dependencies = [
 
 [[package]]
 name = "scaffold-sources"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "scaffold-manifest",
 ]
 
 [[package]]
 name = "scaffold-tree"
-version = "0.0.1"
+version = "0.0.2"
 
 [[package]]
 name = "scopeguard"
@@ -814,7 +814,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "scaffold-agent-files",
  "scaffold-answers",
