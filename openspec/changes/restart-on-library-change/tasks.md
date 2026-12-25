@@ -6,4 +6,4 @@
 
 ## 2. Prove
 
-- [ ] 2.1 The check on Linux, macOS and Windows
+- [x] 2.1 The check on Linux, macOS and Windows
