@@ -1,7 +1,6 @@
 //! One archive of a release: the command built for a system, tried there, and
 //! packed with the licenses of what it holds.
 
-use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -18,17 +17,6 @@ pub const TARGETS: [&str; 6] = [
     "x86_64-pc-windows-msvc",
     "aarch64-pc-windows-msvc",
 ];
-
-/// Fixed, so that every system writes the same project.
-const ANSWERS: &str = "\
-schema = 1
-
-[project]
-name = \"Order Desk\"
-slug = \"order-desk\"
-copyright_holder = \"Acme\"
-year = 2026
-";
 
 /// The name of the archive, without and with its ending.
 pub fn name(target: &str, version: &str) -> (String, String) {
@@ -124,40 +112,14 @@ fn build(root: &Path, target: &str) -> Result<PathBuf, String> {
     Ok(release.join(program))
 }
 
-/// Creates a project from fixed answers with the built command, and writes down
-/// what it wrote, to be compared between the systems.
+/// Creates the projects that are compared between the systems with the built
+/// command, and writes down what it wrote.
 fn record(built: &Path, work: &Path, to: &Path) -> Result<(), String> {
-    let answers = work.join("answers.toml");
-    fs::write(&answers, ANSWERS).map_err(|error| failed(&answers, &error))?;
-    let project = work.join("order-desk");
-    let mut new = Command::new(built);
-    new.arg("new").arg(&project).arg("--answers").arg(&answers);
-    said(&mut new)?;
-    let read = |file: &str| -> Result<toml::Table, String> {
-        let path = project.join(file);
-        let text = fs::read_to_string(&path).map_err(|error| failed(&path, &error))?;
-        text.parse().map_err(|error| format!("{file}: {error}"))
-    };
-    let answered = read(".scaffold/answers.toml")?;
-    let recorded = recorded(&answered, &read(".scaffold/files.toml")?)?;
-    fs::write(to, recorded).map_err(|error| failed(to, &error))
-}
-
-/// The hash of the built-in sources, then every file with the hash of its bytes.
-fn recorded(answers: &toml::Table, files: &toml::Table) -> Result<String, String> {
-    let missing = || "the project does not record what was written".to_owned();
-    let generator = answers.get("generator").ok_or_else(missing)?;
-    let text = |value: Option<&toml::Value>| -> Result<String, String> {
-        let value = value.and_then(toml::Value::as_str);
-        value.map(str::to_owned).ok_or_else(missing)
-    };
-    let mut recorded = format!("catalog {}\n", text(generator.get("catalog"))?);
-    let written = files.get("file").and_then(toml::Value::as_array);
-    for file in written.ok_or_else(missing)? {
-        let (hash, path) = (text(file.get("sha256"))?, text(file.get("path"))?);
-        let _ = writeln!(recorded, "{hash}  {path}");
-    }
-    Ok(recorded)
+    crate::release::projects::record(work, to, &|answers, directory| {
+        let mut new = Command::new(built);
+        new.arg("new").arg(directory).arg("--answers").arg(answers);
+        said(&mut new).map(drop)
+    })
 }
 
 fn pack(work: &Path, directory: &str, to: &Path) -> Result<(), String> {
