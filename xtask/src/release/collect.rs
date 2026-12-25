@@ -27,10 +27,7 @@ pub fn assemble(directory: &Path, version: &str) -> Result<(), String> {
     for target in TARGETS {
         let (_, archive) = archive::name(target, version);
         for file in [archive, archive::bill(target, version)] {
-            let mut sum = String::new();
-            for byte in Sha256::digest(read(&file)?) {
-                let _ = write!(sum, "{byte:02x}");
-            }
+            let sum = sha256(&read(&file)?);
             sums.insert(file, sum);
         }
         let project = String::from_utf8_lossy(&read(&project_file(target))?).into_owned();
@@ -52,6 +49,15 @@ pub fn assemble(directory: &Path, version: &str) -> Result<(), String> {
     });
     let to = directory.join(SUMS);
     fs::write(&to, sums).map_err(|error| format!("{}: {error}", to.display()))
+}
+
+/// The SHA-256 of `bytes` in hexadecimal.
+pub(crate) fn sha256(bytes: &[u8]) -> String {
+    let mut sum = String::new();
+    for byte in Sha256::digest(bytes) {
+        let _ = write!(sum, "{byte:02x}");
+    }
+    sum
 }
 
 /// The lines only one of the two has.
