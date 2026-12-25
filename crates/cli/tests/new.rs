@@ -141,7 +141,7 @@ fn a_wrong_answer_ends_the_run_before_anything_is_written() {
         ),
         (
             "schema = 1\nplatforms = [\"mobile\"]\n",
-            "`platforms`: `mobile`. Nobody has used its app",
+            "`platforms`: `mobile`. Its app has not yet passed",
         ),
         (
             "schema = 1\nplatform = [\"web\"]\n",
