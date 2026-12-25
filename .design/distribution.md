@@ -22,6 +22,10 @@ when that toolchain changes. Packing fails when an archive lacks one of these.
 The bills of materials name none of these parts, nor the Microsoft C runtime,
 and the release page says so.
 
+Not yet: signed and notarised binaries, a signature file of its own over
+`SHA256SUMS` (its attestation is one by Sigstore without a key), the other
+channels and a measured size.
+
 ## The Microsoft C runtime
 
 The Windows command links the runtime statically, so a tester installs nothing
@@ -32,7 +36,10 @@ linking the runtime dynamically, which would make a tester install the Visual C+
 Redistributable.
 
 Read on 2026-12-25, for builds with Visual Studio 2026 and Windows SDK
-10.0.26100:
+10.0.26100. A new Visual Studio or Windows SDK asks for a new read of these
+Microsoft texts; GitHub has
+[announced](https://github.com/actions/runner-images/issues/15373) that its
+Windows runner images move to Visual Studio 2027.
 
 - The [Windows SDK list of redistributable code](https://learn.microsoft.com/en-us/legal/windows-sdk/redist)
   allows the static libraries of the Universal C Runtime: "the .lib files under
@@ -43,10 +50,10 @@ Read on 2026-12-25, for builds with Visual Studio 2026 and Windows SDK
   things: "Require distributors and external end users to agree to terms that
   protect it at least as much as this agreement", "Display your valid copyright
   notice on your programs" and "Indemnify, defend, and hold harmless Microsoft
-  from any claims, including attorneys fees, related to the distribution or use
+  from any claims, including attorneys’ fees, related to the distribution or use
   of your programs".
 
-The doubt that stays: the command also has code of the static Visual C++
+Two doubts stay. The first: the command also has code of the static Visual C++
 libraries (`libcmt.lib`, `libvcruntime.lib`) in it. The
 [license of Visual Studio 2026](https://visualstudio.microsoft.com/wp-content/uploads/2026/07/Visual_Studio_2026-License-Enterprise_Professional_ENU-2-1.docx)
 allows the object code of what its
@@ -56,9 +63,10 @@ packages and files, not these libraries. Microsoft
 [documents](https://learn.microsoft.com/en-us/cpp/c-runtime-library/crt-library-features)
 linking them into a program, and that page grants no license.
 
-Not yet: signed and notarised binaries, a signature file of its own over
-`SHA256SUMS` (its attestation is one by Sigstore without a key), the other
-channels and a measured size.
+The second: the license asks to require end users to agree, and nothing asks the
+person who gets the command to. The terms file says that using or passing on the
+program is that agreement. The release page names the file; `README.md` and
+`THIRD_PARTY_NOTICES.md` do not.
 
 ## Artifacts
 
