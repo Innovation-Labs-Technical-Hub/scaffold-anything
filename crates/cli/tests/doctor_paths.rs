@@ -92,6 +92,25 @@ fn a_run_that_is_writing_is_named_from_the_project_directory() {
     );
 }
 
+/// Scenario: project-check: Command for a directory with a space
+#[test]
+fn the_command_to_restore_a_directory_with_a_space_works_as_written() {
+    let space = support::space();
+    support::done(space.path(), &["new", "my demo", "--default"]);
+    let staging = space.path().join("my demo/.scaffold-staging");
+    fs::create_dir(&staging).expect("created");
+    write(&staging, "journal.toml", "schema = 1\n");
+    let ran = scaffold(space.path(), &["doctor", "my demo"]);
+    assert_eq!(
+        ran.stdout,
+        "An earlier run was killed while it changed my demo. \
+         Run `scaffold new \"my demo\"` to restore the files.\n"
+    );
+    support::done(space.path(), &["new", "my demo", "--default"]);
+    let ran = scaffold(space.path(), &["doctor", "my demo"]);
+    assert_eq!(ran.stdout, "my demo is in order.\n");
+}
+
 /// What Windows makes of the ways to write a directory.
 #[cfg(windows)]
 mod windows {

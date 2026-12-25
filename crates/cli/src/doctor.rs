@@ -28,7 +28,14 @@ pub(crate) fn run(directory: &Path) -> Result<Outcome, Failure> {
     let project = match target.state() {
         State::Project(project) => project,
         State::Unfinished => {
-            line(&fill("doctor.unfinished", path));
+            // A shell would take a path with a space for two arguments.
+            let argument = if written.contains(char::is_whitespace) {
+                format!("\"{written}\"")
+            } else {
+                written.clone()
+            };
+            let values = [path[0], ("argument", &argument)];
+            line(&fill("doctor.unfinished", &values));
             return Ok(Outcome::NeedsAttention);
         }
         State::Missing | State::Empty | State::Repository => return Err(not_project()),
