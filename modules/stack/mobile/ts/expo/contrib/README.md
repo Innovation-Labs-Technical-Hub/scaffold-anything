@@ -1,3 +1,8 @@
+## Set up
+
+The mobile app brings `@parcel/watcher`, whose postinstall `bun install` blocks.
+That is expected.
+
 ## Develop
 
 The mobile app talks to the API through the web app, so both have to run. In a
