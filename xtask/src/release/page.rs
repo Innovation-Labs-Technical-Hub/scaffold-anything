@@ -201,7 +201,10 @@ mod tests {
         );
         assert!(row("defaults").ends_with("| yes |"), "{page}");
         // Held back, with the reason of the catalog.
-        assert!(row("mobile").contains("Nobody has used its app"), "{page}");
+        assert!(
+            row("mobile").contains("Its app has not yet passed"),
+            "{page}"
+        );
         for (_, command) in CHECKS {
             let command = command.replace("FILE", "scaffold-1.0.0-x86_64-pc-windows-msvc.zip");
             assert!(page.contains(&command), "no `{command}` in {page}");
