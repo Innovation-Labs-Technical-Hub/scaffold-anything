@@ -33,6 +33,16 @@ fn the_gate_expects_every_job_of_the_workflows_that_prove_a_commit() {
         if of_the_workflow.remove("desktop") {
             of_the_workflow.extend(desktops);
         }
+        // Another job with a matrix lists its systems in one line.
+        for (job, lines) in jobs(&workflow) {
+            let listed = lines
+                .lines()
+                .find_map(|line| line.trim().strip_prefix("system: ["));
+            if let Some(listed) = listed.and_then(|l| l.strip_suffix(']')) {
+                of_the_workflow.remove(&job);
+                of_the_workflow.extend(listed.split(", ").map(|s| format!("{job} ({s})")));
+            }
+        }
         let expected: BTreeSet<String> = proof.jobs.iter().map(ToString::to_string).collect();
         assert_eq!(expected, of_the_workflow, "{}", proof.workflow);
     }

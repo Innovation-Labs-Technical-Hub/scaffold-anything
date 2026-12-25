@@ -93,6 +93,12 @@ default project, follows its README with real containers, and uses it in a
 browser, first in development (`cargo xtask browser <project>`) and then from
 the built images (`cargo xtask images <project>`).
 
+A third job, `restarts`, runs on Linux, macOS and Windows, because how Bun
+watches files differs between them. It creates the default project and one with
+tenancy, starts each with `bun run dev` and changes a file of every library the
+service uses, which must restart it (`cargo xtask restarts <project>`). It takes
+a PostgreSQL server of the runner, as no container of Linux runs on all three.
+
 `.github/workflows/platforms.yml` is tier 5. Somebody starts it by hand as long as
 the options it proves are held back, because nobody would watch it fail at night.
 `gh workflow run platforms.yml --field systems="linux windows"` runs only a part.
