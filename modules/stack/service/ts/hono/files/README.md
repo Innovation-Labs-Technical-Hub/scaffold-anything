@@ -12,11 +12,15 @@ of the repository with `docker compose up --detach --wait`. Then, here:
 | Command | Does |
 | --- | --- |
 | `bun run settings` | Writes `.env` for development, with a secret of its own. `mise run setup` does it too |
-| `bun run dev` | Brings the database up to date and starts the service at http://localhost:3001 |
+| `bun run dev` | Brings the database up to date and starts the service at http://localhost:3001. The service restarts when a file it has loaded changes, its own or one of a library in `libs/` |
 | `bun run test` | The tests. They make databases of their own on the PostgreSQL server and remove them |
 | `bun run migration` | Writes a migration after a change of a `tables.ts` |
 | `bun run migrate` | Applies the migrations |
 | `bun run openapi` | Writes `contracts/openapi/sample-service.json` after a change of a route |
+
+`bun run dev` starts the service from the root of the repository, because on
+Windows Bun watches only files below the directory it starts in. The script
+names the `.env` files of this directory that Bun reads in development.
 
 The tests use the server in `TEST_DATABASE_URL`, with a role that may create
 databases and roles; without it, the one of `docker compose`.
