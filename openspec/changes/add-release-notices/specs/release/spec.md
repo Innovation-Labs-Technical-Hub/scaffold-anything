@@ -28,3 +28,36 @@ on Linux, and the Microsoft C runtime on Windows.
 
 - **WHEN** the notes of a release are written
 - **THEN** they name these parts as not listed in the bills of materials
+
+## MODIFIED Requirements
+
+### Requirement: An archive for each system
+
+A release SHALL hold one archive for each of Linux, macOS and Windows on x86_64
+and on aarch64, and a `SHA256SUMS` file that names every archive. An archive
+SHALL hold the command and the licenses of the tool and of everything that is
+built into it.
+
+#### Scenario: Download and check
+
+- **WHEN** a tester downloads the archive of their system and `SHA256SUMS` and runs the documented commands
+- **THEN** the check reports the archive as correct, the archive unpacks into one directory, and the command at the documented path in it prints the version of the release for `--version`
+
+#### Scenario: Licenses in the archive
+
+- **WHEN** an archive is unpacked
+- **THEN** it holds the license of the tool, its third-party notices, the license files of every library linked into the command and the notices of what the toolchain links into it
+
+### Requirement: A bill of materials for each system
+
+A release SHALL hold, for each archive, a CycloneDX bill of materials of the
+command in it: every Rust library from elsewhere that it depends on, with
+version and license, and which needs which. Libraries only for tests and build
+scripts are left out. What the toolchain links into the command is not named: the
+Rust standard library, musl and libunwind on Linux, and the Microsoft C runtime
+on Windows. `SHA256SUMS` SHALL name it.
+
+#### Scenario: Bill of materials
+
+- **WHEN** a release is assembled
+- **THEN** each archive has beside it the list of the libraries its command is built with, the checksums name the list, and a release without one is refused
