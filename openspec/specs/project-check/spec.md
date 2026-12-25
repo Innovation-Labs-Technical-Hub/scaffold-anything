@@ -61,7 +61,7 @@ separators.
 #### Scenario: Directory given in full
 
 - **WHEN** it is run on Windows for a full path, with or without the `\\?\` prefix
-- **THEN** the directory it writes holds only `\`
+- **THEN** the directory it writes holds only `\` and does not start with `\\?\`
 
 #### Scenario: Refused name
 
