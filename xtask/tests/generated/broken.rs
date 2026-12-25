@@ -108,16 +108,32 @@ pub fn assert_lint_refuses(combination: &str, cases: &[(&str, &str, &str)]) {
         });
     let output = broken.refused_by("lint");
     for (path, code, reason) in cases {
-        // What is told about a file ends where the next one begins.
-        let mut told = output
-            .split(path)
-            .skip(1)
-            .filter_map(|text| text.split("\napps/").next());
         assert!(
-            told.any(|text| text.contains(reason)),
+            lint_says(&output, path, reason),
             "{path}: `{code}`:\n{output}"
         );
     }
+}
+
+/// Whether the lint says `reason` about the file at `path`. A finding is a line
+/// that starts with its file, with the indented and empty lines below it.
+fn lint_says(output: &str, path: &str, reason: &str) -> bool {
+    let mut is_about_path = false;
+    output.lines().any(|line| {
+        if line.starts_with(|first: char| !first.is_whitespace()) {
+            is_about_path = names(line, path);
+        }
+        is_about_path && line.contains(reason)
+    })
+}
+
+/// Whether the first word of a line is `path`, alone or with a place in it.
+/// Windows writes the path with `\`.
+fn names(line: &str, path: &str) -> bool {
+    let word = line.split_whitespace().next().unwrap_or_default();
+    let file = word.replace('\\', "/");
+    file.strip_prefix(path)
+        .is_some_and(|place| place.is_empty() || place.starts_with(':'))
 }
 
 pub const SERVICE: &str = "services/api";
@@ -146,4 +162,82 @@ pub fn assert_noticed_by_web(file: &str, from: &str, to: &str, tests: &str, noti
 /// The same as [`assert_noticed_in`] in the project with every default.
 pub fn assert_noticed(file: &str, from: &str, to: &str, tests: &str, noticed_by: &str) {
     assert_noticed_in("defaults", (file, from, to), tests, noticed_by);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::lint_says;
+
+    /// What the lint prints, in its own shape and with fewer lines.
+    const PRINTED: &str = "\
+$ biome check --error-on-warnings .
+apps/web/src/lib/broken-a.ts:1:24 lint/style/noRestrictedGlobals ━━━━━━━━━━
+
+  × Do not use the global variable fetch.
+  
+  > 1 │ import 'apps/web/src/lib/broken-c.ts';
+  
+  i Send requests through the client.
+  
+
+apps/web/src/lib/broken-b.ts:1:1 plugin ━━━━━━━━━━
+
+  × Use the name itself.
+  
+
+services/api/src/broken.ts:1:1 plugin ━━━━━━━━━━
+
+  × Only said about a service.
+  
+
+check ━━━━━━━━━━
+
+  × Some errors were emitted.
+";
+
+    const A: &str = "apps/web/src/lib/broken-a.ts";
+    const B: &str = "apps/web/src/lib/broken-b.ts";
+
+    /// The output as Linux and as Windows write it.
+    fn on_both_systems() -> [String; 2] {
+        let windows = PRINTED
+            .replace("\napps/web/src/lib/", "\napps\\web\\src\\lib\\")
+            .replace("\nservices/api/src/", "\nservices\\api\\src\\");
+        [PRINTED.to_owned(), windows]
+    }
+
+    #[test]
+    fn a_refusal_counts_for_its_own_file_with_either_separator() {
+        for output in on_both_systems() {
+            assert!(lint_says(&output, A, "through the client"), "{output}");
+            assert!(lint_says(&output, B, "Use the name itself"), "{output}");
+        }
+    }
+
+    #[test]
+    fn a_refusal_of_another_file_does_not_count() {
+        for output in on_both_systems() {
+            for (path, reason) in [
+                // Of the next file.
+                (A, "Use the name itself"),
+                // Of a file that is not below `apps`.
+                (B, "Only said about a service"),
+                // Of the summary.
+                (B, "Some errors were emitted"),
+                // Of a file that only quotes the path.
+                ("apps/web/src/lib/broken-c.ts", "through the client"),
+                // Of a file whose path starts with this one.
+                ("apps/web/src/lib/broken-a.t", "through the client"),
+            ] {
+                assert!(!lint_says(&output, path, reason), "{path}:\n{output}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_refusal_on_the_line_of_the_file_counts() {
+        let output = "apps/web/src/lib/broken-a.ts:3: a module may not silence a check: x\n";
+        assert!(lint_says(output, A, "may not silence a check"));
+        assert!(!lint_says(output, B, "may not silence a check"));
+    }
 }
