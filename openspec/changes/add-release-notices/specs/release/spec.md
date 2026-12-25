@@ -23,12 +23,18 @@ MUST NOT be assembled from an archive that lacks one of them.
 Each archive for Windows SHALL hold the terms that the person who gets its command
 agrees to for the code of the Microsoft C runtime linked into it, with the
 copyright notice of the tool. A release MUST NOT be assembled from a Windows
-archive that lacks them.
+archive that lacks them. The page of a release SHALL name the file that holds
+them.
 
 #### Scenario: Terms for the Microsoft code
 
 - **WHEN** an archive is unpacked
 - **THEN** one for Windows holds the terms for the Microsoft code with the copyright notice of the tool, and one for another system holds none
+
+#### Scenario: Terms named on the release page
+
+- **WHEN** the notes of a release are written
+- **THEN** they name the file of a Windows archive that holds the terms for the Microsoft code
 
 ### Requirement: The release page says what the bills leave out
 
