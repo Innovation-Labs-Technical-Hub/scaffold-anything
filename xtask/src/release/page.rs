@@ -48,7 +48,7 @@ pub fn notes(version: &str) -> Result<String, String> {
     let repository = env!("CARGO_PKG_REPOSITORY").trim_start_matches("https://github.com/");
     let example = archive::name("x86_64-pc-windows-msvc", version).1;
     let mut page = format!(
-        "An early version for testers. Anything in it can change before the first release.
+        "An early version for testers. Anything in it can change before the first full release.
 
 The builds are not signed or notarised, so macOS may block the program and Windows may warn about it or block it.
 
@@ -273,6 +273,13 @@ mod tests {
             page.lines().any(|line| line == said),
             "no `{said}` in {page}"
         );
+    }
+
+    #[test]
+    fn the_page_says_that_anything_can_change_before_the_first_full_release() {
+        let page = notes("1.0.0").expect("the built-in catalog");
+        let said = "Anything in it can change before the first full release.";
+        assert!(page.contains(said), "no `{said}` in {page}");
     }
 
     #[test]
