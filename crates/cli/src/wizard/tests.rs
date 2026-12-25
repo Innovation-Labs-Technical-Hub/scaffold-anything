@@ -1,7 +1,9 @@
+// What it checks exists on Windows only.
+#![cfg(windows)]
+
 use super::*;
 
 /// Scenario: generation-safety: Refusal that names a path
-#[cfg(windows)]
 #[test]
 fn the_question_names_a_directory_typed_with_the_prefix_without_it() {
     let space = tempfile::tempdir().expect("a directory");
