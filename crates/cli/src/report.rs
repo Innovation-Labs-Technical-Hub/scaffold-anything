@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use scaffold_answers::Answers;
 use scaffold_compose::Engine;
 use scaffold_plan::{Change, Entry, Plan, State};
+use scaffold_tree::written;
 
 use crate::outcome::Failure;
 use crate::texts::{fill, text};
@@ -49,7 +50,7 @@ pub(crate) fn error(failure: &Failure) {
 pub(crate) fn answers(engine: &Engine, answers: &Answers, plan: &Plan) -> Result<(), Failure> {
     let project = &answers.project;
     let copyright = format!("{} {}", project.year, project.copyright_holder);
-    let directory = plan.target().path().display().to_string();
+    let directory = written(plan.target().path());
     let mut rows = vec![
         (text("review.name"), project.name.clone()),
         (text("review.slug"), project.slug.to_string()),
@@ -66,7 +67,7 @@ pub(crate) fn answers(engine: &Engine, answers: &Answers, plan: &Plan) -> Result
         line(&format!("  {label}: {value}"));
     }
     if let Some(repository) = plan.target().enclosing_repository() {
-        let path = repository.display().to_string();
+        let path = written(repository);
         line(&fill("review.repository", &[("path", &path)]));
     }
     line("");
@@ -76,7 +77,7 @@ pub(crate) fn answers(engine: &Engine, answers: &Answers, plan: &Plan) -> Result
 /// Prints the plan. For a new project every file is new, so its directories
 /// are enough unless `in_full` asks for each file.
 pub(crate) fn plan(plan: &Plan, in_full: bool) {
-    let path = plan.target().path().display().to_string();
+    let path = written(plan.target().path());
     line(&fill("plan.title", &[("path", &path)]));
     let is_project = matches!(plan.target().state(), State::Project(_));
     if is_project || in_full {
@@ -163,7 +164,7 @@ fn missing_lock_files(engine: &Engine, plan: &Plan) -> Vec<String> {
 pub(crate) fn restored(path: &str, kept: &[PathBuf]) {
     note(&fill("done.restored", &[("path", path)]));
     if !kept.is_empty() {
-        let files: Vec<String> = kept.iter().map(|k| k.display().to_string()).collect();
+        let files: Vec<String> = kept.iter().map(|k| written(k)).collect();
         note(&fill("done.restored_kept", &[("files", &files.join(", "))]));
     }
 }

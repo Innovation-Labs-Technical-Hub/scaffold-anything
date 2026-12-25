@@ -8,7 +8,9 @@
 mod name;
 mod path;
 mod tree;
+mod written;
 
 pub use name::{NameProblem, check_name};
 pub use path::{PathError, TreePath};
 pub use tree::{File, Tree, TreeError};
+pub use written::{without_verbatim, written};

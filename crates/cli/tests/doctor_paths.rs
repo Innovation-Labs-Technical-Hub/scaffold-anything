@@ -220,7 +220,7 @@ mod windows {
             (plain, plain),
             (&forward, plain),
             (&mixed, plain),
-            (&verbatim, &verbatim),
+            (&verbatim, plain),
             (rooted, &plain[2..]),
         ] {
             let ran = doctor(space.path(), typed);

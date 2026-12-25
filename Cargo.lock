@@ -358,6 +358,7 @@ dependencies = [
 name = "scaffold-agent-files"
 version = "0.0.1"
 dependencies = [
+ "scaffold-tree",
  "tempfile",
 ]
 
@@ -395,6 +396,7 @@ dependencies = [
  "scaffold-pty-session",
  "scaffold-questions",
  "scaffold-sources",
+ "scaffold-tree",
  "signal-hook 0.4.6",
  "tempfile",
 ]

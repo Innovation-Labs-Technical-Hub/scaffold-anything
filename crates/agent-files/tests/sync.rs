@@ -376,8 +376,8 @@ fn a_path_from_a_drive_a_share_or_a_separator_has_backslashes() {
         ("C:/a/b", r"C:\a\b"),
         ("//server/share/a", r"\\server\share\a"),
         (r"\\server/share\a", r"\\server\share\a"),
-        ("//?/C:/a", r"\\?\C:\a"),
-        (r"\\?\C:\a/b", r"\\?\C:\a\b"),
+        ("//?/C:/a", r"C:\a"),
+        (r"\\?\C:\a/b", r"C:\a\b"),
     ] {
         assert_eq!(shown(Path::new(path)), written, "{path}");
     }

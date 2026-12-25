@@ -26,6 +26,7 @@ scaffold-plan.workspace = true
 scaffold-prompt.workspace = true
 scaffold-questions.workspace = true
 scaffold-sources.workspace = true
+scaffold-tree.workspace = true
 signal-hook.workspace = true
 
 [dev-dependencies]
