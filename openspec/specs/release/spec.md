@@ -1,0 +1,151 @@
+# Release Specification
+
+## Purpose
+
+What a tester can download, and from which commit it is cut. Design:
+`.design/distribution.md`,
+`.design/decisions/0030-release-from-proven-commit.md`.
+
+## Requirements
+
+### Requirement: An archive for each system
+
+A release SHALL hold one archive for each of Linux, macOS and Windows on x86_64
+and on aarch64, and a `SHA256SUMS` file that names every archive. An archive
+SHALL hold the command and the licenses of the tool and of everything that is
+built into it.
+
+#### Scenario: Download and check
+
+- **WHEN** a tester downloads the archive of their system and `SHA256SUMS` and runs the documented commands
+- **THEN** the check reports the archive as correct, the archive unpacks into one directory, and the command at the documented path in it prints the version of the release for `--version`
+
+#### Scenario: Licenses in the archive
+
+- **WHEN** an archive is unpacked
+- **THEN** it holds the license of the tool, its third-party notices and the license files of every library linked into the command
+
+### Requirement: A bill of materials for each system
+
+A release SHALL hold, for each archive, a CycloneDX bill of materials of the
+command in it: every Rust library from elsewhere that it depends on, with
+version and license, and which needs which. Libraries only for tests and build
+scripts are left out, and the standard library of Rust and musl are not named
+yet. `SHA256SUMS` SHALL name it.
+
+#### Scenario: Bill of materials
+
+- **WHEN** a release is assembled
+- **THEN** each archive has beside it the list of the libraries its command is built with, the checksums name the list, and a release without one is refused
+
+### Requirement: Same project on every system
+
+The released command SHALL create the same bytes from the same answers on every
+system it is released for, and a release MUST be refused when one differs.
+
+#### Scenario: Sources with other line ends
+
+- **WHEN** the repository is checked out on a system that uses other line ends
+- **THEN** the sources built into the command have the same bytes as everywhere else
+
+#### Scenario: One system writes something else
+
+- **WHEN** the command of one system records other bytes for a project than the others
+- **THEN** no release is assembled, and the system and the file are named
+
+### Requirement: Released only from a proven commit
+
+A release SHALL be created only when the newest run of CI on the tagged commit
+passed with every job, and the newest run on it of the workflow that proves the
+apps passed every job that counts. Otherwise it MUST be refused with the reason.
+
+#### Scenario: Matrix not green
+
+- **WHEN** a job that counts failed for the tagged commit
+- **THEN** the release is refused and names the workflow and the job
+
+#### Scenario: Workflow that did not run
+
+- **WHEN** CI, or the workflow that proves the apps while one of its jobs counts, has no finished run for the tagged commit
+- **THEN** the release is refused and names the workflow
+
+#### Scenario: Run that failed without a failed job
+
+- **WHEN** the newest run of a workflow did not succeed although each of its jobs did
+- **THEN** the release is refused and names the workflow and how the run ended
+
+#### Scenario: Run of only some systems
+
+- **WHEN** the newest run of a workflow passed without one of its jobs
+- **THEN** the release is refused and names the missing job
+
+#### Scenario: Run for a pull request
+
+- **WHEN** the only green run for the commit was made for a pull request
+- **THEN** the release is refused
+
+#### Scenario: Proven commit
+
+- **WHEN** CI and every job that counts passed on the tagged commit
+- **THEN** the release is not refused
+
+#### Scenario: Tag of another version
+
+- **WHEN** the tag is not `v` followed by the version of the command
+- **THEN** the release is refused and names both
+
+### Requirement: Only what is offered holds a release back
+
+A job of the workflow that proves the apps SHALL count only when it proves an
+option that the tool offers. Which jobs count SHALL follow from the catalog and
+the workflow of the tagged commit. A job that cannot be told to prove only
+held-back options SHALL count.
+
+#### Scenario: Held-back app that failed
+
+- **WHEN** a job that proves only held-back options failed or did not run for the tagged commit
+- **THEN** the release is not refused for it
+
+#### Scenario: Option that becomes offered
+
+- **WHEN** an option is no longer held back
+- **THEN** the jobs that prove it count again, and one that failed or did not run refuses the release
+
+### Requirement: The release page says what was tested
+
+The page of a release SHALL list every tested combination built into the command
+with its answers, say which of them the command does not offer yet and why, and
+say how to check a download. It SHALL say that a release does not wait for the
+checks of an option that is held back. It SHALL say where macOS lets a blocked program be
+allowed, and that this was not tried on a Mac.
+
+#### Scenario: Nothing held back shown as proven
+
+- **WHEN** the notes of a release name an option that is held back
+- **THEN** they say that the release did not wait for the checks of its app
+
+#### Scenario: Blocked on macOS
+
+- **WHEN** the notes of a release are written
+- **THEN** they say what a tester does when macOS blocks the unsigned command, only after a correct check, and that nobody has tried it
+
+#### Scenario: Tested combinations on the page
+
+- **WHEN** the notes of a release are written
+- **THEN** they name every combination of the built-in catalog with its answers, and mark those with an option that is held back
+
+### Requirement: An unfinished version, with its origin
+
+A release SHALL be marked as a prerelease and carry a build provenance
+attestation for every file. The job that holds the right to create a release
+MUST NOT compile or run code of the repository or of its dependencies.
+
+#### Scenario: Prerelease with provenance
+
+- **WHEN** a tag is released
+- **THEN** every file of the release has a provenance attestation, and the release is created as a prerelease for a tag that exists
+
+#### Scenario: Publishing without building
+
+- **WHEN** the release of a tag is published
+- **THEN** the publishing job checks out and compiles nothing, and creates the release with a command written whole in the workflow, so that no earlier job can add to it, with the files that were attested
