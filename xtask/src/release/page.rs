@@ -95,7 +95,8 @@ Settings, under Privacy & Security, with Open Anyway (<https://support.apple.com
 Only do that for a download whose check said `OK`.
 
 The `.cdx.json` file beside an archive is its bill of materials in CycloneDX: the Rust libraries
-in the command, without the standard library and musl.
+in the command. It does not name what the toolchain links into the command: the Rust standard
+library, musl and libunwind on Linux, and the Microsoft C runtime on Windows.
 
 Every file also has a build provenance attestation, which the GitHub CLI checks with
 `gh attestation verify <file> --repo {repository}`.
@@ -229,6 +230,17 @@ mod tests {
         ] {
             assert!(page.contains(part), "no `{part}` in {page}");
         }
+    }
+
+    /// Scenario: release: Parts missing from the bills
+    #[test]
+    fn the_page_says_what_the_bills_of_materials_do_not_name() {
+        let page = notes("1.0.0").expect("the built-in catalog");
+        let page = page.replace('\n', " ");
+        let said = "It does not name what the toolchain links into the command: the Rust \
+            standard library, musl and libunwind on Linux, and the Microsoft C runtime on \
+            Windows.";
+        assert!(page.contains(said), "no `{said}` in {page}");
     }
 
     #[test]
