@@ -11,7 +11,7 @@ Windows.
   that built its command, and the license texts they refer to.
 - The Linux archives also hold the notice of musl and the license of libunwind.
 - The Windows archives hold the terms for the Microsoft C runtime that is linked
-  into their command.
+  into their command, and the release page names that file.
 - An archive without one of them is not handed over, so no release has it.
 - The release page says that the bills of materials name none of these parts.
 

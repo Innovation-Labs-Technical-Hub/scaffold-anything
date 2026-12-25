@@ -97,6 +97,7 @@ Only do that for a download whose check said `OK`.
 The `.cdx.json` file beside an archive is its bill of materials in CycloneDX: the Rust libraries
 in the command. It does not name what the toolchain links into the command: the Rust standard
 library, musl and libunwind on Linux, and the Microsoft C runtime on Windows.
+`MICROSOFT_RUNTIME_TERMS.txt` in a Windows archive holds the terms for the Microsoft code in the command.
 
 Every file also has a build provenance attestation, which the GitHub CLI checks with
 `gh attestation verify <file> --repo {repository}`.
@@ -241,6 +242,18 @@ mod tests {
             standard library, musl and libunwind on Linux, and the Microsoft C runtime on \
             Windows.";
         assert!(page.contains(said), "no `{said}` in {page}");
+    }
+
+    /// Scenario: release: Terms named on the release page
+    #[test]
+    fn the_page_names_the_file_with_the_terms_for_the_microsoft_code() {
+        let page = notes("1.0.0").expect("the built-in catalog");
+        let said = "`MICROSOFT_RUNTIME_TERMS.txt` in a Windows archive holds the terms for the \
+            Microsoft code in the command.";
+        assert!(
+            page.lines().any(|line| line == said),
+            "no `{said}` in {page}"
+        );
     }
 
     #[test]
