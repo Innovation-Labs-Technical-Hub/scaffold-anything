@@ -2,6 +2,17 @@ use std::fmt;
 
 use scaffold_answers::NameError;
 
+/// A chosen option that is not offered yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeldBack {
+    /// The key.
+    pub key: String,
+    /// The value given.
+    pub value: String,
+    /// Why, as the catalog records it.
+    pub reason: String,
+}
+
 /// Why answers do not fit the questions.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FlowError {
@@ -17,6 +28,8 @@ pub enum FlowError {
         /// The key.
         key: String,
     },
+    /// The answers hold options that are not offered yet.
+    HeldBack(Vec<HeldBack>),
     /// The option is not offered together with the other answers.
     NotOffered {
         /// The key.
@@ -62,6 +75,13 @@ impl fmt::Display for FlowError {
                     Some(closest) => write!(f, "; did you mean `{closest}`?"),
                     None => Ok(()),
                 }
+            }
+            Self::HeldBack(held) => {
+                write!(f, "leave out of the answers what is not offered yet:")?;
+                for HeldBack { key, value, reason } in held {
+                    write!(f, "\n  - `{key}`: `{value}`. {reason}")?;
+                }
+                Ok(())
             }
             Self::NotAsked { key } => write!(
                 f,

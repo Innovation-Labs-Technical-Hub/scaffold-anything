@@ -139,11 +139,42 @@ fn an_option_that_is_held_back_is_neither_shown_nor_taken() {
     let error = engine.questions().resolve(&with_cache).expect_err("hidden");
     assert_eq!(
         error.to_string(),
-        "`infrastructure.services`: `cache` is not offered with the other answers; choose from: database"
+        "leave out of the answers what is not offered yet:\n  - `infrastructure.services`: `cache`. Not proven."
     );
     // The checks of the repository prove it like every other one.
     let engine = engine.with_held_back();
     assert!(engine.questions().resolve(&with_cache).is_ok());
+}
+
+/// Scenario: question-flow: Several held-back options
+#[test]
+fn held_back_options_of_different_questions_are_all_named() {
+    let mut sources = fixture_sources();
+    edit(&mut sources, "catalog/options.toml", |text| {
+        text.replace(
+            "value = \"cache\"\n",
+            "value = \"cache\"\nheld_back = \"No cache.\"\n",
+        )
+        .replace(
+            "value = \"queue\"\n",
+            "value = \"queue\"\nheld_back = \"No queue.\"\n",
+        )
+        .replace(
+            "value = \"go\"\n",
+            "value = \"go\"\nheld_back = \"No Go.\"\n",
+        )
+    });
+    let chosen = choices(&[
+        ("infrastructure.services", &["cache"]),
+        ("backend.jobs", &["queue"]),
+        ("service.api.language", &["go"]),
+    ]);
+    let engine = engine(&sources);
+    let refused = engine.questions().resolve(&chosen);
+    let said = refused.expect_err("held back").to_string();
+    for part in ["`cache`. No cache.", "`queue`. No queue.", "`go`. No Go."] {
+        assert!(said.contains(part), "no `{part}` in {said}");
+    }
 }
 
 #[test]

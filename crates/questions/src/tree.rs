@@ -2,7 +2,7 @@ use scaffold_answers::Choice;
 use scaffold_catalog::{Catalog, CatalogOption, QuestionKind, Stage};
 use scaffold_manifest::Problem;
 
-use crate::walk::{Walk, check};
+use crate::walk::{Walk, check, held_back};
 use crate::{Answered, Choices, Coverage, FlowError, Step};
 
 /// The questions of a catalog, limited to what its combinations prove.
@@ -20,6 +20,13 @@ impl<'a> QuestionTree<'a> {
     }
 
     fn walk(&self, given: &Choices, defaults: bool) -> Result<Walk<'a>, FlowError> {
+        // All of them at once: a walk would stop at the first.
+        if !self.coverage.includes_held_back() {
+            let held = held_back(self.catalog, given);
+            if !held.is_empty() {
+                return Err(FlowError::HeldBack(held));
+            }
+        }
         let filter = |option: &CatalogOption, chosen: &[&CatalogOption]| {
             self.coverage.offers(option, chosen)
         };

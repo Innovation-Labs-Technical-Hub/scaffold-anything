@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use scaffold_answers::{Choice, Slug};
 use scaffold_catalog::{Catalog, CatalogOption, Question, QuestionKind};
 
-use crate::FlowError;
+use crate::{FlowError, HeldBack};
 
 /// Answers to the questions of the catalog, by key.
 pub type Choices = BTreeMap<String, Choice>;
@@ -202,6 +202,28 @@ fn answered(step: Step<'_>, choice: Choice, settled: bool) -> Answered<'_> {
         options,
         settled,
     }
+}
+
+/// Every option among the answers that is held back, each once.
+pub(crate) fn held_back(catalog: &Catalog, given: &Choices) -> Vec<HeldBack> {
+    let mut held = Vec::new();
+    for (key, choice) in given {
+        let Some(question) = catalog.questions.iter().find(|q| matches(q, key)) else {
+            continue;
+        };
+        for option in catalog.options_of(&question.id) {
+            if let Some(reason) = &option.held_back
+                && choice.values().contains(&option.value)
+            {
+                held.push(HeldBack {
+                    key: key.clone(),
+                    value: option.value.clone(),
+                    reason: reason.clone(),
+                });
+            }
+        }
+    }
+    held
 }
 
 /// Checks an answer against its question and puts it into its one form.
