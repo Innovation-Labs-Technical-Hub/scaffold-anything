@@ -10,6 +10,7 @@ mod report;
 mod stop;
 mod texts;
 mod wizard;
+mod written;
 
 use std::ffi::OsString;
 use std::process::ExitCode;

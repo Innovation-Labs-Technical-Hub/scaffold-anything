@@ -295,3 +295,22 @@ fn a_full_path_in_a_report_has_one_kind_of_separator() {
     let has_both = report.contains('/') && report.contains('\\');
     assert!(!has_both, "{report}");
 }
+
+/// Scenario: project-check: Directory given in full
+#[cfg(windows)]
+#[test]
+fn a_path_from_a_drive_a_share_or_a_separator_has_backslashes() {
+    use scaffold_agent_files::shown;
+
+    for (path, written) in [
+        (r"\a/b", r"\a\b"),
+        ("C:a/b", r"C:a\b"),
+        ("C:/a/b", r"C:\a\b"),
+        ("//server/share/a", r"\\server\share\a"),
+        (r"\\server/share\a", r"\\server\share\a"),
+        ("//?/C:/a", r"\\?\C:\a"),
+        (r"\\?\C:\a/b", r"\\?\C:\a\b"),
+    ] {
+        assert_eq!(shown(Path::new(path)), written, "{path}");
+    }
+}
