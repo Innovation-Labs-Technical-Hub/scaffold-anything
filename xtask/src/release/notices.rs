@@ -28,6 +28,13 @@ const LINUX: [(&str, &str); 2] = [
     ),
 ];
 
+/// What the person who gets a Windows command agrees to for the code of the
+/// Microsoft C runtime that is linked into it.
+const WINDOWS: (&str, &str) = (
+    "MICROSOFT_RUNTIME_TERMS.txt",
+    "xtask/notices/microsoft-runtime-TERMS.txt",
+);
+
 /// The directory of the toolchain that builds here.
 pub fn toolchain(root: &Path) -> Result<PathBuf, String> {
     let output = Command::new("rustc")
@@ -46,6 +53,9 @@ fn required(target: &str) -> Vec<&'static str> {
     let mut names = vec![LIBRARY, TEXTS];
     if target.contains("linux") {
         names.extend(LINUX.map(|(name, _)| name));
+    }
+    if target.contains("windows") {
+        names.push(WINDOWS.0);
     }
     names
 }
@@ -71,6 +81,10 @@ pub fn write(root: &Path, toolchain: &Path, target: &str, directory: &Path) -> R
         for (name, from) in LINUX {
             copy(&root.join(from), &directory.join(name))?;
         }
+    }
+    if target.contains("windows") {
+        let (name, from) = WINDOWS;
+        copy(&root.join(from), &directory.join(name))?;
     }
     Ok(())
 }
