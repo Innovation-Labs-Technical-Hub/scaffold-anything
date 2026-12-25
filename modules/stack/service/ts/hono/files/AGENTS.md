@@ -17,3 +17,9 @@ Instructions for work in this service, next to those of the whole repository.
   tests fail until you do.
 - Refuse with `new Refusal(kind, code)`. Any other error is a defect: it is
   logged, and the caller gets status 500 without details.
+- Do not open a file by a path relative to the working directory: `bun run dev`
+  runs the service from the root of the repository, `start` and the tests from
+  elsewhere. Resolve it from the module, with
+  `new URL('<path>', import.meta.url)` as `src/migrate.ts` does.
+- The `dev` script names `services/sample-service`. Change its paths after a
+  copy or rename of this directory.
