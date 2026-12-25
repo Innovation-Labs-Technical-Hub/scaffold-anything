@@ -12,4 +12,4 @@ and how to make the problem happen.
 
 ## Versions that get fixes
 
-Only the latest release gets fixes.
+Only the newest release, prereleases included, gets fixes.
