@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::release::{collect, licenses, sbom};
+use crate::release::{collect, licenses, notices, sbom};
 use crate::{locks, tools};
 
 /// The systems a release is built for, as Rust names them.
@@ -37,7 +37,14 @@ pub fn bill(target: &str, version: &str) -> String {
 }
 
 /// Puts what an archive holds into a directory.
-pub fn stage(root: &Path, command: &Path, licenses: &str, directory: &Path) -> Result<(), String> {
+pub fn stage(
+    root: &Path,
+    toolchain: &Path,
+    target: &str,
+    command: &Path,
+    licenses: &str,
+    directory: &Path,
+) -> Result<(), String> {
     fs::create_dir_all(directory).map_err(|error| failed(directory, &error))?;
     let command_name = command.file_name().ok_or("the command has no name")?;
     let copies = [
@@ -53,7 +60,8 @@ pub fn stage(root: &Path, command: &Path, licenses: &str, directory: &Path) -> R
         fs::copy(&from, to).map_err(|error| failed(&from, &error))?;
     }
     let to = directory.join("THIRD_PARTY_LICENSES.txt");
-    fs::write(&to, licenses).map_err(|error| failed(&to, &error))
+    fs::write(&to, licenses).map_err(|error| failed(&to, &error))?;
+    notices::write(root, toolchain, target, directory)
 }
 
 /// Builds the command for `target`, which has to be the system this runs on,
@@ -84,8 +92,10 @@ pub fn package(root: &Path, target: &str, output: &Path) -> Result<(), String> {
     let (directory, file) = name(target, version);
     let metadata = licenses::metadata(root, target)?;
     let licenses = licenses::text(&metadata)?;
-    stage(root, &built, &licenses, &work.join(&directory))?;
-    pack(&work, &directory, &output.join(&file))?;
+    let toolchain = notices::toolchain(root)?;
+    let staged = work.join(&directory);
+    stage(root, &toolchain, target, &built, &licenses, &staged)?;
+    pack(&work, &directory, &output.join(&file), target)?;
     let to = output.join(bill(target, version));
     fs::write(&to, sbom::text(&metadata, version)?).map_err(|error| failed(&to, &error))?;
     println!("{}", output.join(&file).display());
@@ -122,18 +132,24 @@ fn record(built: &Path, work: &Path, to: &Path) -> Result<(), String> {
     })
 }
 
-fn pack(work: &Path, directory: &str, to: &Path) -> Result<(), String> {
+/// Packs `directory` of `work`, and reads back what the archive holds.
+pub fn pack(work: &Path, directory: &str, to: &Path, target: &str) -> Result<(), String> {
+    let mut pack = Command::new(tar());
+    // `-a` takes the format from the ending of the name.
+    pack.args(["-a", "-cf"]).arg(to).arg(directory);
+    tools::run(work, pack)?;
+    let listed = said(Command::new(tar()).arg("-tf").arg(to))?;
+    notices::check(&listed, directory, target)
+}
+
+fn tar() -> PathBuf {
     // On Windows the `tar` of Git, which makes no zip, can come first.
-    let tar = std::env::var_os("SystemRoot")
+    std::env::var_os("SystemRoot")
         .filter(|_| cfg!(windows))
         .map_or_else(
             || PathBuf::from("tar"),
             |system| PathBuf::from(system).join("System32").join("tar.exe"),
-        );
-    let mut pack = Command::new(tar);
-    // `-a` takes the format from the ending of the name.
-    pack.args(["-a", "-cf"]).arg(to).arg(directory);
-    tools::run(work, pack)
+        )
 }
 
 /// What a command printed, when it succeeded.
@@ -219,7 +235,9 @@ mod tests {
         let command = root.path().join("scaffold");
         fs::write(&command, "a command").expect("written");
         let directory = root.path().join("staged");
-        stage(&repository, &command, &text, &directory).expect("staged");
+        let toolchain = notices::toolchain(&repository).expect("a toolchain");
+        let target = "x86_64-apple-darwin";
+        stage(&repository, &toolchain, target, &command, &text, &directory).expect("staged");
         let mut held: Vec<String> = fs::read_dir(&directory)
             .expect("staged")
             .map(|entry| entry.expect("an entry").file_name())
@@ -230,6 +248,8 @@ mod tests {
             held,
             [
                 "LICENSE",
+                "RUST_STANDARD_LIBRARY.html",
+                "RUST_STANDARD_LIBRARY_LICENSES.txt",
                 "THIRD_PARTY_LICENSES.txt",
                 "THIRD_PARTY_NOTICES.md",
                 "scaffold"

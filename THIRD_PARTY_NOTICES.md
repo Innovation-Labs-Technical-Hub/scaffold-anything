@@ -55,6 +55,27 @@ SOFTWARE.
   parts under it, as recorded in
   [decision 0022](.design/decisions/0022-owner-contributes-under-mit.md).
 
+## musl notice
+
+- Source: musl 1.2.5, https://musl.libc.org, the file `COPYRIGHT` of tag
+  `v1.2.5`. It is the version the Rust 1.100.1 toolchain links into Linux
+  programs.
+- Path: `xtask/notices/musl-COPYRIGHT.txt`, unchanged. The Linux archives of a
+  release hold it as `MUSL_COPYRIGHT.txt`.
+- License: MIT for musl as a whole; the file says which parts are under other
+  terms.
+
+## libunwind license
+
+- Source: LLVM, https://github.com/rust-lang/llvm-project, the file
+  `libunwind/LICENSE.TXT` of commit
+  `0a5579eb649d3634a9c30ac873300cc2944fa070`, the one Rust 1.100.1 is built
+  from.
+- Path: `xtask/notices/libunwind-LICENSE.txt`, unchanged. The Linux archives of
+  a release hold it as `LIBUNWIND_LICENSE.txt`.
+- License: Apache-2.0 with LLVM exceptions; older parts under the University of
+  Illinois/NCSA or the MIT license.
+
 ## Apache License text
 
 - Source: The Apache Software Foundation,
