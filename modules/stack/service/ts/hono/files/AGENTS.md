@@ -21,5 +21,9 @@ Instructions for work in this service, next to those of the whole repository.
   runs the service from the root of the repository, `start` and the tests from
   elsewhere. Resolve it from the module, with
   `new URL('<path>', import.meta.url)` as `src/migrate.ts` does.
+  `bun run build` bundles into `dist/`, and there `import.meta.url` names the
+  bundle. So keep such a path in a module directly in the `src/` of this
+  service, keep the file in a folder beside `src/`, and copy that folder in the
+  `Dockerfile`.
 - The `dev` script names `services/sample-service`. Change its paths after a
   copy or rename of this directory.
