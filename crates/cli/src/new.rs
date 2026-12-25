@@ -6,6 +6,7 @@ use scaffold_answers::{Answers, Given};
 use scaffold_compose::Engine;
 use scaffold_plan::{Change, Plan, PlanError, Project, State, Target, restore};
 use scaffold_prompt::Terminal;
+use scaffold_tree::written;
 
 use crate::args::New;
 use crate::outcome::{Failure, Outcome};
@@ -77,7 +78,7 @@ pub(crate) fn run(engine: &Engine, args: &New) -> Result<Outcome, Failure> {
 }
 
 fn read_answers(file: &Path) -> Result<Given, Failure> {
-    let shown = file.display().to_string();
+    let shown = written(file);
     let source = fs::read_to_string(file).map_err(|error| {
         let reason = error.to_string();
         Failure::Failed(fill(
@@ -104,7 +105,7 @@ fn open(path: &Path, only_show: bool) -> Result<Target, Failure> {
     if !matches!(target.state(), State::Unfinished) {
         return Ok(target);
     }
-    let shown = target.path().display().to_string();
+    let shown = written(target.path());
     if only_show {
         return Err(Failure::Failed(fill(
             "error.unfinished",
@@ -164,7 +165,7 @@ impl Run<'_> {
             return Ok(Outcome::Done);
         }
         self.write(plan)?;
-        let path = plan.target().path().display().to_string();
+        let path = written(plan.target().path());
         let name = &answers.project.name;
         line(&fill("done.created", &[("name", name), ("path", &path)]));
         report::lock_files_to_make(self.engine, plan);
@@ -210,9 +211,9 @@ impl Run<'_> {
         given: &Given,
         is_interactive: bool,
     ) -> Result<Outcome, Failure> {
-        let path = target.path().display().to_string();
+        let path = written(target.path());
         let file = target.path().join(".scaffold/answers.toml");
-        let stored = parse(&project.answers, &file.display().to_string())?;
+        let stored = parse(&project.answers, &written(&file))?;
         let differing = project::differences(given, &stored);
         if !differing.is_empty() {
             let keys = differing.join(", ");

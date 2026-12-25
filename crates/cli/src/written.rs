@@ -105,7 +105,7 @@ mod tests {
         for error in errors {
             let said = plan_error(error, Some(&project)).to_string();
             assert!(said.contains("a/b"), "{said}");
-            assert!(!said.contains(&project.display().to_string()), "{said}");
+            assert!(!said.contains(&scaffold_tree::written(&project)), "{said}");
         }
     }
 
@@ -118,7 +118,10 @@ mod tests {
                 path: outside.clone(),
             };
             let said = plan_error(error, Some(&project)).to_string();
-            assert!(said.starts_with(&outside.display().to_string()), "{said}");
+            assert!(
+                said.starts_with(&scaffold_tree::written(&outside)),
+                "{said}"
+            );
         }
     }
 }

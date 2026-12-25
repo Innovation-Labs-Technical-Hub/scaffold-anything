@@ -10,6 +10,7 @@ use scaffold_compose::Engine;
 use scaffold_plan::{State, Target};
 use scaffold_prompt::{Choose, Hints, Item, Prompt, Reply, Terminal, Typed};
 use scaffold_questions::Step;
+use scaffold_tree::written;
 
 use crate::outcome::Failure;
 use crate::texts::{fill, text};
@@ -370,9 +371,11 @@ fn check_directory(directory: &str) -> Result<(), String> {
         return Err(problem(&scaffold_answers::NameError::Empty));
     }
     let target = Target::inspect(&home(directory)).map_err(|reason| problem(&reason))?;
+    // As typed, apart from the prefix no message keeps.
+    let shown = written(Path::new(directory));
     let reason = match target.state() {
-        State::Project(_) => fill("ask.is_project", &[("directory", directory)]),
-        State::Unfinished => fill("ask.unfinished", &[("directory", directory)]),
+        State::Project(_) => fill("ask.is_project", &[("directory", &shown)]),
+        State::Unfinished => fill("ask.unfinished", &[("directory", &shown)]),
         State::Missing | State::Empty | State::Repository => return Ok(()),
     };
     Err(problem(&reason))
@@ -390,3 +393,6 @@ fn home(directory: &str) -> PathBuf {
         _ => Path::new(directory).to_path_buf(),
     }
 }
+
+#[cfg(test)]
+mod tests;
