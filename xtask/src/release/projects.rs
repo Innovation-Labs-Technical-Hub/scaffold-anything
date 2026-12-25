@@ -8,6 +8,8 @@ use std::path::Path;
 use scaffold_compose::Engine;
 use toml::{Table, Value};
 
+use crate::release::collect;
+
 /// Fixed, so that every system writes the same projects.
 const PROJECT: &str = "\
 schema = 1
@@ -18,6 +20,9 @@ slug = \"order-desk\"
 copyright_holder = \"Acme\"
 year = 2026
 ";
+
+const ANSWERS: &str = ".scaffold/answers.toml";
+const RECORD: &str = ".scaffold/files.toml";
 
 /// Creates a project in `directory` from the answers in `file`.
 pub type Create<'a> = dyn Fn(&Path, &Path) -> Result<(), String> + 'a;
@@ -80,15 +85,19 @@ fn merge(into: &mut Table, from: &Table) {
     }
 }
 
-/// The hash of the built-in sources, then every file with the hash of its bytes.
+/// The hash of the built-in sources, then every file with the hash of its bytes:
+/// those `files.toml` lists, and `files.toml` itself, which does not list itself.
 fn written(project: &Path) -> Result<Vec<String>, String> {
-    let read = |file: &str| -> Result<Table, String> {
+    let read = |file: &str| -> Result<String, String> {
         let path = project.join(file);
-        let text = fs::read_to_string(&path).map_err(|error| failed(&path, &error))?;
+        fs::read_to_string(&path).map_err(|error| failed(&path, &error))
+    };
+    let parse = |file: &str, text: &str| -> Result<Table, String> {
         text.parse().map_err(|error| format!("{file}: {error}"))
     };
-    let answers = read(".scaffold/answers.toml")?;
-    let files = read(".scaffold/files.toml")?;
+    let answers = parse(ANSWERS, &read(ANSWERS)?)?;
+    let record = read(RECORD)?;
+    let files = parse(RECORD, &record)?;
     let missing = || "the project does not record what was written".to_owned();
     let generator = answers.get("generator").ok_or_else(missing)?;
     let text = |value: Option<&Value>| -> Result<String, String> {
@@ -101,6 +110,7 @@ fn written(project: &Path) -> Result<Vec<String>, String> {
         let (hash, path) = (text(file.get("sha256"))?, text(file.get("path"))?);
         lines.push(format!("{hash}  {path}"));
     }
+    lines.push(format!("{}  {RECORD}", collect::sha256(record.as_bytes())));
     Ok(lines)
 }
 
