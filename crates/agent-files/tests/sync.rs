@@ -18,6 +18,12 @@ fn put(root: &Path, relative: &str, content: &str) {
     fs::write(path, content).expect("write file");
 }
 
+/// What the check says, as it is printed.
+fn reports(root: &Path) -> Vec<String> {
+    let findings = check(root).expect("check runs");
+    findings.iter().map(Finding::to_string).collect()
+}
+
 fn skill(root: &Path, name: &str, description: &str) {
     put(
         root,
@@ -243,6 +249,42 @@ fn a_link_where_the_sync_writes_is_reported_and_not_followed() {
 
 /// Scenario: project-check: Paths written one way
 #[test]
+fn a_problem_in_a_skill_file_names_it_from_the_project_directory() {
+    for (text, said) in [
+        ("# Title\n", "must start with a `---` front matter line"),
+        (
+            "---\nname: review\n",
+            "its front matter has no closing `---` line",
+        ),
+        ("---\ndescription: D\n---\n", "has no `name`"),
+        ("---\nname: review\n---\n", "has no `description`"),
+    ] {
+        let dir = project();
+        put(dir.path(), ".agents/skills/review/SKILL.md", text);
+        let expected = format!(".agents/skills/review/SKILL.md: {said}");
+        assert_eq!(reports(dir.path()), [expected]);
+    }
+}
+
+/// Scenario: project-check: Paths written one way
+#[cfg(unix)] // Windows: needs symbolic links, which a user may not create there by default.
+#[test]
+fn a_link_inside_a_skill_is_named_from_the_project_directory() {
+    for link in ["linked", "references/linked", "references/deeper/linked"] {
+        let dir = project();
+        skill(dir.path(), "review", "Reviews a change");
+        let place = dir.path().join(".agents/skills/review").join(link);
+        fs::create_dir_all(place.parent().expect("has a parent")).expect("create directories");
+        std::os::unix::fs::symlink("nowhere", &place).expect("linked");
+
+        let said = "is a symbolic link; skills hold plain files only";
+        let expected = format!(".agents/skills/review/{link}: {said}");
+        assert_eq!(reports(dir.path()), [expected]);
+    }
+}
+
+/// Scenario: project-check: Paths written one way
+#[test]
 fn a_path_in_a_report_has_one_kind_of_separator() {
     let nested = |names: [&str; 3]| names.iter().collect::<PathBuf>();
     let copy = nested([".claude/skills", "review", "SKILL.md"]);
@@ -256,6 +298,7 @@ fn a_path_in_a_report_has_one_kind_of_separator() {
         Finding::SkillWithoutSource { dir: skill.clone() }.to_string(),
         Finding::InvalidSkill {
             dir: skill,
+            file: Some(Path::new("references").join("linked")),
             reason: "has no SKILL.md".to_owned(),
         }
         .to_string(),

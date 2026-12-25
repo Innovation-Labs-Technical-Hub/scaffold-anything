@@ -4,9 +4,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::frontmatter;
-use crate::shown::shown;
 use crate::{Error, Finding, SKILLS_SOURCE_DIR};
 
+const SKILL_FILE: &str = "SKILL.md";
 const NAME_MAX_CHARS: usize = 64;
 const DESCRIPTION_MAX_CHARS: usize = 1024;
 
@@ -47,13 +47,16 @@ pub fn discover_skills(root: &Path) -> Result<(Vec<Skill>, Vec<Finding>), Error>
         if !kind.is_dir() {
             findings.push(invalid(
                 &relative,
-                "is not a directory; a skill is a directory",
+                None,
+                "is not a directory; a skill is a directory".into(),
             ));
             continue;
         }
         match read_skill(&dir, &dir_name) {
             Ok(skill) => skills.push(skill),
-            Err(SkillProblem::Invalid(reason)) => findings.push(invalid(&relative, &reason)),
+            Err(SkillProblem::Invalid { file, reason }) => {
+                findings.push(invalid(&relative, file, reason));
+            }
             Err(SkillProblem::Io(error)) => return Err(error),
         }
     }
@@ -61,8 +64,28 @@ pub fn discover_skills(root: &Path) -> Result<(Vec<Skill>, Vec<Finding>), Error>
 }
 
 enum SkillProblem {
-    Invalid(String),
+    Invalid {
+        /// The file at fault, relative to the skill directory.
+        file: Option<PathBuf>,
+        reason: String,
+    },
     Io(Error),
+}
+
+impl SkillProblem {
+    fn skill(reason: impl Into<String>) -> Self {
+        Self::Invalid {
+            file: None,
+            reason: reason.into(),
+        }
+    }
+
+    fn file(file: impl Into<PathBuf>, reason: impl Into<String>) -> Self {
+        Self::Invalid {
+            file: Some(file.into()),
+            reason: reason.into(),
+        }
+    }
 }
 
 impl From<Error> for SkillProblem {
@@ -72,22 +95,21 @@ impl From<Error> for SkillProblem {
 }
 
 fn read_skill(dir: &Path, dir_name: &str) -> Result<Skill, SkillProblem> {
-    let skill_md = dir.join("SKILL.md");
+    let skill_md = dir.join(SKILL_FILE);
     if !skill_md.is_file() {
-        return Err(SkillProblem::Invalid("has no SKILL.md".into()));
+        return Err(SkillProblem::skill("has no SKILL.md"));
     }
     let text = fs::read_to_string(&skill_md).map_err(|e| Error::io(&skill_md, e))?;
-    let front = frontmatter::parse(&text).map_err(SkillProblem::Invalid)?;
-    let name = front
-        .name
-        .ok_or_else(|| SkillProblem::Invalid("SKILL.md has no `name`".into()))?;
-    check_name(&name, dir_name).map_err(SkillProblem::Invalid)?;
+    let in_skill_file = |reason: &str| SkillProblem::file(SKILL_FILE, reason);
+    let front = frontmatter::parse(&text).map_err(|reason| in_skill_file(&reason))?;
+    let name = front.name.ok_or_else(|| in_skill_file("has no `name`"))?;
+    check_name(&name, dir_name).map_err(SkillProblem::skill)?;
     let description = front
         .description
         .filter(|d| !d.trim().is_empty())
-        .ok_or_else(|| SkillProblem::Invalid("SKILL.md has no `description`".into()))?;
+        .ok_or_else(|| in_skill_file("has no `description`"))?;
     if description.chars().count() > DESCRIPTION_MAX_CHARS {
-        return Err(SkillProblem::Invalid(format!(
+        return Err(SkillProblem::skill(format!(
             "the description is longer than {DESCRIPTION_MAX_CHARS} characters"
         )));
     }
@@ -130,10 +152,10 @@ fn collect_files(base: &Path, relative: &Path, out: &mut Vec<PathBuf>) -> Result
         let full = base.join(&path);
         let kind = fs::symlink_metadata(&full).map_err(|e| Error::io(&full, e))?;
         if kind.is_symlink() {
-            return Err(SkillProblem::Invalid(format!(
-                "{} is a symbolic link; skills hold plain files only",
-                shown(&path)
-            )));
+            return Err(SkillProblem::file(
+                path,
+                "is a symbolic link; skills hold plain files only",
+            ));
         } else if kind.is_dir() {
             collect_files(base, &path, out)?;
         } else {
@@ -153,9 +175,10 @@ pub(crate) fn sorted_entries(dir: &Path) -> Result<Vec<String>, Error> {
     Ok(names)
 }
 
-fn invalid(dir: &Path, reason: &str) -> Finding {
+fn invalid(dir: &Path, file: Option<PathBuf>, reason: String) -> Finding {
     Finding::InvalidSkill {
         dir: dir.to_path_buf(),
-        reason: reason.to_owned(),
+        file,
+        reason,
     }
 }
