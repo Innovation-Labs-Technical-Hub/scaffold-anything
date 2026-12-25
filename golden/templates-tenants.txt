@@ -2249,7 +2249,31 @@
     SMTP_URL=smtp://127.0.0.1:1025
     MAIL_FROM=hello@order-desk.example
 ==> services/api/AGENTS.md (stack.service.ts.hono)
-    = modules/stack/service/ts/hono/files/AGENTS.md
+    # AGENTS.md
+
+    Instructions for work in this service, next to those of the whole repository.
+
+    - Read `README.md` for the layout and the commands, and
+      `.principles/back-end.md` and `.principles/typescript.md` at the root for the
+      rules.
+    - A rule of the business belongs in `domain/`, with a test that needs no
+      database. A use case belongs in `application/` and gets what it needs as an
+      interface. SQL and HTTP belong in `adapters/`.
+    - Need something of another module? Add it to that module's `src/index.ts`, as
+      small as possible. Do not read its tables.
+    - Every query names the user (`ownerId`), and a row of somebody else is
+      answered as if it did not exist.
+    - After a change of a `tables.ts`: `bun run migration`, and read the SQL it
+      wrote. After a change of a route or of `contract/`: `bun run openapi`. The
+      tests fail until you do.
+    - Refuse with `new Refusal(kind, code)`. Any other error is a defect: it is
+      logged, and the caller gets status 500 without details.
+    - Do not open a file by a path relative to the working directory: `bun run dev`
+      runs the service from the root of the repository, `start` and the tests from
+      elsewhere. Resolve it from the module, with
+      `new URL('<path>', import.meta.url)` as `src/migrate.ts` does.
+    - The `dev` script names `services/api`. Change its paths after a
+      copy or rename of this directory.
 ==> services/api/CLAUDE.md (stack.service.ts.hono)
     = modules/stack/desktop/go/wails/files/CLAUDE.md
 ==> services/api/Dockerfile (stack.service.ts.hono)
@@ -2296,7 +2320,10 @@
 
     `bun run dev` starts the service from the root of the repository, because on
     Windows Bun watches only files below the directory it starts in. The script
-    names the `.env` files of this directory that Bun reads in development.
+    names the `.env` files of this directory that Bun reads in development, for the
+    migrations and for the service, so `NODE_ENV` does not change which are read.
+    It names `services/api` too: after you copy or rename this directory,
+    change those paths in the `dev` script of its `package.json`.
 
     The tests use the server in `TEST_DATABASE_URL`, with a role that may create
     databases and roles; without it, the one of `docker compose`.
@@ -2814,7 +2841,7 @@
       "type": "module",
       "scripts": {
         "settings": "node scripts/local-settings.mjs",
-        "dev": "bun run migrate && cd ../.. && bun --watch --env-file=services/api/.env,services/api/.env.development,services/api/.env.local,services/api/.env.development.local services/api/src/server.ts",
+        "dev": "bun --env-file=.env,.env.development,.env.local,.env.development.local src/migrate.ts && cd ../.. && bun --watch --env-file=services/api/.env,services/api/.env.development,services/api/.env.local,services/api/.env.development.local services/api/src/server.ts",
         "build": "bun build src/server.ts src/migrate.ts --target=bun --outdir=dist",
         "workers": "wrangler deploy --dry-run --outdir dist/worker",
         "start": "bun run dist/server.js",

@@ -20,7 +20,10 @@ of the repository with `docker compose up --detach --wait`. Then, here:
 
 `bun run dev` starts the service from the root of the repository, because on
 Windows Bun watches only files below the directory it starts in. The script
-names the `.env` files of this directory that Bun reads in development.
+names the `.env` files of this directory that Bun reads in development, for the
+migrations and for the service, so `NODE_ENV` does not change which are read.
+It names `services/sample-service` too: after you copy or rename this directory,
+change those paths in the `dev` script of its `package.json`.
 
 The tests use the server in `TEST_DATABASE_URL`, with a role that may create
 databases and roles; without it, the one of `docker compose`.
