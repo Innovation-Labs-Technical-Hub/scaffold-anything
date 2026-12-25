@@ -6,6 +6,7 @@ mod counted;
 mod gate;
 mod licenses;
 mod page;
+mod projects;
 mod sbom;
 #[cfg(test)]
 mod workflow;
