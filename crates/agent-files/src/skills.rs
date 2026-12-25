@@ -103,15 +103,21 @@ fn read_skill(dir: &Path, dir_name: &str) -> Result<Skill, SkillProblem> {
     let in_skill_file = |reason: &str| SkillProblem::file(SKILL_FILE, reason);
     let front = frontmatter::parse(&text).map_err(|reason| in_skill_file(&reason))?;
     let name = front.name.ok_or_else(|| in_skill_file("has no `name`"))?;
-    check_name(&name, dir_name).map_err(SkillProblem::skill)?;
+    if name != dir_name {
+        let reason = format!("the name `{name}` must equal the directory name `{dir_name}`");
+        return Err(SkillProblem::file(SKILL_FILE, reason));
+    }
+    // From here on the directory has the name too: both are at fault.
+    check_name(&name).map_err(SkillProblem::skill)?;
     let description = front
         .description
         .filter(|d| !d.trim().is_empty())
         .ok_or_else(|| in_skill_file("has no `description`"))?;
     if description.chars().count() > DESCRIPTION_MAX_CHARS {
-        return Err(SkillProblem::skill(format!(
-            "the description is longer than {DESCRIPTION_MAX_CHARS} characters"
-        )));
+        return Err(SkillProblem::file(
+            SKILL_FILE,
+            format!("the description is longer than {DESCRIPTION_MAX_CHARS} characters"),
+        ));
     }
     let mut files = Vec::new();
     collect_files(dir, Path::new(""), &mut files)?;
@@ -122,12 +128,7 @@ fn read_skill(dir: &Path, dir_name: &str) -> Result<Skill, SkillProblem> {
     })
 }
 
-fn check_name(name: &str, dir_name: &str) -> Result<(), String> {
-    if name != dir_name {
-        return Err(format!(
-            "the name `{name}` must equal the directory name `{dir_name}`"
-        ));
-    }
+fn check_name(name: &str) -> Result<(), String> {
     let allowed = name
         .chars()
         .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
