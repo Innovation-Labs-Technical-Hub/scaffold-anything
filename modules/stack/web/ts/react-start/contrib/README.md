@@ -1,3 +1,9 @@
+## Set up
+
+`bun install` ends by saying that it blocked a postinstall. That is expected: Bun
+does not run the install script of a package unless the project trusts it, and
+`@astryxdesign/core` has one. The project installs, checks and builds without it.
+
 ## Develop
 
 | Address | Is |
