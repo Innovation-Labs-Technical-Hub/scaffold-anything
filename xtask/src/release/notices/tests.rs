@@ -143,7 +143,8 @@ fn a_new_toolchain_asks_for_its_notices_again() {
     let pinned = fs::read_to_string(repository().join("rust-toolchain.toml")).expect("pinned");
     assert!(
         pinned.contains("channel = \"1.100.1\""),
-        "read which musl and libunwind the new toolchain links, replace the copies in \
-         xtask/notices, then change this version"
+        "read which musl and libunwind the new toolchain links and replace the copies in \
+         xtask/notices, read which licenses its own notices (COPYRIGHT-library.html) name \
+         for in-tree files and list them in LICENSES of notices.rs, then change this version"
     );
 }
