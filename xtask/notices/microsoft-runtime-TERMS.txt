@@ -1,0 +1,35 @@
+Terms for the Microsoft code in this program
+
+Copyright (c) 2026 Innovation Labs Technical Hub
+
+The command of scaffold for Windows has code of the Microsoft C runtime linked
+into it. That code belongs to Microsoft or its suppliers. It is licensed, not
+sold, and the MIT License in the file LICENSE does not cover it. By using this
+program or passing it on, you agree to the following for that code.
+
+1. Use it and pass it on only as part of this program.
+2. Do not run it on a platform other than a Microsoft operating system.
+3. Do not reverse engineer, decompile or disassemble it, except and only to the
+   extent that applicable law expressly permits despite this limitation. Do not
+   work around its technical limitations.
+4. Do not alter any copyright, trademark or patent notice in it.
+5. Do not use the trademarks of Microsoft in the name of your program or in a
+   way that suggests that your program comes from or is endorsed by Microsoft.
+6. Do not include it in a malicious, deceptive or unlawful program.
+7. Do not modify or distribute it so that any part of it becomes subject to a
+   license that requires, as a condition of use, modification or distribution,
+   that the code be disclosed or distributed in source code form, or that others
+   have the right to modify it.
+8. Comply with all domestic and international export laws and regulations that
+   apply to it.
+9. When you pass this program on, require those who receive it to agree to these
+   terms.
+
+The Microsoft code is licensed "as is". You bear the risk of using it. Microsoft
+gives no express warranties, guarantees or conditions. To the extent permitted
+under your local laws, Microsoft excludes the implied warranties of
+merchantability, fitness for a particular purpose and non-infringement. You can
+recover from Microsoft and its suppliers only direct damages up to U.S. $5.00,
+and no other damages, including consequential, lost profits, special, indirect
+or incidental damages. These terms do not change rights that the law of your
+country gives you and does not allow them to change.

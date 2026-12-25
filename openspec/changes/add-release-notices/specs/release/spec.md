@@ -15,8 +15,20 @@ MUST NOT be assembled from an archive that lacks one of them.
 
 #### Scenario: Archive without a notice
 
-- **WHEN** a packed archive lacks one of these notices
+- **WHEN** a packed archive lacks one of these notices or, for Windows, the terms for the Microsoft code
 - **THEN** packing fails and names the archive and what it lacks
+
+### Requirement: Terms for the Microsoft code
+
+Each archive for Windows SHALL hold the terms that the person who gets its command
+agrees to for the code of the Microsoft C runtime linked into it, with the
+copyright notice of the tool. A release MUST NOT be assembled from a Windows
+archive that lacks them.
+
+#### Scenario: Terms for the Microsoft code
+
+- **WHEN** an archive is unpacked
+- **THEN** one for Windows holds the terms for the Microsoft code with the copyright notice of the tool, and one for another system holds none
 
 ### Requirement: The release page says what the bills leave out
 

@@ -10,6 +10,8 @@ Windows.
 - Each archive holds the notices of the Rust standard library of the toolchain
   that built its command, and the license texts they refer to.
 - The Linux archives also hold the notice of musl and the license of libunwind.
+- The Windows archives hold the terms for the Microsoft C runtime that is linked
+  into their command.
 - An archive without one of them is not handed over, so no release has it.
 - The release page says that the bills of materials name none of these parts.
 

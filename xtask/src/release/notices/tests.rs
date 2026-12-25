@@ -10,6 +10,12 @@ fn expected(target: &str) -> &'static [&'static str] {
             "MUSL_COPYRIGHT.txt",
             "LIBUNWIND_LICENSE.txt",
         ]
+    } else if target.contains("windows") {
+        &[
+            "RUST_STANDARD_LIBRARY.html",
+            "RUST_STANDARD_LIBRARY_LICENSES.txt",
+            "MICROSOFT_RUNTIME_TERMS.txt",
+        ]
     } else {
         &[
             "RUST_STANDARD_LIBRARY.html",
@@ -74,12 +80,44 @@ fn every_archive_holds_the_notices_of_what_its_toolchain_links() {
                 "RUST_STANDARD_LIBRARY.html" => "Copyright notices for The Rust Standard Library",
                 "RUST_STANDARD_LIBRARY_LICENSES.txt" => "UNICODE LICENSE V3",
                 "MUSL_COPYRIGHT.txt" => "musl as a whole is licensed",
+                "MICROSOFT_RUNTIME_TERMS.txt" => "Terms for the Microsoft code in this program",
                 _ => "The libunwind library is dual licensed",
             };
             assert!(held.contains(said), "{target}: no `{said}` in {name}");
         }
         if !target.contains("linux") {
             assert!(!staged.join("MUSL_COPYRIGHT.txt").exists(), "{target}");
+        }
+    }
+}
+
+/// Scenario: release: Terms for the Microsoft code
+#[test]
+fn only_the_windows_archives_hold_the_terms_for_the_microsoft_code() {
+    let license = fs::read_to_string(repository().join("LICENSE")).expect("a license");
+    let copyright = license
+        .lines()
+        .find(|line| line.starts_with("Copyright"))
+        .expect("a copyright line");
+    for target in TARGETS {
+        let packed = Packed::new(target);
+        let staged = packed.work.path().join(&packed.directory);
+        let terms = fs::read_to_string(staged.join("MICROSOFT_RUNTIME_TERMS.txt"));
+        if !target.contains("windows") {
+            assert!(terms.is_err(), "{target}");
+            continue;
+        }
+        let terms = terms.expect(target);
+        let terms = terms.split_whitespace().collect::<Vec<_>>().join(" ");
+        for said in [
+            copyright,
+            "Microsoft C runtime",
+            "you agree",
+            "require those who receive it to agree to these terms",
+            "Microsoft operating system",
+            "as is",
+        ] {
+            assert!(terms.contains(said), "{target}: no `{said}`");
         }
     }
 }
