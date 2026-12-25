@@ -12,8 +12,10 @@ mise run test     # the tests
 bun run format    # formats the code and repairs what can be repaired
 ```
 
-While it runs, a service restarts when a file it has loaded changes, its own or
-one of a library in `libs/`.
+While it runs, a service restarts when a file whose code it runs changes, its
+own or one of a library in `libs/`. A change of a service's settings file, `.env`
+in its directory under `services/`, restarts nothing: stop `mise run dev` or
+`bun run dev` and start it again.
 
 Without mise, `bun run dev` and `bun run test` do the same. Bun manages the
 packages, and Turborepo runs the scripts of all of them and remembers what did
