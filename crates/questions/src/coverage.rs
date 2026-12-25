@@ -104,6 +104,10 @@ impl Coverage {
             .any(|set| set.contains(&a) && set.contains(&b))
     }
 
+    pub(crate) fn includes_held_back(&self) -> bool {
+        self.with_held_back
+    }
+
     /// Offers options held back, too: for the checks that prove them.
     #[must_use]
     pub fn with_held_back(mut self) -> Self {

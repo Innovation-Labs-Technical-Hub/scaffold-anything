@@ -9,6 +9,6 @@ mod tree;
 mod walk;
 
 pub use coverage::{Coverage, combination_choices};
-pub use error::FlowError;
+pub use error::{FlowError, HeldBack};
 pub use tree::QuestionTree;
 pub use walk::{Answered, Choices, Step};
