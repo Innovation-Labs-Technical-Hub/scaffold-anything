@@ -48,3 +48,8 @@ separators.
 
 - **WHEN** a file or directory of the project stops the check
 - **THEN** the error names it from the project directory, with `/`
+
+#### Scenario: Command for a directory with a space
+
+- **WHEN** it says to run a command for a directory whose path holds a space
+- **THEN** the command holds the path in double quotes
