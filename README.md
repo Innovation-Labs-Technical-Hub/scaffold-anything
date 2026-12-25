@@ -14,9 +14,8 @@ Tailwind, Astryx) where a user can sign in, in a repository with principles,
 design records, specs, agent files and its own checks. A mobile app (Expo) and a
 desktop app (Wails) are built and checked, and offered once they have run on
 their systems. The other stacks arrive one tested stack at a time; what is not
-tested is not offered. Releases for testers appear under
-[Releases](https://github.com/Innovation-Labs-Technical-Hub/scaffold-anything/releases);
-while none is listed there, [build it from source](#try-it-from-source).
+tested is not offered. To try it, [download a release for testers](#download) or
+[build it from source](#try-it-from-source).
 
 ## Download
 
