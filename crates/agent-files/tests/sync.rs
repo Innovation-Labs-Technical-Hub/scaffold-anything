@@ -250,6 +250,8 @@ fn a_link_where_the_sync_writes_is_reported_and_not_followed() {
 /// Scenario: project-check: Paths written one way
 #[test]
 fn a_problem_in_a_skill_file_names_it_from_the_project_directory() {
+    let long = "x".repeat(1025);
+    let long = format!("---\nname: review\ndescription: {long}\n---\n");
     for (text, said) in [
         ("# Title\n", "must start with a `---` front matter line"),
         (
@@ -258,12 +260,35 @@ fn a_problem_in_a_skill_file_names_it_from_the_project_directory() {
         ),
         ("---\ndescription: D\n---\n", "has no `name`"),
         ("---\nname: review\n---\n", "has no `description`"),
+        (&long, "the description is longer than 1024 characters"),
+        (
+            "---\nname: other\ndescription: D\n---\n",
+            "the name `other` must equal the directory name `review`",
+        ),
     ] {
         let dir = project();
         put(dir.path(), ".agents/skills/review/SKILL.md", text);
         let expected = format!(".agents/skills/review/SKILL.md: {said}");
         assert_eq!(reports(dir.path()), [expected]);
     }
+}
+
+/// Scenario: project-check: Paths written one way
+#[test]
+fn a_problem_of_a_skill_as_a_whole_names_its_directory() {
+    let dir = project();
+    skill(dir.path(), "Bad_Name", "A name nobody may use");
+    put(dir.path(), ".agents/skills/empty/note.md", "note\n");
+    put(dir.path(), ".agents/skills/loose.md", "text\n");
+    let form = "the name `Bad_Name` must be 1 to 64 lowercase letters, digits and single hyphens";
+    assert_eq!(
+        reports(dir.path()),
+        [
+            format!(".agents/skills/Bad_Name: {form}"),
+            ".agents/skills/empty: has no SKILL.md".to_owned(),
+            ".agents/skills/loose.md: is not a directory; a skill is a directory".to_owned(),
+        ]
+    );
 }
 
 /// Scenario: project-check: Paths written one way
