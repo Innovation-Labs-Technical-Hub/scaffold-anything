@@ -146,3 +146,63 @@ jobs:
         run: |
           (cd "${SHOP}" && docker compose --profile app up --build --detach --wait)
           cargo xtask images "${SHOP}"
+
+  # The service of a new project must restart when a library it uses changes. It
+  # runs on every system, because how Bun watches files differs between them.
+  restarts:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEFAULTS: ${{ github.workspace }}/../shop
+      TENANTS: ${{ github.workspace }}/../tenants
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Tenancy changes the library of the database and the service.
+      - name: Create a project without and one with tenancy
+        run: |
+          rustup toolchain install
+          cargo xtask project defaults "${DEFAULTS}"
+          cargo xtask project tenants "${TENANTS}"
+
+      - name: Install the tools the project names
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+          working_directory: ${{ github.workspace }}/../shop
+
+      # Containers of Linux do not run on every system, so this takes a server of
+      # PostgreSQL from the runner. Homebrew installs the one macOS lacks.
+      - name: Find PostgreSQL
+        run: |
+          case "${RUNNER_OS}" in
+            Linux) bin="$(ls -d /usr/lib/postgresql/*/bin | tail -n 1)" ;;
+            macOS) brew install postgresql@18 && bin="$(brew --prefix postgresql@18)/bin" ;;
+            Windows) bin="${PGBIN}" ;;
+          esac
+          echo "POSTGRES_BIN=${bin}" >> "${GITHUB_ENV}"
+
+      # Each project gets an empty server, as its own containers would give it.
+      - name: Change the libraries of each project in development
+        run: |
+          for project in "${DEFAULTS}" "${TENANTS}"; do
+            data="${RUNNER_TEMP}/postgres-$(basename "${project}")"
+            "${POSTGRES_BIN}/initdb" --pgdata "${data}" --username postgres --auth trust \
+              --encoding UTF8 --locale C
+            "${POSTGRES_BIN}/pg_ctl" --pgdata "${data}" --log "${data}.log" --wait \
+              --options "-c listen_addresses=localhost -c unix_socket_directories=" start
+            (cd "${project}" && mise trust && mise run locked && mise run setup)
+            (cd "${project}" && mise exec -- bash -c \
+              'cd "${GITHUB_WORKSPACE}" && cargo xtask restarts "$1"' restarts "${project}")
+            "${POSTGRES_BIN}/pg_ctl" --pgdata "${data}" --wait stop
+          done

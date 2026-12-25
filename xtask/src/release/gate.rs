@@ -19,7 +19,13 @@ pub struct Proof {
 pub const PROOFS: [Proof; 2] = [
     Proof {
         workflow: "ci.yml",
-        jobs: &["check", "first-project"],
+        jobs: &[
+            "check",
+            "first-project",
+            "restarts (ubuntu-24.04)",
+            "restarts (macos-26)",
+            "restarts (windows-2025)",
+        ],
         by_offer: false,
     },
     Proof {
