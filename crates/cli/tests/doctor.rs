@@ -4,7 +4,7 @@ mod support;
 
 use std::fs;
 
-use support::{Ran, assert_same, edit, picture, project, scaffold, space};
+use support::{ANSWERS, Ran, assert_same, edit, picture, project, scaffold, space};
 
 /// Runs the doctor and makes sure that it changed nothing.
 fn doctor(space: &tempfile::TempDir) -> Ran {
@@ -39,6 +39,34 @@ fn files_the_user_changed_are_listed_and_are_no_problem() {
         ran.stdout
             .contains("Deleted by you, which is fine:\n  .editorconfig\n")
     );
+}
+
+/// Scenario: project-check: Edited answers need attention
+#[test]
+fn edited_answers_are_not_in_order() {
+    for (from, to) in [("\"mit\"", "\"apache-2.0\""), ("\"mit\"", "")] {
+        let space = project();
+        let root = space.path().join("demo");
+        edit(&root, "README.md", "# demo", "# Mine");
+        edit(&root, ANSWERS, from, to);
+        let ran = doctor(&space);
+        assert_eq!(ran.code, Some(1), "{ran:?}");
+        let listed = "Changed by you, which is fine:\n  README.md\n\
+                      The answers were changed, and `scaffold new` refuses until they are as they \
+                      were:\n  .scaffold/answers.toml\n";
+        assert_eq!(ran.stdout, listed);
+    }
+}
+
+/// Scenario: project-check: Answers in another form
+#[test]
+fn a_formatted_answers_file_is_in_order() {
+    let space = project();
+    edit(&space.path().join("demo"), ANSWERS, " = ", "  =  ");
+    let ran = doctor(&space);
+    assert_eq!(ran.code, Some(0), "{ran:?}");
+    let listed = "Changed by you, which is fine:\n  .scaffold/answers.toml\ndemo is in order.\n";
+    assert_eq!(ran.stdout, listed);
 }
 
 /// Scenario: project-check: Agent files out of step

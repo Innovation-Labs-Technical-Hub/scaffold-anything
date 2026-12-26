@@ -3,7 +3,7 @@ use std::fmt;
 
 use toml::{Table, Value};
 
-use crate::{Choice, Generator, NameError, Slug, check_line};
+use crate::{Answers, Choice, Generator, NameError, Project, Slug, check_line};
 
 /// The number of the answers format this version reads and writes.
 pub const SCHEMA: i64 = 1;
@@ -104,6 +104,22 @@ impl Given {
         }
         flatten("", table, &mut given.choices)?;
         Ok(given)
+    }
+
+    /// The text the tool stores for these answers, whatever the form of the file
+    /// they were read from. `None` when something is missing that it stores.
+    #[must_use]
+    pub fn to_stored(&self) -> Option<String> {
+        let answers = Answers {
+            project: Project {
+                name: self.name.clone()?,
+                slug: self.slug.clone()?,
+                copyright_holder: self.copyright_holder.clone()?,
+                year: self.year?,
+            },
+            choices: self.choices.clone(),
+        };
+        Some(answers.to_toml(self.generator.as_ref()?))
     }
 
     fn read_project(&mut self, project: &mut Table) -> Result<(), GivenError> {

@@ -10,7 +10,8 @@ use crate::spelling::refuse_rewritten_names;
 use crate::staging::{self, Staging};
 use crate::{PlanError, Record, journal};
 
-const ANSWERS_FILE: &str = ".scaffold/answers.toml";
+/// Where the answers are stored in a project.
+pub const ANSWERS_FILE: &str = ".scaffold/answers.toml";
 const STATE_DIRECTORY: &str = ".scaffold";
 const GIT: &str = ".git";
 /// How many entries an error names.
@@ -63,6 +64,15 @@ pub enum Drift {
 }
 
 impl Project {
+    /// Whether this is the text the tool wrote as the stored answers.
+    #[must_use]
+    pub fn is_written_answers(&self, text: &str) -> bool {
+        let hash = disk::hash(text.as_bytes());
+        self.record
+            .iter()
+            .any(|(path, recorded)| path.as_str() == ANSWERS_FILE && recorded.sha256 == hash)
+    }
+
     /// The files that are not as the tool wrote them.
     ///
     /// # Errors

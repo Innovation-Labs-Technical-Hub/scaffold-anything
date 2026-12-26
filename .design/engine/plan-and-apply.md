@@ -24,7 +24,13 @@ generates elsewhere and moves files themselves.
 
 `scaffold new` on a project it generated writes that project again from its
 stored answers. Other answers are refused: changing a choice belongs to the
-later commands `add` and `update`.
+later commands `add` and `update`. That holds for answers given to the command
+and for an answer changed in `.scaffold/answers.toml`. What the answers were is
+not recorded, only the hash of the file as the tool wrote it. The answers in the
+file are therefore written in the tool's own form, with the `[generator]` the
+file names, and that hash is compared. Comments, line endings and what a
+formatter does change nothing in it. The form can only change together with a way
+to know the older ones.
 
 ## The plan
 
@@ -49,6 +55,11 @@ The user's file stays. The tool's version is written next to it as
 `<name>.scaffold-new`; when that name is taken by other content, as
 `<name>.scaffold-new-2` and so on. The run ends with exit code 3, so that a
 script notices.
+
+The stored answers are the exception. Once the answers are known to be the same,
+only their form is the user's: the file is kept, with its old `[generator]`, and
+stays recorded as it was written. A second file would not help: whoever took it
+would have a `[generator]` that the record does not know, and be refused.
 
 A three-way merge for formats with a merger is possible later: its base would
 be the previous version's output, which needs that version's modules. It is

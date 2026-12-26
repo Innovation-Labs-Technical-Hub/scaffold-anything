@@ -57,7 +57,8 @@ Rules:
 `answers.toml` is complete: feeding it back with the same tool version gives
 the same bytes. Without a year in the answers the current one is used and
 stored; that is the only clock in the tool, and it is read by the command, not
-by the engine. `scaffold add` (later) appends answers; `scaffold update`
+by the engine. Its comments and format are the user's, its answers are not:
+`scaffold new` refuses other ones. `scaffold add` (later) appends answers; `scaffold update`
 (later) keeps the answers and changes `[generator]`.
 
 ## Versioning

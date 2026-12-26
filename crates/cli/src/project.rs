@@ -53,6 +53,16 @@ pub(crate) fn default_holder(name: &str) -> String {
     fill("ask.holder_default", &[("name", name)])
 }
 
+/// Whether these, read from the answers stored in the project, are the ones the
+/// tool stored there. Their form belongs to the user: comments, line endings
+/// and what a formatter does.
+pub(crate) fn has_own_answers(project: &scaffold_plan::Project, stored: &Given) -> bool {
+    project.is_written_answers(&project.answers)
+        || stored
+            .to_stored()
+            .is_some_and(|text| project.is_written_answers(&text))
+}
+
 /// The keys for which both sides have a value and the values differ.
 pub(crate) fn differences(given: &Given, stored: &Given) -> Vec<String> {
     fn differ<T: PartialEq>(given: Option<&T>, stored: Option<&T>) -> bool {

@@ -5,7 +5,7 @@ use scaffold_tree::{File, Tree, TreePath};
 use crate::disk::{self, Found, hash};
 use crate::journal::free_name;
 use crate::record::RECORD_FILE;
-use crate::{PlanError, Record, Recorded, State, Target};
+use crate::{ANSWERS_FILE, PlanError, Record, Recorded, State, Target};
 
 /// Ends the name of the new version of a file the user changed.
 const NEW_VERSION: &str = ".scaffold-new";
@@ -59,6 +59,9 @@ pub struct Plan {
 
 impl Plan {
     /// Compares the target with the files it should have. Changes nothing.
+    ///
+    /// The desired files have to come from the answers stored in the target. An
+    /// edit of that file is one of its form, and it is kept without a conflict.
     ///
     /// # Errors
     ///
@@ -170,6 +173,11 @@ impl Plan {
             self.push(path, Change::Create, None, Some(file));
         } else if is_untouched {
             self.push(path, Change::Update, now.cloned(), Some(file));
+        } else if now.is_some() && path.as_str() == ANSWERS_FILE {
+            // Still recorded as it was written, which tells later runs that the
+            // answers are the same.
+            self.push(path, Change::Unchanged, None, None);
+            return Ok(before.cloned());
         } else {
             let beside = free_name(&root, path, NEW_VERSION, &wanted)?;
             if !beside.exists {
