@@ -19,14 +19,19 @@ Starlight and published on GitHub Pages.
 - `cargo xtask docs browser` reads the built site with Playwright in Chromium,
   at the version the catalog pins for generated projects. CI runs it in the
   `check` job; it is not part of `check`.
+- `.github/workflows/publish-docs.yml` publishes a commit of `main` that `ci`
+  passed on, and never over a newer one. It is not a job of `ci.yml`: the
+  release gate refuses a commit for any job of that workflow.
 
 ## Consequences
 
+- The site follows `main`, not the last release.
 - The check needs a second `npm ci`, in `docs/`.
 - Of the packages named directly, those that build the site are MIT and
   `playwright` is Apache-2.0. Among what they bring in, a few are
   under other licenses than the ones a generated project accepts without a
   reason: `libvips` (LGPL-3.0-or-later, an optional part of the image tool of
   Astro, which the site does not use), `lightningcss` (MPL-2.0), and parts under
-  BlueOak-1.0.0 and CC0-1.0. All run at build time only, and nothing of them is
-  committed or published with the tool.
+  BlueOak-1.0.0 and CC0-1.0. Those run at build time only. The published site
+  serves styles and scripts of Astro, Starlight and Pagefind, all MIT. Nothing
+  of these packages is committed or published with the tool.

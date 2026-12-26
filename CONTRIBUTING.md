@@ -79,6 +79,17 @@ requests, search, a screen 360 pixels wide and the keyboard. It is not part of
 `cargo xtask check`; CI runs it. It needs the browser once:
 `npm --prefix docs exec -- playwright install chromium`.
 
+`.github/workflows/publish-docs.yml` publishes the site at
+<https://innovation-labs-technical-hub.github.io/scaffold-anything/> after `ci`
+has passed on a push to `main`, unless it has passed on a newer one by then.
+Nobody publishes it by hand. The repository needs GitHub Pages switched on,
+with GitHub Actions as the source; without that, the job `deploy` fails and
+nothing else does. To try a failed publication again, run all of it again with
+`gh run rerun <id>`: what it built is kept for one day only.
+
+The site shows `main` and names the version in `Cargo.toml`. Mark a change of
+what is offered as "not released yet" on its page until it is released.
+
 ## Releases
 
 A person releases; nothing does it on its own.
@@ -86,7 +97,9 @@ A person releases; nothing does it on its own.
 `v<version>` is pushed, and refuses a commit that is not proven.
 
 1. Set the version of the workspace in `Cargo.toml`, update `Cargo.lock` with
-   `cargo update --workspace`, and merge that.
+   `cargo update --workspace`, and merge that. From then until the tag is
+   pushed, the documentation site names this version and links to a release
+   that is not there yet.
 2. Name the commit to release, once, and use that name below. `main` can move
    between two steps:
    `git fetch origin && commit=$(git rev-parse origin/main)`.
