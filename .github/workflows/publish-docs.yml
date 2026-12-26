@@ -1,0 +1,118 @@
+# Publishes the documentation site on GitHub Pages: the commit of `main` that
+# `ci` has just passed on, unless it has passed on a newer one. It is a workflow
+# of its own, because `cargo xtask release gate` refuses a commit for any job of
+# `ci` that did not succeed.
+name: publish-docs
+
+# GitHub takes this file from `main`, whatever started `ci`.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  ASTRO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+
+jobs:
+  build:
+    # `ci` also ends for pull requests, also of a fork whose branch is named
+    # `main`, and every night. Only a push to `main` of this repository counts.
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the commit that passed
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        # Reads rust-toolchain.toml.
+        run: rustup toolchain install
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install the packages of the documentation site
+        run: npm ci --ignore-scripts --prefix docs
+
+      - name: Build the site
+        run: cargo xtask docs
+
+      - name: Hand the site to the job that publishes it
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs/dist
+
+  # Nothing is checked out or compiled here: a build script of a dependency
+  # would run with the right to write the site.
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    # One publication at a time. All that wait are kept: by default the next one
+    # cancels the one that waits, also when the next one is older.
+    concurrency:
+      group: publish-docs
+      cancel-in-progress: false
+      queue: max
+    steps:
+      # Asked here, when it is this run's turn, and again when only this job is
+      # run again.
+      - name: Ask whether ci has passed on a newer commit
+        id: order
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          THIS_RUN: ${{ github.event.workflow_run.run_number }}
+        run: |
+          # Every push to `main` has a run of `ci` with a higher number than the
+          # one before it. A run that is started again keeps its number.
+          runs="$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=100" \
+            --jq '.workflow_runs[] | "\(.run_number) \(.id) \(.run_attempt) \(.conclusion)"')"
+          listed=false
+          publish=true
+          while read -r number id attempts conclusion; do
+            if [ "${number}" = "${THIS_RUN}" ]; then listed=true; fi
+            [[ "${number}" -gt "${THIS_RUN}" ]] || continue
+            # The list shows the newest attempt. An earlier one may have passed,
+            # and its commit may be on the site.
+            attempt=1
+            while [ "${conclusion}" != success ] && [ "${attempt}" -lt "${attempts}" ]; do
+              conclusion="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/attempts/${attempt}" --jq .conclusion)"
+              attempt=$((attempt + 1))
+            done
+            if [ "${conclusion}" = success ]; then
+              echo "Nothing to publish: ci passed on a newer commit, in its run ${number}."
+              publish=false
+            fi
+          done <<< "${runs}"
+          if [ "${listed}" != true ]; then
+            echo "::error::GitHub did not list run ${THIS_RUN} of ci, so what is newer cannot be told."
+            exit 1
+          fi
+          echo "publish=${publish}" >> "${GITHUB_OUTPUT}"
+
+      - name: Publish the site
+        if: steps.order.outputs.publish == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

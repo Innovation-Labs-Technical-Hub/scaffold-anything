@@ -1,14 +1,17 @@
 //! What `release.yml` has to keep for the promises of a release, and what the
 //! gate has to know about the workflows that prove a commit.
 
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
+use serde_json::json;
+
 use super::archive::{self, TARGETS};
 use super::collect::{SUMS, project_file};
 use super::counted::jobs;
-use super::gate::PROOFS;
+use super::gate::{PROOFS, judge};
 use super::page::{CHECKS, NOTES, RUNS};
 
 fn read(workflow: &str) -> String {
@@ -170,5 +173,44 @@ fn the_job_that_may_create_a_release_compiles_nothing() {
     let jobs = jobs(&read("release.yml"));
     for part in ["cargo", "rustup", "actions/checkout"] {
         assert!(!jobs["publish"].contains(part), "publish has `{part}`");
+    }
+}
+
+/// Scenario: documentation-site: A publication that did not succeed
+#[test]
+fn the_release_reads_nothing_of_the_publication_of_the_site() {
+    // Everything the gate asks GitHub about a commit that passed. A publication
+    // is a run of another workflow, so none of these names it.
+    let asked = RefCell::new(Vec::new());
+    let ask = |path: &str| {
+        asked.borrow_mut().push(path.to_owned());
+        if path.contains("/actions/workflows/") {
+            return Ok(json!({ "workflow_runs": [{
+                "id": 1, "event": "push", "status": "completed", "conclusion": "success",
+            }] }));
+        }
+        let jobs: Vec<_> = PROOFS[0]
+            .jobs
+            .iter()
+            .map(|job| json!({ "name": job, "conclusion": "success" }))
+            .collect();
+        Ok(json!({ "jobs": jobs }))
+    };
+    let file = |path: &str| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(path);
+        fs::read_to_string(path).map_err(|error| error.to_string())
+    };
+    let verdict = judge(&"a".repeat(40), &ask, &file).expect("a verdict");
+    assert_eq!(verdict.refusals, Vec::<String>::new());
+    let asked = asked.into_inner();
+    assert_ne!(asked.len(), 0, "the gate asked nothing");
+    for path in asked {
+        let of_ci = path.contains("/workflows/ci.yml/runs?") || path.contains("/runs/1/jobs?");
+        assert!(of_ci, "the gate asks for {path}");
+    }
+    // The release waits for no other workflow, and `ci` publishes nothing.
+    assert!(!read("release.yml").contains("workflow_run"));
+    for part in ["deploy-pages", "pages: write"] {
+        assert!(!read("ci.yml").contains(part), "ci.yml has `{part}`");
     }
 }
