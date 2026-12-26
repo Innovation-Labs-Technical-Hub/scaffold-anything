@@ -7,6 +7,9 @@ WORKDIR /repository
 COPY . .
 RUN bun install --frozen-lockfile --ignore-scripts
 RUN bun run --cwd services/sample-service build
+# A copied file keeps its permissions. Where only its owner may read the sources,
+# as after `umask 077`, the user below could not read them in the image.
+RUN chmod -R a+rX services/sample-service/dist services/sample-service/migrations
 
 # The bundle holds everything the service needs, so nothing is installed here.
 # `bun dist/migrate.js` brings the database up to date.

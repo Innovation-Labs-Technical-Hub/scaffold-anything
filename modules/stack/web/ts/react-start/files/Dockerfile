@@ -7,6 +7,9 @@ WORKDIR /repository
 COPY . .
 RUN bun install --frozen-lockfile --ignore-scripts
 RUN bun run --cwd apps/web build
+# A copied file keeps its permissions. Where only its owner may read the sources,
+# as after `umask 077`, the user below could not read them in the image.
+RUN chmod -R a+rX apps/web/dist
 
 # The build holds everything the app needs, so nothing is installed here.
 FROM oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a
