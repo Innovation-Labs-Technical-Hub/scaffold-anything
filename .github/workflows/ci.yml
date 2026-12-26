@@ -37,7 +37,8 @@ env:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The checks and the reading of the site in a browser take most of half an hour.
+    timeout-minutes: 45
     services:
       # The tests of generated projects make databases of their own on it.
       postgres:
