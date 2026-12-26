@@ -74,13 +74,13 @@ meanwhile. A file that no longer has the content the plan saw stops the run. A
 replaced file keeps its permissions.
 The work directory is removed last.
 
-On an error or Ctrl+C the steps are undone from the journal before the command
-ends. After a kill the next `scaffold new` on that directory undoes them first
-and says so; `scaffold doctor` reports the state. The undo looks at what is on
-disk and not at how far the journal says it came, so it can be interrupted
-itself. It removes a file only when this run put it there, which the prepared
-copy tells: the same content alone can be another run's work. A file the user
-changed after the kill is kept and named.
+On an error, on Ctrl+C or when its terminal is closed, the steps are undone from
+the journal before the command ends. After a kill the next `scaffold new` on
+that directory undoes them first and says so; `scaffold doctor` reports the
+state. The undo looks at what is on disk and not at how far the journal says it
+came, so it can be interrupted itself. It removes a file only when this run put
+it there, which the prepared copy tells: the same content alone can be another
+run's work. A file the user changed after the kill is kept and named.
 
 The tool recognises its work directory by the text in the lock file and by the
 kind of every entry, never by names alone, and follows no link in it: a cloned
@@ -102,7 +102,7 @@ Not covered: power loss. Files are not synced to disk one by one.
 | 1 | Failed or declined; `doctor` found something that needs attention |
 | 2 | The command cannot be used like this |
 | 3 | Done, and files the user changed were kept |
-| 130 | Stopped by Ctrl+C or a signal; nothing was changed |
+| 130 | Stopped by Ctrl+C, a signal or the end of its terminal; nothing was changed |
 
 ## Recorded state
 

@@ -11,7 +11,7 @@ use scaffold_tree::written;
 use crate::args::New;
 use crate::outcome::{Failure, Outcome};
 use crate::report;
-use crate::stop::Stop;
+use crate::stop::{self, Stop};
 use crate::texts::{fill, text};
 use crate::wizard::{Decision, Wizard, hints};
 use crate::{project, report::line};
@@ -180,7 +180,7 @@ impl Run<'_> {
             report::note("");
         }
         let stop = || self.stop.is_requested();
-        let mut terminal = Terminal::new(hints(), &stop);
+        let mut terminal = Terminal::new(hints(), &stop, stop::abandon);
         let mut wizard = Wizard::new(self.engine, &mut terminal, target);
         loop {
             let (target, answers) = wizard.fill()?;
@@ -237,8 +237,12 @@ impl Run<'_> {
         } else {
             if is_interactive {
                 let stop = || self.stop.is_requested();
-                Wizard::new(self.engine, &mut Terminal::new(hints(), &stop), None)
-                    .confirm_change()?;
+                Wizard::new(
+                    self.engine,
+                    &mut Terminal::new(hints(), &stop, stop::abandon),
+                    None,
+                )
+                .confirm_change()?;
             }
             self.write(&plan)?;
             line(&fill("done.updated", &[("path", &path)]));

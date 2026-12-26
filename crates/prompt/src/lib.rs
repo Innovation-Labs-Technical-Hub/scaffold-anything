@@ -11,6 +11,7 @@ mod choose;
 mod frame;
 mod terminal;
 mod typed;
+mod watch;
 mod wrap;
 
 pub use choose::{Choose, Item};

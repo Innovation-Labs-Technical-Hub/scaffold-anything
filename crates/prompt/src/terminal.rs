@@ -1,4 +1,6 @@
 use std::io::{self, IsTerminal as _, Stderr, Write as _};
+use std::sync::mpsc;
+use std::thread;
 use std::time::Duration;
 
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -7,10 +9,10 @@ use crossterm::terminal::{Clear, ClearType};
 use crossterm::{cursor, queue, terminal};
 
 use crate::frame::{Frame, Look, Row};
-use crate::{Hints, Prompt, Reply, Step, wrap};
+use crate::{Hints, Prompt, Reply, Step, watch, wrap};
 
 /// How long a request to stop can go unnoticed.
-const PATIENCE: Duration = Duration::from_millis(100);
+pub(crate) const PATIENCE: Duration = Duration::from_millis(100);
 /// The size assumed when the terminal does not tell.
 const SIZE: (u16, u16) = (80, 24);
 
@@ -20,7 +22,8 @@ pub struct Terminal<'a> {
     out: Stderr,
     has_color: bool,
     hints: Hints,
-    stop: &'a dyn Fn() -> bool,
+    stop: &'a (dyn Fn() -> bool + Sync),
+    abandon: fn() -> !,
     /// The questions that were answered, as they were left on the screen.
     answered: Vec<String>,
 }
@@ -45,11 +48,16 @@ impl RawMode {
 
 impl Drop for RawMode {
     fn drop(&mut self) {
-        let mut out = io::stderr();
-        let _ = queue!(out, event::DisableBracketedPaste, cursor::Show, ResetColor);
-        let _ = out.flush();
-        let _ = terminal::disable_raw_mode();
+        give_back();
     }
+}
+
+/// Puts the terminal into its normal mode.
+pub(crate) fn give_back() {
+    let mut out = io::stderr();
+    let _ = queue!(out, event::DisableBracketedPaste, cursor::Show, ResetColor);
+    let _ = out.flush();
+    let _ = terminal::disable_raw_mode();
 }
 
 impl<'a> Terminal<'a> {
@@ -61,15 +69,17 @@ impl<'a> Terminal<'a> {
     }
 
     /// Prepares to ask questions. `stop` is asked again and again whether the
-    /// process was told to end.
+    /// process was told to end. `abandon` ends it when a question cannot end any
+    /// more, because its terminal is gone.
     #[must_use]
-    pub fn new(hints: Hints, stop: &'a dyn Fn() -> bool) -> Self {
+    pub fn new(hints: Hints, stop: &'a (dyn Fn() -> bool + Sync), abandon: fn() -> !) -> Self {
         let no_color = std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty());
         Self {
             out: io::stderr(),
             has_color: !no_color,
             hints,
             stop,
+            abandon,
             answered: Vec::new(),
         }
     }
@@ -80,8 +90,29 @@ impl<'a> Terminal<'a> {
     ///
     /// Fails when the terminal cannot be read or written.
     pub fn ask<P: Prompt>(&mut self, prompt: &mut P) -> io::Result<Reply<P::Answer>> {
+        let stop = self.stop;
+        // A terminal that goes away also fails to be set up or drawn on. The
+        // signal about it can come later, or never.
+        self.watched(prompt).or_else(|error| {
+            if stop() || watch::is_gone() {
+                Ok(Reply::Stop)
+            } else {
+                Err(error)
+            }
+        })
+    }
+
+    /// Shows a question, and ends the process when it cannot end itself.
+    fn watched<P: Prompt>(&mut self, prompt: &mut P) -> io::Result<Reply<P::Answer>> {
         let raw = RawMode::enter()?;
-        let reply = self.run(prompt);
+        let (open, is_open) = mpsc::channel();
+        let (stop, abandon) = (self.stop, self.abandon);
+        let reply = thread::scope(|scope| {
+            scope.spawn(move || watch::watch(&is_open, stop, abandon));
+            // Dropped with the end of the question, also when that is a panic.
+            let _open: mpsc::Sender<()> = open;
+            self.run(prompt)
+        });
         drop(raw);
         reply
     }
