@@ -7,6 +7,8 @@ pub struct Element {
     /// Its name, in lower case.
     pub name: String,
     attributes: Vec<(String, String)>,
+    /// What a `style` element holds; empty for every other element.
+    pub style: String,
 }
 
 impl Element {
@@ -32,12 +34,16 @@ pub fn elements(page: &str) -> Vec<Element> {
         if !rest.starts_with(|c: char| c.is_ascii_alphabetic()) {
             continue;
         }
-        let (element, after) = element(rest);
+        let (mut element, after) = element(rest);
         rest = after;
         // What is inside is code, not markup.
         if element.name == "script" || element.name == "style" {
             let end = format!("</{}", element.name);
-            rest = rest.find(&end).map_or("", |at| &rest[at..]);
+            let (inside, after) = rest.split_at(rest.find(&end).unwrap_or(rest.len()));
+            if element.name == "style" {
+                inside.clone_into(&mut element.style);
+            }
+            rest = after;
         }
         found.push(element);
     }
@@ -78,7 +84,12 @@ fn element(text: &str) -> (Element, &str) {
         attributes.push((attribute, decoded(value)));
     }
     let rest = rest.strip_prefix('>').unwrap_or(rest);
-    (Element { name, attributes }, rest)
+    let element = Element {
+        name,
+        attributes,
+        style: String::new(),
+    };
+    (element, rest)
 }
 
 /// The character references an address can hold.

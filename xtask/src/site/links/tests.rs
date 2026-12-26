@@ -101,6 +101,20 @@ fn an_address_without_the_base_path_is_refused() {
     }
 }
 
+/// Scenario: documentation-site: Link to a missing page
+#[test]
+fn an_address_in_a_style_of_a_page_is_followed_too() {
+    for element in [
+        r"<style>a{background:url(/scaffold-anything/no.svg)}</style>",
+        r#"<p style="background:url('/scaffold-anything/no.svg')">x</p>"#,
+    ] {
+        let problem = refused(element);
+        assert!(problem.contains("no.svg"), "{element}: {problem}");
+    }
+    // Text about a style is not one.
+    assert_eq!(problems("<code>url(/no.svg)</code>", &[]), [""; 0]);
+}
+
 #[test]
 fn what_is_there_passes_and_is_counted() {
     let home = r##"<!doctype html>

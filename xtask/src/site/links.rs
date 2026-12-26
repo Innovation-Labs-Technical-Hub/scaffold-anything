@@ -56,8 +56,13 @@ pub fn check(dist: &Path) -> Result<Report, String> {
                 .map(str::to_owned)
                 .collect();
             built.anchors.insert(file.clone(), anchors);
-            for address in elements.iter().flat_map(|e| of_element(file, e)) {
-                addresses.push((file.clone(), address));
+            for element in &elements {
+                let inline = element.get("style").unwrap_or_default();
+                let found = of_element(file, element)
+                    .into_iter()
+                    .chain(of_style(inline))
+                    .chain(of_style(&element.style));
+                addresses.extend(found.map(|address| (file.clone(), address)));
             }
         } else {
             addresses.extend(of_style(&text).map(|address| (file.clone(), address)));
