@@ -150,6 +150,34 @@ jobs:
       - name: Check the project
         run: cd "${SHOP}" && mise run check
 
+      # What the documentation site tells a reader to type in this project.
+      - name: Run the commands of the guides
+        run: |
+          cd "${SHOP}"
+          mise install
+          npm ci --prefix tools --ignore-scripts
+          bun install
+          node services/api/scripts/local-settings.mjs
+          docker compose up --detach --wait
+          mise run test
+          bun run format
+          mise run check
+          mise run agents:sync
+          npm --prefix tools run sync:agents
+          (cd services/api && bun run migration && bun run migrate && bun run openapi)
+          bun run --cwd apps/web e2e:install
+          bun run --cwd apps/web e2e
+          # A group of its own, to end all it starts as Ctrl+C does.
+          setsid mise run dev > "${RUNNER_TEMP}/dev.log" 2>&1 &
+          dev=$!
+          for address in http://localhost:3000 http://localhost:8025; do
+            curl --fail --silent --show-error --output /dev/null \
+              --retry 60 --retry-delay 2 --retry-all-errors "${address}"
+          done
+          kill -INT -- "-${dev}"
+          timeout 60 bash -c 'while curl --silent --output /dev/null http://localhost:3000 ||
+            curl --silent --output /dev/null http://localhost:3001; do sleep 1; done'
+
       - name: Use it in development
         run: |
           (cd "${SHOP}" && bun run --cwd apps/web e2e:install)
@@ -159,6 +187,7 @@ jobs:
         run: |
           (cd "${SHOP}" && docker compose --profile app up --build --detach --wait)
           cargo xtask images "${SHOP}"
+          (cd "${SHOP}" && docker compose --profile app down && docker compose down)
 
   # The service of a new project must restart when a library it uses changes. It
   # runs on every system, because how Bun watches files differs between them.
