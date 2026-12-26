@@ -7,12 +7,13 @@ catalog.
 
 ## What Changes
 
-- A documentation site in English, built from `docs/`, with its first pages:
-  Start and Reference.
+- A documentation site in English, built from `docs/`: Start, Guides,
+  Reference, Help and Contribute.
 - Reference pages are written from the command, the catalog and the modules when
   the site is built, so they cannot fall behind.
 - `cargo xtask docs`, part of `cargo xtask check`, builds the site and refuses a
-  link that leads nowhere.
+  link that leads nowhere, or a quoted message the command does not print.
+- `cargo xtask docs browser`, run by CI, reads every page in a real browser.
 - The site is built to be served below `/scaffold-anything/`. Publishing it is a
   later change.
 

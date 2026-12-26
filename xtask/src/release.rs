@@ -19,7 +19,7 @@ use std::process::Command;
 
 use serde_json::Value;
 
-const USAGE: &str = "\
+pub(crate) const USAGE: &str = "\
 Usage: cargo xtask release <step>
 
 Steps:

@@ -14,7 +14,15 @@ The site has to state facts that the command, the catalog and the modules own.
   would check the links of the pages only, and could not be tested with the
   scenarios of this repository.
 
+- **Messages are quoted and checked**, not generated: an entry needs a cause and
+  what to do, which only a person writes. A new problem message without an entry
+  fails the check.
+- **The browser is a task of its own.** `cargo xtask docs browser` needs a
+  browser, so it is not part of `check`. CI runs it as steps of the `check` job
+  and not as a new job: the release gate refuses a commit for any job that did
+  not succeed.
+
 ## Risks
 
-Addresses a script makes while a page runs are not seen by the check. The one
-such part is the search, whose index the check requires.
+Addresses a script makes while a page runs are not seen by the link check. The
+one such part is the search; the browser task follows its requests.

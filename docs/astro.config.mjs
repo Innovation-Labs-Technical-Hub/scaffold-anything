@@ -25,6 +25,19 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Guides',
+          items: [
+            'guides/questions',
+            'guides/answers-file',
+            'guides/preview-update',
+            'guides/doctor',
+            'guides/work',
+            'guides/tenants',
+            'guides/agents',
+            'guides/deploy',
+          ],
+        },
+        {
           label: 'Reference',
           items: [
             'reference/commands',
@@ -33,6 +46,17 @@ export default defineConfig({
             'reference/layout',
             'reference/settings',
             'reference/versions',
+          ],
+        },
+        { label: 'Help', items: ['help/problems', 'help/limits', 'help/report'] },
+        {
+          label: 'Contribute',
+          items: [
+            'contribute/setup',
+            'contribute/tasks',
+            'contribute/change',
+            'contribute/how-it-works',
+            'contribute/release',
           ],
         },
         { label: 'Release notes', link: `${repository}/releases` },
