@@ -1,3 +1,8 @@
 /target
 node_modules/
 .DS_Store
+# Written and built by `cargo xtask docs`
+docs/.astro/
+docs/dist/
+docs/src/content/docs/
+docs/src/generated/

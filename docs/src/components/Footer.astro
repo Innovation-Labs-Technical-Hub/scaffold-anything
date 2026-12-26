@@ -1,0 +1,8 @@
+---
+// Every page says which version it describes, the page that was not found too.
+import Default from '@astrojs/starlight/components/Footer.astro';
+import about from '../generated/version.json';
+---
+
+<Default><slot /></Default>
+<p>This site describes <a href={about.release}>scaffold v{about.version}</a>.</p>

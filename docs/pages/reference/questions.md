@@ -1,0 +1,25 @@
+---
+title: Questions and options
+description: Every question with its key, values, default and reason.
+---
+
+The key is what an answers file and the command use for a question. What an
+answers file leaves out takes its default.
+
+In the terminal, `scaffold new` asks for the name of the project and its
+directory first, then for the license and the copyright holder, then the rest in
+the order below. A question is asked only when a tested option for it exists.
+
+## The project itself
+
+Their defaults come from the directory. The short name is asked only when none
+can be made from the name.
+
+| Key | Is | Default |
+| --- | --- | --- |
+| `project.name` | The name of the project | The name of the directory |
+| `project.slug` | The short name packages and paths use | Made from the name |
+| `project.copyright_holder` | Who holds the copyright | `The <name> authors` |
+| `project.year` | The year of the copyright notice | The year the project is created. It is not asked |
+
+<!-- generated: questions -->
