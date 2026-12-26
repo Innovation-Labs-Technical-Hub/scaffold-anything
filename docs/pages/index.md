@@ -34,7 +34,8 @@ What is not tested is not offered.
 
 <!-- generated: held-back -->
 
-`scaffold new --answers` with one of them ends with exit code 1 and says why.
+For a new project, `scaffold new <directory> --answers <file>` that asks for one
+of them ends with exit code 1 and says why.
 
 ## What it does not do
 
