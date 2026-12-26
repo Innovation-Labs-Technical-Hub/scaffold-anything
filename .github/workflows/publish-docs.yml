@@ -30,6 +30,11 @@ jobs:
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # A name for each attempt. A run keeps what earlier attempts handed over,
+    # and the deploy action fails when two bear the name it asks for. Run again,
+    # the job that publishes alone gets the name of the build that did run.
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
     steps:
       - name: Check out the commit that passed
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,6 +61,7 @@ jobs:
       - name: Hand the site to the job that publishes it
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: docs/dist
 
   # Nothing is checked out or compiled here: a build script of a dependency
@@ -118,3 +124,5 @@ jobs:
       - name: Publish the site
         if: steps.order.outputs.publish == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
