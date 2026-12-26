@@ -118,3 +118,7 @@ them are offered at a given version depends on the matrix.
 - Without a terminal the command ends at once, with exit code 2 and the two
   ways that need none: `--default` and `--answers`.
 - The terminal is given back to the shell as it was, also after Ctrl+C.
+- An open question is watched from a second thread. When its terminal is gone, the
+  library that reads the keys never returns; the watcher then ends the command,
+  which is safe because nothing is written while a question is open. A terminal
+  that goes away between two questions stops the command in the same way.

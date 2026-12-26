@@ -13,10 +13,12 @@ use std::num::NonZero;
 use std::os::fd::OwnedFd;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
 pub use rustix::process::Signal;
 use rustix::process::{Pid, kill_process};
 use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
@@ -25,6 +27,11 @@ use rustix::termios::{LocalModes, Winsize, tcgetattr, tcsetwinsize};
 /// How long anything may take on a busy machine.
 const PATIENCE: Duration = Duration::from_secs(30);
 const PAUSE: Duration = Duration::from_millis(5);
+/// How long the reader waits before it looks whether the terminal is closed.
+const READ_PAUSE: Timespec = Timespec {
+    tv_sec: 0,
+    tv_nsec: 2_000_000,
+};
 
 /// What the program wrote, as bytes and as a screen.
 struct Output {
@@ -39,6 +46,9 @@ pub struct Session {
     /// Keeps the terminal alive after the program ended, to look at its mode.
     line: File,
     output: Arc<Mutex<Output>>,
+    /// Takes what the program writes until it is told to stop.
+    reader: Option<JoinHandle<()>>,
+    is_closed: Arc<AtomicBool>,
 }
 
 impl std::fmt::Debug for Session {
@@ -57,7 +67,9 @@ impl Session {
         variables: &[(&str, &str)],
         (columns, rows): (u16, u16),
     ) -> Self {
-        let control = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).expect("a pseudo-terminal");
+        // No program may hold this end, or the terminal could not be closed.
+        let flags = OpenptFlags::RDWR | OpenptFlags::NOCTTY | OpenptFlags::CLOEXEC;
+        let control = openpt(flags).expect("a pseudo-terminal");
         grantpt(&control).expect("granted");
         unlockpt(&control).expect("unlocked");
         let name = ptsname(&control, Vec::new()).expect("a name");
@@ -85,11 +97,20 @@ impl Session {
             .spawn()
             .expect("the program starts");
         let terminal = File::from(control);
-        let mut reader = terminal.try_clone().expect("cloned");
+        let mut source = terminal.try_clone().expect("cloned");
         let written = Arc::clone(&output);
-        thread::spawn(move || {
+        let is_closed = Arc::new(AtomicBool::new(false));
+        let stop = Arc::clone(&is_closed);
+        let reader = thread::spawn(move || {
             let mut buffer = [0; 4096];
-            while let Ok(count @ 1..) = reader.read(&mut buffer) {
+            while !stop.load(Ordering::Relaxed) {
+                let mut wanted = [PollFd::new(&source, PollFlags::IN)];
+                if !matches!(poll(&mut wanted, Some(&READ_PAUSE)), Ok(1..)) {
+                    continue;
+                }
+                let Ok(count @ 1..) = source.read(&mut buffer) else {
+                    break;
+                };
                 let mut output = written.lock().expect("no panic");
                 output.bytes.extend_from_slice(&buffer[..count]);
                 output.screen.process(&buffer[..count]);
@@ -100,7 +121,22 @@ impl Session {
             terminal,
             line,
             output,
+            reader: Some(reader),
+            is_closed,
         }
+    }
+
+    /// Takes the terminal away from the program, as closing its window does.
+    /// Nothing can be typed or read afterwards; the program can be waited for.
+    pub fn close(&mut self) {
+        self.is_closed.store(true, Ordering::Relaxed);
+        if let Some(reader) = self.reader.take() {
+            reader.join().expect("no panic");
+        }
+        // The terminal is gone once nobody holds either end of it any more.
+        let nothing = || File::open("/dev/null").expect("it always exists");
+        self.line = nothing();
+        self.terminal = nothing();
     }
 
     /// Types this text. Keys without a letter are their escape sequences.
@@ -189,6 +225,15 @@ impl Session {
     ///
     /// Shows the screen when that takes too long.
     pub fn wait(&mut self) -> Option<i32> {
+        self.wait_at_most(PATIENCE)
+    }
+
+    /// The same, with a limit of its own.
+    ///
+    /// # Panics
+    ///
+    /// Shows the screen when it takes longer.
+    pub fn wait_at_most(&mut self, limit: Duration) -> Option<i32> {
         let start = Instant::now();
         loop {
             if let Some(status) = self.child.try_wait().expect("a child") {
@@ -197,7 +242,7 @@ impl Session {
                 return status.code();
             }
             assert!(
-                start.elapsed() < PATIENCE,
+                start.elapsed() < limit,
                 "the program did not end; the screen shows:\n{}",
                 self.screen()
             );

@@ -69,6 +69,28 @@ pub fn project_without_a_platform() -> TempDir {
     space
 }
 
+/// A project whose answers were changed by hand, so that a run updates most
+/// of its files, creates some, and has to keep one the user edited.
+pub fn outdated() -> TempDir {
+    let space = project();
+    let root = space.path().join("demo");
+    edit(
+        &root,
+        ".scaffold/answers.toml",
+        "name = \"demo\"",
+        "name = \"Order Desk\"",
+    );
+    edit(
+        &root,
+        ".scaffold/answers.toml",
+        "license = \"mit\"",
+        "license = \"apache-2.0\"",
+    );
+    fs::remove_dir_all(root.join(".agents/skills")).expect("removed");
+    edit(&root, "AGENTS.md", "# AGENTS.md", "# My own words");
+    space
+}
+
 pub fn read(root: &Path, path: &str) -> String {
     fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("{path}: {error}"))
 }

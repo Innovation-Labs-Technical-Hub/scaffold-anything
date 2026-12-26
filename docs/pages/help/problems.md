@@ -239,7 +239,7 @@ You chose to stop. Nothing to do. Exit code 1.
 Stopped. Nothing was written.
 ```
 
-You pressed Ctrl+C, or the system ended the command. Run it again. Exit code 130.
+You pressed Ctrl+C, the terminal was closed, or the system ended the command. Run it again. Exit code 130.
 
 <!-- message: error.unfinished -->
 ```text

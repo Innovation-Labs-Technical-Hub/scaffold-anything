@@ -12,7 +12,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use scaffold_pty_session::{Session, Signal};
-use support::{SCAFFOLD, assert_same, done, edit, picture, project, scaffold, space};
+use support::{SCAFFOLD, assert_same, done, outdated, picture, project, scaffold, space};
 
 /// How many moments are tried for each kind of target.
 const MOMENTS: u32 = 120;
@@ -92,28 +92,6 @@ fn picture_below(
         .iter()
         .filter_map(|(name, what)| Some((below(name)?, what.clone())))
         .collect()
-}
-
-/// A project whose answers were changed by hand, so that a run updates most
-/// of its files, creates some, and has to keep one the user edited.
-fn outdated() -> tempfile::TempDir {
-    let space = project();
-    let root = space.path().join("demo");
-    edit(
-        &root,
-        ".scaffold/answers.toml",
-        "name = \"demo\"",
-        "name = \"Order Desk\"",
-    );
-    edit(
-        &root,
-        ".scaffold/answers.toml",
-        "license = \"mit\"",
-        "license = \"apache-2.0\"",
-    );
-    fs::remove_dir_all(root.join(".agents/skills")).expect("removed");
-    edit(&root, "AGENTS.md", "# AGENTS.md", "# My own words");
-    space
 }
 
 /// Scenario: project-check: Interrupted run found
