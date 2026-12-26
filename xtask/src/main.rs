@@ -13,6 +13,7 @@ mod locks;
 mod propose;
 mod release;
 mod scenarios;
+mod site;
 mod templates;
 mod tools;
 
@@ -34,6 +35,8 @@ Tasks:
   spec           Validate OpenSpec specs and changes, strictly
   scenarios      Check that a test names every scenario of the specs
   boundaries     Check what the crates may depend on and use
+  docs           Build the documentation site and follow every link of it;
+                 needs its packages in docs/
   catalog        Check the modules, the versions and the tested combinations
   matrix         Compose every possible combination and check its documents
   golden         Compare the tested combinations with their stored output
@@ -69,6 +72,7 @@ const CHECKS: &[(&str, Step)] = &[
     ("spec", tools::spec),
     ("scenarios", scenarios::run),
     ("boundaries", boundaries::run),
+    ("docs", site::run),
     ("catalog", templates::catalog),
     ("matrix", templates::matrix),
     ("golden", golden::check),

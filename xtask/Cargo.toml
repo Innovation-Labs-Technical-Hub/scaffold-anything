@@ -12,6 +12,7 @@ publish.workspace = true
 scaffold-agent-files.workspace = true
 scaffold-answers.workspace = true
 scaffold-catalog.workspace = true
+scaffold-cli.workspace = true
 scaffold-compose.workspace = true
 scaffold-manifest.workspace = true
 scaffold-plan.workspace = true

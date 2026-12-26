@@ -19,6 +19,7 @@ every stack is added as modules and catalog entries, not as engine code.
 | --- | --- |
 | `.principles/` | Rules, each with why and how it is checked. Read the files for your area before a change |
 | `.design/` | Architecture, layout, stacks, decisions (`.design/decisions/`) |
+| `docs/` | The documentation site; its pages are in `docs/pages/` |
 | `openspec/specs/` | Behavior users see, as requirements with scenarios |
 | `openspec/changes/` | Proposed changes to specs, one directory each |
 | `modules/` | What generated projects are made of, as real projects with a manifest |
@@ -36,9 +37,10 @@ every stack is added as modules and catalog entries, not as engine code.
 
 ```sh
 npm ci --ignore-scripts     # once: installs the pinned OpenSpec CLI
+npm ci --ignore-scripts --prefix docs   # once: the documentation site
 cargo xtask check           # every check, in CI order; must pass before a commit
 cargo xtask <step>          # one step: hygiene, fmt, clippy, test, deny, spec, scenarios,
-                            # boundaries, catalog, matrix, golden, combinations
+                            # boundaries, docs, catalog, matrix, golden, combinations
 cargo xtask golden update   # accept a change of the generated output; review the diff
 cargo xtask locks update    # after a dependency change in modules/: needs Bun and the network
 cargo xtask release              # its steps; `gate <commit>` says whether it can be released

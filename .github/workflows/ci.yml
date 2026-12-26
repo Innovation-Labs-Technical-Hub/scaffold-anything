@@ -32,6 +32,7 @@ env:
   OPENSPEC_TELEMETRY: "0"
   DO_NOT_TRACK: "1"
   TURBO_TELEMETRY_DISABLED: "1"
+  ASTRO_TELEMETRY_DISABLED: "1"
 
 jobs:
   check:
@@ -66,6 +67,9 @@ jobs:
 
       - name: Install the OpenSpec CLI
         run: npm ci --ignore-scripts
+
+      - name: Install the packages of the documentation site
+        run: npm ci --ignore-scripts --prefix docs
 
       - name: Install cargo-deny
         run: |

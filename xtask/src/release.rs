@@ -1,13 +1,13 @@
 //! What a release is made of, and whether one may be made.
 
-mod archive;
+pub(crate) mod archive;
 mod collect;
 mod counted;
-mod first_use;
+pub(crate) mod first_use;
 mod gate;
 mod licenses;
 mod notices;
-mod page;
+pub(crate) mod page;
 mod projects;
 mod sbom;
 #[cfg(test)]

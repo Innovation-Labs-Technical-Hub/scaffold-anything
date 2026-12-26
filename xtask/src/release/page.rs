@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use scaffold_compose::Engine;
+use scaffold_questions::Choices;
 
 use crate::release::archive;
 use crate::release::collect::SUMS;
@@ -50,12 +51,13 @@ pub fn notes(version: &str) -> Result<String, String> {
     let mut page = format!(
         "An early version for testers. Anything in it can change before the first full release.
 
-The builds are not signed or notarised, so macOS may block the program and Windows may warn about it or block it.
+{unsigned}
 
 ## Download and check
 
 Download the archive of your system and `{SUMS}` into one directory, then check the archive.
-"
+",
+        unsigned = first_use::UNSIGNED,
     );
     for (system, command) in CHECKS {
         let shell = if system.contains("PowerShell") {
@@ -92,12 +94,9 @@ run it by its path, with the name of your archive.
 ## {windows_title}
 
 {windows}
-## If macOS blocks the program
+## {macos_title}
 
-This has not been tried on a Mac. Apple says how to allow a program that macOS blocked: in System
-Settings, under Privacy & Security, with Open Anyway (<https://support.apple.com/102445>).
-Only do that for a download whose check said `OK`.
-
+{macos}
 The `.cdx.json` file beside an archive is its bill of materials in CycloneDX: the Rust libraries
 in the command. It does not name what the toolchain links into the command: the Rust standard
 library, musl and libunwind on Linux, and the Microsoft C runtime on Windows.
@@ -123,6 +122,8 @@ here says that such an app works on its system.
 ",
         windows_title = first_use::WINDOWS_TITLE,
         windows = first_use::WINDOWS,
+        macos_title = first_use::MACOS_TITLE,
+        macos = first_use::MACOS,
         tools_title = first_use::TOOLS_TITLE,
         needs = first_use::needs()?,
         create_title = first_use::CREATE_TITLE,
@@ -138,8 +139,32 @@ fn combinations(version: &str) -> Result<String, String> {
         let problems: Vec<String> = problems.iter().map(ToString::to_string).collect();
         problems.join("\n")
     })?;
-    let engine = engine.with_held_back();
-    let mut rows = String::new();
+    let mut table = String::new();
+    for Row {
+        id,
+        answers,
+        offered,
+        ..
+    } in rows(&engine.with_held_back())?
+    {
+        let _ = writeln!(table, "| `{id}` | {answers} | {offered} |");
+    }
+    Ok(table)
+}
+
+/// What is said about a tested combination.
+pub struct Row {
+    pub id: String,
+    pub answers: String,
+    /// `yes`, or why not.
+    pub offered: String,
+    /// What the questions resolve its answers to.
+    pub choices: Choices,
+}
+
+/// Every combination `engine` tests. It has to know the held-back options.
+pub fn rows(engine: &Engine) -> Result<Vec<Row>, String> {
+    let mut rows = Vec::new();
     for (id, choices) in engine.combinations()? {
         let answered = engine.questions().resolve(&choices);
         let answered = answered.map_err(|error| format!("{id}: {error}"))?;
@@ -165,7 +190,12 @@ fn combinations(version: &str) -> Result<String, String> {
             let held: Vec<String> = held.into_iter().collect();
             format!("not yet. {}", held.join(" "))
         };
-        let _ = writeln!(rows, "| `{id}` | {} | {offered} |", answers.join("; "));
+        rows.push(Row {
+            id,
+            answers: answers.join("; "),
+            offered,
+            choices: answered.into_iter().map(|a| (a.key, a.choice)).collect(),
+        });
     }
     Ok(rows)
 }
