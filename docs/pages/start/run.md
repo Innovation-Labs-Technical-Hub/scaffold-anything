@@ -74,3 +74,7 @@ docker compose down
 
 The data stays for the next time. With `--volumes` the command also deletes the
 database.
+
+## Next
+
+[Make the project your own](/scaffold-anything/guides/own/).
