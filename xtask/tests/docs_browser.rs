@@ -56,6 +56,9 @@ fn every_page_is_read_narrow_and_wide_in_light_and_dark() {
     let pages = pages();
     let all = format!("pages: {pages}, views checked: {},", pages * 4);
     assert!(said.contains(&all), "not every page: {said}");
+    // In light and in dark, every page but the one for a wrong address.
+    let menus = format!("menus opened: {},", (pages - 1) * 2);
+    assert!(said.contains(&menus), "not every menu: {said}");
 }
 
 /// Scenario: documentation-site: Search
@@ -112,6 +115,16 @@ fn each_fault_a_reader_would_meet_is_named() {
         ("pages", wide.to_owned(), "the page scrolls sideways"),
         ("pages", cut.to_owned(), "text is cut off"),
         ("pages", format!("{good}<main></main>"), "2 main landmarks"),
+        (
+            "pages",
+            format!("{good}<nav id=\"starlight__sidebar\" hidden></nav>"),
+            "there is no menu button",
+        ),
+        (
+            "pages",
+            format!("{good}<nav id=\"starlight__sidebar\" hidden></nav><button>Menu</button>"),
+            "the menu does not open",
+        ),
         (
             "pages",
             format!("{good}<script>fetch('/scaffold-anything/x.json')</script>"),
