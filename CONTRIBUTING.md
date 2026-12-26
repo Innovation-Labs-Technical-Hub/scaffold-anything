@@ -74,6 +74,11 @@ the source. The pages it writes into `docs/src/content/docs/` are not committed.
 A link to another page starts with `/scaffold-anything/`. To read the site in a
 browser, run `cargo xtask docs`, then `npm --prefix docs run preview`.
 
+`cargo xtask docs browser` builds the site and reads every page in Chromium:
+requests, search, a screen 360 pixels wide and the keyboard. It is not part of
+`cargo xtask check`; CI runs it. It needs the browser once:
+`npm --prefix docs exec -- playwright install chromium`.
+
 ## Releases
 
 A person releases; nothing does it on its own.

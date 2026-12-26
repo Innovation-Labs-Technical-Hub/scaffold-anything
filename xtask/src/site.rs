@@ -22,7 +22,7 @@ use std::path::Path;
 use scaffold_compose::Engine;
 
 use crate::release::{self, first_use, page};
-use crate::locks;
+use crate::{locks, tools};
 
 /// The texts of the command line.
 const MESSAGES: &str = include_str!("../../crates/cli/src/messages/en.toml");
@@ -49,6 +49,13 @@ pub fn run(root: &Path) -> Result<(), String> {
         report.followed
     );
     Ok(())
+}
+
+/// Builds the site and lets a browser read it.
+pub fn browser(root: &Path) -> Result<(), String> {
+    run(root)?;
+    let built = root.join("docs").join("dist");
+    tools::ignored_tests(root, "docs_browser", ("SCAFFOLD_SITE", &built))
 }
 
 /// The problems with each built file under the name of the page it came from.

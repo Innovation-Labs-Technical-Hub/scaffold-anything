@@ -16,11 +16,15 @@ Starlight and published on GitHub Pages.
 - `cargo xtask docs`, part of `cargo xtask check`, writes the pages that come
   from the source, builds the site and follows every address of what was built,
   below the base path `/scaffold-anything/`.
+- `cargo xtask docs browser` reads the built site with Playwright in Chromium,
+  at the version the catalog pins for generated projects. CI runs it in the
+  `check` job; it is not part of `check`.
 
 ## Consequences
 
 - The check needs a second `npm ci`, in `docs/`.
-- The two packages named directly are MIT. Among what they bring in, a few are
+- Of the packages named directly, those that build the site are MIT and
+  `playwright` is Apache-2.0. Among what they bring in, a few are
   under other licenses than the ones a generated project accepts without a
   reason: `libvips` (LGPL-3.0-or-later, an optional part of the image tool of
   Astro, which the site does not use), `lightningcss` (MPL-2.0), and parts under

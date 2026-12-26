@@ -37,6 +37,9 @@ Tasks:
   boundaries     Check what the crates may depend on and use
   docs           Build the documentation site and follow every link of it;
                  needs its packages in docs/
+  docs browser   Build it and read it in a real browser: requests, search,
+                 narrow screens and the keyboard; needs the browser of
+                 docs/, so `check` leaves it to CI
   catalog        Check the modules, the versions and the tested combinations
   matrix         Compose every possible combination and check its documents
   golden         Compare the tested combinations with their stored output
@@ -90,6 +93,7 @@ fn main() -> ExitCode {
     {
         ["check"] => check_all(&root),
         ["release", step @ ..] => release::run(&root, step),
+        ["docs", "browser"] => site::browser(&root),
         ["agents", "sync"] => agents::sync(&root),
         ["agents", "check"] => agents::check(&root),
         ["golden", "update"] => golden::update(&root),
