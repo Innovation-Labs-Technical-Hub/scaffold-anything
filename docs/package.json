@@ -1,0 +1,17 @@
+{
+  "name": "scaffold-anything-docs",
+  "private": true,
+  "description": "The documentation site. `cargo xtask docs` writes its pages and builds it.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.4",
+    "astro": "7.5.3"
+  }
+}

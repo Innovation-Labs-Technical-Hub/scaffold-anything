@@ -37,3 +37,4 @@ the owner and from spikes.
 | [0028. The mobile app: layers in every feature, versions of its own](0028-mobile-app-with-expo.md) | Accepted (tech lead) |
 | [0029. The desktop app shows the web app, built a second time](0029-desktop-app-with-wails.md) | Accepted (tech lead) |
 | [0030. A release reads the runs of its commit](0030-release-from-proven-commit.md) | Proposed; which jobs count decided by the owner |
+| [0031. The documentation site is built with Astro Starlight](0031-documentation-site.md) | Accepted (owner) |
