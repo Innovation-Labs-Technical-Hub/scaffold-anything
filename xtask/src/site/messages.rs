@@ -2,10 +2,9 @@
 //! user can meet has an entry or a reason why it has none.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
 
-use scaffold_plan::PlanError;
-
+mod errors;
+mod quotes;
 #[cfg(test)]
 mod tests;
 
@@ -56,37 +55,6 @@ const SUCCESS: [&str; 7] = [
     "doctor.deleted",
 ];
 
-/// Refusals that are not in the message file, with the names they stand for.
-fn refusals() -> BTreeMap<String, String> {
-    let path = || PathBuf::from("{path}");
-    [
-        (
-            "not_empty",
-            PlanError::NotEmpty {
-                directory: path(),
-                entries: vec!["{files}".to_owned()],
-                more: 0,
-            },
-        ),
-        ("not_a_directory", PlanError::NotADirectory { path: path() }),
-        ("busy", PlanError::Busy { staging: path() }),
-        (
-            "changed_meanwhile",
-            PlanError::ChangedMeanwhile { path: path() },
-        ),
-        (
-            "bad_state",
-            PlanError::BadState {
-                file: path(),
-                reason: "{reason}".to_owned(),
-            },
-        ),
-    ]
-    .into_iter()
-    .map(|(name, error)| (format!("refusal.{name}"), error.to_string()))
-    .collect()
-}
-
 /// Every quoted message, by `section.key`.
 fn messages(source: &str) -> Result<BTreeMap<String, String>, String> {
     let table: toml::Table = source.parse().map_err(|e| format!("messages: {e}"))?;
@@ -111,10 +79,15 @@ fn messages(source: &str) -> Result<BTreeMap<String, String>, String> {
     Ok(found)
 }
 
+/// Texts of error types that no command shows by themselves: a stop is said as
+/// `error.stopped`, and only `agents sync` of a project's own tools refuses a
+/// source.
+const NEVER_SHOWN: [&str; 2] = ["refusal.interrupted", "agents.invalid_source"];
+
 /// Checks the pages, by path and text, against the message file.
 pub fn check(source: &str, pages: &[(String, String)]) -> Result<(), Vec<String>> {
     let mut known = messages(source).map_err(|problem| vec![problem])?;
-    known.extend(refusals());
+    known.extend(errors::texts());
     let mut problems = Vec::new();
     let mut quoted: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
     for (path, text) in pages {
@@ -143,7 +116,9 @@ pub fn check(source: &str, pages: &[(String, String)]) -> Result<(), Vec<String>
             }
         }
     }
-    let without: BTreeSet<&str> = NOT_PROBLEMS.iter().chain(&SUCCESS).copied().collect();
+    problems.extend(quotes::check(&known, pages));
+    let without = NOT_PROBLEMS.iter().chain(&SUCCESS).chain(&NEVER_SHOWN);
+    let without: BTreeSet<&str> = without.copied().collect();
     for name in &without {
         if !known.contains_key(*name) {
             problems.push(format!(

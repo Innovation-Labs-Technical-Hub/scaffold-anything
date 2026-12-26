@@ -66,3 +66,48 @@ fn a_skipped_message_that_is_gone_is_named() {
     );
     assert!(refused(&without, &pages()).contains("`done.next`"));
 }
+
+/// Scenario: documentation-site: Message quoted in a text
+#[test]
+fn a_quote_in_a_sentence_or_table_is_the_commands() {
+    let said = |text: &str| {
+        let mut all = pages();
+        all.push(("a.md".to_owned(), text.to_owned()));
+        check(EN, &all).err().unwrap_or_default().join("\n")
+    };
+    let table = "<!-- quotes: plan.create, error.prefix -->\n| `create` | `error: ` |\n";
+    assert_eq!(said(table), "");
+    let stale = said("<!-- quotes: plan.dry_run -->\nIt ends with\n`Nothing written.`\n");
+    assert!(
+        stale.contains("a.md: `plan.dry_run` now says: Nothing was written."),
+        "{stale}"
+    );
+    let unmarked = said("It ends with `Nothing was written.` there.\n");
+    assert!(unmarked.contains("mark it with"), "{unmarked}");
+    // In a block of code it is the command that speaks, not the page.
+    assert_eq!(said("```text\n`create`\n```\n"), "");
+    assert!(said("<!-- quotes: plan.gone -->\n`x`\n").contains("no message `plan.gone`"));
+}
+
+/// Scenario: documentation-site: Messages of the command
+#[test]
+fn every_text_of_an_error_type_needs_an_entry() {
+    for name in [
+        "refusal.in_the_way",
+        "flow.unknown_key_like",
+        "flow.held_back",
+        "given.syntax",
+        "finding.link",
+        "path.too_long",
+        "agents.io",
+    ] {
+        let mut without = pages();
+        let marker = format!("<!-- message: {name} -->");
+        without[1].1 = without[1].1.replace(&marker, "");
+        let said = refused(EN, &without);
+        assert!(
+            said.contains(&format!("no entry for `{name}`")),
+            "{name}: {said}"
+        );
+    }
+}

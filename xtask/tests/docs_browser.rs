@@ -145,6 +145,20 @@ fn each_fault_a_reader_would_meet_is_named() {
             format!("<main>{link}{held}</main>"),
             "the focus is trapped",
         ),
+        // Held by the first element, the walk never leaves it.
+        (
+            "keyboard",
+            format!("<main>{held}{link}{link}</main>"),
+            "the keyboard does not reach",
+        ),
+        // A shadow that is there anyway says nothing about the focus.
+        (
+            "keyboard",
+            format!(
+                "<style>a{{box-shadow:0 0 0 2px red}}a:focus-visible{{outline:none}}</style>{good}"
+            ),
+            "the focus cannot be seen",
+        ),
     ];
     for (only, body, fault) in faults {
         let (passed, said) = check(site(&body).path(), only, None);

@@ -123,6 +123,11 @@ message that reports a problem SHALL have an entry.
 - **WHEN** a quoted message changes, or the command gets a problem message that no entry quotes
 - **THEN** the step fails and names the message
 
+#### Scenario: Message quoted in a text
+
+- **WHEN** a sentence or a table quotes a message without a mark, or a marked one no longer says what it says
+- **THEN** the step fails and names the message
+
 ### Requirement: Links into the repository lead somewhere
 
 The step SHALL follow each link a page has to a file of this repository, and

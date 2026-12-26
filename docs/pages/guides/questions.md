@@ -39,6 +39,7 @@ back to the last question, or stop.
 
 ## Stopping
 
+<!-- quotes: error.stopped, error.cancelled -->
 | You | The command says | Exit code |
 | --- | --- | --- |
 | Press Ctrl+C | `Stopped. Nothing was written.` | 130 |

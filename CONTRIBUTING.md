@@ -36,7 +36,7 @@ can run alone, for example `cargo xtask clippy`.
 | `spec` | a spec or an open change is not valid |
 | `scenarios` | a scenario has no test that names it |
 | `boundaries` | an engine crate uses a clock, files, a process or a crate it may not |
-| `docs` | the documentation site cannot be built, or a page of it has a link that leads nowhere |
+| `docs` | the documentation site cannot be built, a page of it has a link that leads nowhere, also into this repository, or a quoted message is wrong or a problem message has no entry |
 | `catalog` | a module breaks a rule, a version is not pinned, an option is not tested |
 | `matrix` | a combination the questions allow does not compose |
 | `golden` | generated output changed; accept it with `cargo xtask golden update` |

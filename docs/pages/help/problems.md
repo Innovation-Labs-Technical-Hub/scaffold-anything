@@ -3,6 +3,7 @@ title: Solve a problem
 description: The messages of the command, what causes each and what to do.
 ---
 
+<!-- quotes: error.prefix -->
 Words in braces stand for your own paths, names and reasons. The command puts
 `error: ` before an error.
 
@@ -92,6 +93,138 @@ None fits the name of the project: {reason}.
 
 No short name can be made from the name of the project. Type a short name, such as `my-project`.
 
+## Answers that do not fit the questions
+
+The command refuses these with exit code 1 and writes nothing. In the terminal,
+a question can answer with `This cannot be used:` and the same text. Every key
+and its values are listed under
+[Questions and options](/scaffold-anything/reference/questions/).
+
+<!-- message: flow.unknown_key_like -->
+```text
+`{key}` is not a known key; did you mean `{closest}`?
+```
+
+No question has this key, and one with a similar name exists. Correct the key.
+
+<!-- message: flow.unknown_key -->
+```text
+`{key}` is not a known key
+```
+
+No question has this key. Remove it or correct it.
+
+<!-- message: flow.not_asked -->
+```text
+`{key}` does not apply with the other answers; remove it
+```
+
+The key belongs to a question that your other answers do not ask. Remove it.
+
+<!-- message: flow.held_back -->
+```text
+leave out of the answers what is not offered yet:
+  - `{key}`: `{value}`. {reason}
+```
+
+The answers choose something this version does not offer. Each line names one and why. Leave them out. See [Limits of this version](/scaffold-anything/help/limits/).
+
+<!-- message: flow.not_offered -->
+```text
+`{key}`: `{value}` is not offered with the other answers; choose from: {values}
+```
+
+This value cannot be combined with your other answers. Choose one of the values named.
+
+<!-- message: flow.nothing_offered -->
+```text
+`{key}`: `{value}` is not offered; this version has no tested option here yet
+```
+
+This version has nothing tested to choose here. Leave the key out.
+
+<!-- message: flow.needs -->
+```text
+`{key}`: `{value}` needs `{needed}`; add it, or leave `{value}` out
+```
+
+One choice is of no use without another. Add the other one, or leave this one out.
+
+<!-- message: flow.wants_a_list -->
+```text
+`{key}` must be a list
+```
+
+Write the value in brackets, such as `["web"]`.
+
+<!-- message: flow.wants_one_text -->
+```text
+`{key}` must be one text
+```
+
+Write one text, not a list.
+
+<!-- message: flow.name -->
+```text
+`{key}`: `{value}` cannot be used: {reason}
+```
+
+A name you gave cannot be used. The reason says why. Give another.
+
+## A mistake in an answers file
+
+The command shows these after the name of the file, as in
+`error: answers.toml: ` and the text. See
+[Use an answers file](/scaffold-anything/guides/answers-file/). Exit code 1.
+
+<!-- message: given.syntax -->
+```text
+it is not valid TOML: {reason}
+```
+
+The file is not valid TOML. The reason names the line.
+
+<!-- message: given.schema_missing -->
+```text
+`schema` is missing; add `schema = 1`
+```
+
+The line with the number of the format is missing. Add it at the top.
+
+<!-- message: given.schema_unknown -->
+```text
+`schema` is {found}, and this version of scaffold reads 1
+```
+
+The file has another format number than this version reads.
+
+<!-- message: given.type -->
+```text
+`{key}` must be {expected}
+```
+
+A value has the wrong type. Write what is expected.
+
+<!-- message: given.name -->
+```text
+`{key}` cannot be used: {reason}
+```
+
+A name in the file cannot be used. The reason says why.
+
+<!-- message: given.unknown_key -->
+```text
+`{key}` is not a known key
+```
+
+`[generator]` has a key that is not known. `scaffold` writes that table itself: remove it from an answers file of your own.
+
+## Arguments the command does not take
+
+A wrong or unknown argument, and `--default` together with `--answers`, are
+refused with `error: `, the reason and the usage. Exit code 2. See
+[Commands](/scaffold-anything/reference/commands/).
+
 ## While it runs
 
 <!-- message: error.cancelled -->
@@ -148,7 +281,8 @@ The terminal could not be used for the questions. Use `--default` or an answers 
 the project cannot be composed: {reason}
 ```
 
-The project could not be put together. That is a fault of `scaffold`. [Report it](/scaffold-anything/help/report/).
+The project could not be put together. That is a fault of `scaffold`, and so is
+a message about modules or templates that is not on this page. [Report it](/scaffold-anything/help/report/).
 
 <!-- message: error.sources -->
 ```text
@@ -238,6 +372,95 @@ Edit skills in .agents/skills/ only, then run `npm --prefix tools run sync:agent
 
 The same. Edit the source, then run the command it names.
 
+Under `The agent files have problems:` it lists what it found, one line each.
+The sync is `mise run agents:sync`, or `npm --prefix tools run sync:agents`.
+
+<!-- message: finding.agents_missing -->
+```text
+AGENTS.md is missing: it is the only instruction file
+```
+
+`AGENTS.md` was removed. Restore it from Git.
+
+<!-- message: finding.agents_too_large -->
+```text
+AGENTS.md has {bytes} bytes, more than the 32768 some agents read: move procedures into skills
+```
+
+The file is longer than some agents read. Move procedures into skills.
+
+<!-- message: finding.claude_missing -->
+```text
+CLAUDE.md is missing: run the sync to create it
+```
+
+Run the sync.
+
+<!-- message: finding.claude_not_an_import -->
+```text
+CLAUDE.md must contain only `@AGENTS.md`: move its content into AGENTS.md
+```
+
+Something was written into `CLAUDE.md`. Move it into `AGENTS.md`.
+
+<!-- message: finding.link -->
+```text
+{path} is a symbolic link, and the sync writes only plain files: remove the link, then run the sync
+```
+
+A link stands where the sync writes. Remove it and run the sync.
+
+<!-- message: finding.in_the_way -->
+```text
+{path} is a file where a directory belongs, or the other way around: move it away, then run the sync
+```
+
+A file and a directory are in each other's place. Move it away and run the sync.
+
+<!-- message: finding.invalid_skill -->
+```text
+{path}: {reason}
+```
+
+A skill is not valid. The path names it and the reason says what is wrong. Repair the source under `.agents/skills/`.
+
+<!-- message: finding.generated_missing -->
+```text
+{path} is missing: run the sync
+```
+
+A copy of a skill is missing. Run the sync.
+
+<!-- message: finding.generated_differs -->
+```text
+{path} differs from its source: edit the source under .agents/skills, then run the sync
+```
+
+A copy was edited, or its source changed. Edit the source, then run the sync.
+
+<!-- message: finding.generated_stale -->
+```text
+{path} has no source file: move it to .agents/skills to keep it; the sync removes it
+```
+
+A copy has no source any more. Move it to `.agents/skills/` to keep it.
+
+<!-- message: finding.skill_without_source -->
+```text
+{path} has no source: move it to .agents/skills and run the sync
+```
+
+A skill was written into a directory of one agent only. Move it to `.agents/skills/`.
+
+It can also fail to read the agent files:
+
+<!-- message: agents.io -->
+```text
+{path}: {reason}
+```
+
+A file or directory of the agent files could not be read. Remove the cause the system names.
+
 ## A directory is refused
 
 <!-- message: refusal.not_empty -->
@@ -274,6 +497,100 @@ A file changed while the command worked. Run the command again.
 ```
 
 What `scaffold` recorded in the project cannot be read. Restore `.scaffold/` from Git.
+
+<!-- message: refusal.dangling_link -->
+```text
+{path} is a symbolic link that leads nowhere
+```
+
+The directory you named is a link to something that is not there. Name another directory, or repair the link.
+
+<!-- message: refusal.directory_name -->
+```text
+a directory cannot be named `{name}`: {reason}
+```
+
+A directory that the command would create has a name that Linux, macOS or Windows refuses. The reason says which rule. Give another name.
+
+<!-- message: refusal.link -->
+```text
+{path} is a symbolic link where the project has a directory; scaffold does not write through links
+```
+
+A directory of the project was replaced by a link. Put a real directory there and run the command again.
+
+<!-- message: refusal.in_the_way -->
+```text
+{path} is not a directory, but the project needs one there
+```
+
+A file stands where the project needs a directory, for example a file named `services`. Move or rename it and run the command again.
+
+<!-- message: refusal.foreign_staging -->
+```text
+{path} is where scaffold prepares files, but scaffold did not make what is there; look at it, move it away and try again
+```
+
+Something that `scaffold` did not make has the name it prepares files under. Look at it, move it away and run the command again.
+
+<!-- message: refusal.other_owner -->
+```text
+{path} belongs to another user; run the command as that user, who can also restore what a killed run changed
+```
+
+A run of another user left files there. Run the command as that user.
+
+<!-- message: refusal.unfinished -->
+```text
+an earlier run was killed while it changed {path}
+```
+
+A run was killed there while the command was looking. Run `scaffold new` on that directory to restore the files.
+
+<!-- message: refusal.io -->
+```text
+cannot {action} {path}: {reason}
+```
+
+The system refused to read or write a path, for example for missing permission or a full disk. The reason is what the system said. Remove the cause and run the command again.
+
+<!-- message: refusal.not_undone -->
+```text
+{reason}; undoing the change failed too: {reason}; run the command again to restore the files
+```
+
+Writing failed, and putting the files back failed too. Remove the cause named first, then run the command again: it restores the files.
+
+A path that cannot be part of a project is refused with one of these. It comes
+from what `scaffold` recorded in the project: restore `.scaffold/` from Git.
+
+<!-- message: path.name -->
+```text
+`{path}` is not a portable path: {reason}
+```
+
+A name in the path cannot be stored on every system.
+
+<!-- message: path.not_ascii -->
+```text
+`{path}` is not a portable path: it has characters that platforms store differently
+```
+
+The path has characters outside ASCII.
+
+<!-- message: path.git_directory -->
+```text
+`{path}` leads into a `.git` directory
+```
+
+The path leads into Git's own directory.
+
+<!-- message: path.too_long -->
+```text
+`{path}` is longer than 180 characters
+```
+
+The path is too long for tools on Windows.
 
 ## After creating a project
 

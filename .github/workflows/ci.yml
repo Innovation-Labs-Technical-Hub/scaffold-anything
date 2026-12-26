@@ -171,7 +171,8 @@ jobs:
           # A group of its own, to end all it starts as Ctrl+C does.
           setsid mise run dev > "${RUNNER_TEMP}/dev.log" 2>&1 &
           dev=$!
-          for address in http://localhost:3000 http://localhost:8025; do
+          for address in http://localhost:3000 http://localhost:3001/health \
+            http://localhost:8025; do
             curl --fail --silent --show-error --output /dev/null \
               --retry 60 --retry-delay 2 --retry-all-errors "${address}"
           done

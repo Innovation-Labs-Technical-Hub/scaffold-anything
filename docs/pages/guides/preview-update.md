@@ -9,8 +9,10 @@ description: Show what would be written, run the command again, and keep your ch
 scaffold new shop --default --dry-run
 ```
 
-It shows the answers and every file it would write, ends with
-`Nothing was written.` and changes nothing.
+<!-- quotes: plan.dry_run -->
+For a new directory it shows the answers and every file it would write. In a
+project that exists it shows only the plan: each file under one of the groups
+below. It ends with `Nothing was written.` and changes nothing.
 
 ## Run it again
 
@@ -23,6 +25,7 @@ scaffold new shop --default
 
 The plan lists every file under one of these:
 
+<!-- quotes: plan.unchanged, plan.create, plan.update, plan.remove, plan.orphan, plan.conflict -->
 | Group | Means |
 | --- | --- |
 | `unchanged` | It already has the right content |
