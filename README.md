@@ -17,6 +17,8 @@ their systems. The other stacks arrive one tested stack at a time; what is not
 tested is not offered. To try it, [download a release for testers](#download) or
 [build it from source](#try-it-from-source).
 
+**Documentation:** <https://innovation-labs-technical-hub.github.io/scaffold-anything/>
+
 ## Download
 
 A release for testers is a prerelease under
