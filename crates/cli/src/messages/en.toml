@@ -120,3 +120,11 @@ agents = "Agent files that need attention:"
 agents_fix = "Edit skills in .agents/skills/ only, then run `npm --prefix tools run sync:agents`."
 unfinished = "An earlier run was killed while it changed {path}. Run `scaffold new {argument}` to restore the files."
 state = "What scaffold recorded cannot be read: {reason}"
+
+# What the documentation says beside each exit code.
+[exit]
+done = "Done. `doctor` found the project in order."
+failed = "It failed or was declined, or `doctor` found a problem."
+usage = "Wrong usage."
+kept = "Done, but files you changed were kept."
+stopped = "Stopped, for example with Ctrl+C."
