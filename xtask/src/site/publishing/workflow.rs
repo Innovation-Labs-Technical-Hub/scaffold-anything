@@ -122,9 +122,11 @@ pub fn shape(text: &str) -> Vec<String> {
 fn flatten(at: &str, block: &BTreeMap<String, String>, lines: &mut Vec<String>) {
     for (key, value) in block {
         let path = format!("{at}{key}");
+        // A step's own name, not one of its options.
+        let step = at.trim_end_matches(|c: char| c == '.' || c.is_ascii_digit());
         let free = key == "timeout-minutes"
             || key == "if"
-            || (key == "name" && at.contains(".steps."))
+            || (key == "name" && step.rsplit('.').next() == Some("steps"))
             || (key == "run" && at.starts_with("jobs.deploy."));
         if key == "steps" {
             for (number, step) in listed(value).iter().enumerate() {
@@ -182,12 +184,16 @@ pub fn holds(condition: &str, context: &BTreeMap<String, String>) -> bool {
     })
 }
 
-/// The value of `${{ name }}`, or the text itself.
+/// The text with each `${{ name }}` in it replaced by what the name stands for.
 pub fn evaluated(written: &str, context: &BTreeMap<String, String>) -> String {
-    let inner = written
-        .strip_prefix("${{")
-        .and_then(|rest| rest.strip_suffix("}}"));
-    inner.map_or_else(|| written.to_owned(), |name| operand(name.trim(), context))
+    let mut parts = written.split("${{");
+    let mut said = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let (name, rest) = part.split_once("}}").expect("the end of an expression");
+        said.push_str(&operand(name.trim(), context));
+        said.push_str(rest);
+    }
+    said
 }
 
 /// A run of `ci` as GitHub tells the workflow about it: a push to `main` of this
@@ -196,6 +202,7 @@ pub fn push_to_main() -> BTreeMap<String, String> {
     [
         ("github.repository", "owner/name"),
         ("github.token", "token"),
+        ("github.run_attempt", "1"),
         ("github.event.workflow_run.event", "push"),
         ("github.event.workflow_run.head_branch", "main"),
         (

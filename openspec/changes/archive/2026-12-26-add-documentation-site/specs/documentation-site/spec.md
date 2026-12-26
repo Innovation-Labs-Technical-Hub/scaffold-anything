@@ -190,6 +190,11 @@ that commit with `cargo xtask docs`.
 - **WHEN** `ci` ran for a pull request, also of a fork whose branch is named `main`, at night, for another branch or a tag, or did not end with success
 - **THEN** nothing is built and nothing is published
 
+#### Scenario: A publication run again
+
+- **WHEN** a publication is run again, all of it or only the job that publishes
+- **THEN** that job finds one site under the name it asks for, the one that was built last
+
 ### Requirement: Only the publication may write
 
 Only the job that publishes SHALL have the rights to write the site, and also

@@ -63,6 +63,46 @@ fn a_push_to_main_that_passed_is_built_from_its_commit_and_published() {
     assert_eq!(entries(&handed["with"])["path"], "docs/dist");
 }
 
+/// The `with` of the step of a job that uses an action.
+fn options(job: &str, action: &str) -> BTreeMap<String, String> {
+    let step = steps(job).into_iter().find(|step| {
+        let used = step.get("uses");
+        used.is_some_and(|used| used.starts_with(action))
+    });
+    entries(step.expect(action).get("with").map_or("", String::as_str))
+}
+
+/// Scenario: documentation-site: A publication run again
+#[test]
+fn a_publication_run_again_finds_the_one_site_it_built_last() {
+    let upload = options("build", "actions/upload-pages-artifact@");
+    let deploy = options("deploy", "actions/deploy-pages@");
+    let outputs = entries(jobs()["build"].get("outputs").map_or("", String::as_str));
+    let mut context = push_to_main();
+    // A run keeps what each attempt handed over, and both actions fall back on
+    // this name.
+    let named = |with: &BTreeMap<String, String>, option: &str| {
+        let name = with.get(option).map_or("github-pages", String::as_str);
+        name.to_owned()
+    };
+    let mut kept: Vec<String> = Vec::new();
+    // All of the run again builds; only the job that publishes does not.
+    for (attempt, builds) in [("1", true), ("2", true), ("3", false), ("4", true)] {
+        context.insert("github.run_attempt".to_owned(), attempt.to_owned());
+        if builds {
+            kept.push(evaluated(&named(&upload, "name"), &context));
+            for (output, value) in &outputs {
+                let value = evaluated(value, &context);
+                context.insert(format!("needs.build.outputs.{output}"), value);
+            }
+        }
+        let asked = evaluated(&named(&deploy, "artifact_name"), &context);
+        let found = kept.iter().filter(|name| **name == asked).count();
+        assert_eq!(found, 1, "attempt {attempt}: {asked} among {kept:?}");
+        assert_eq!(Some(&asked), kept.last(), "attempt {attempt}");
+    }
+}
+
 /// Scenario: documentation-site: Run that publishes nothing
 #[test]
 fn no_other_run_of_ci_publishes() {
@@ -104,6 +144,7 @@ env.ASTRO_TELEMETRY_DISABLED = 1
 env.CARGO_TERM_COLOR = never
 env.DO_NOT_TRACK = 1
 jobs.build.if
+jobs.build.outputs.artifact = github-pages-${{ github.run_attempt }}
 jobs.build.runs-on = ubuntu-24.04
 jobs.build.steps.0.name
 jobs.build.steps.0.uses = actions/checkout
@@ -121,6 +162,7 @@ jobs.build.steps.4.name
 jobs.build.steps.4.run = cargo xtask docs
 jobs.build.steps.5.name
 jobs.build.steps.5.uses = actions/upload-pages-artifact
+jobs.build.steps.5.with.name = github-pages-${{ github.run_attempt }}
 jobs.build.steps.5.with.path = docs/dist
 jobs.build.timeout-minutes
 jobs.deploy.concurrency.cancel-in-progress = false
@@ -141,6 +183,7 @@ jobs.deploy.steps.0.shell = bash
 jobs.deploy.steps.1.if
 jobs.deploy.steps.1.name
 jobs.deploy.steps.1.uses = actions/deploy-pages
+jobs.deploy.steps.1.with.artifact_name = ${{ needs.build.outputs.artifact }}
 jobs.deploy.timeout-minutes
 name = publish-docs
 on.workflow_run.branches = [main]
@@ -164,9 +207,9 @@ fn whatever_is_added_to_the_workflow_is_noticed() {
     let text = read(FILE);
     // What stands in the workflow once, and what it becomes with an addition.
     let publish = "      - name: Publish the site\n";
-    let condition = "        if: steps.order.outputs.publish == 'true'\n";
+    let asked_for = "          artifact_name: ${{ needs.build.outputs.artifact }}\n";
     let additions = [
-        (condition, "%        with:\n          preview: true\n"),
+        (asked_for, "%          preview: true\n"),
         (publish, "      - run: git clone x . && cargo build\n%"),
         (publish, "      - uses: actions/checkout@v7\n%"),
         ("\njobs:\n", "%  more:\n    permissions: write-all\n"),
@@ -184,7 +227,10 @@ fn whatever_is_added_to_the_workflow_is_noticed() {
             "permissions: write-all\n",
         ),
         ("        shell: bash\n", "%        working-directory: x\n"),
-        ("          path: docs/dist\n", "%          name: x\n"),
+        (
+            "          path: docs/dist\n",
+            "%          include-hidden-files: true\n",
+        ),
         (
             "          persist-credentials: false\n",
             "%          repository: a/b\n",
