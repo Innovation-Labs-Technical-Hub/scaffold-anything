@@ -229,13 +229,18 @@ command_not_found_handle() {
 
 /// What `gh` answers in these tests: `RUNS` for the runs of `ci`, only the first
 /// line of them without `--paginate`, and `ATTEMPTS` for one attempt of a run.
-/// Any other use of it is written down like a program.
+/// A read is answered only with the filter the answer is taken by here, as these
+/// tests do not run the filter. Any other use of it is written down like a
+/// program.
 const GH: &str = r#"gh() {
   [ "$1" = api ] || { echo "gh $1" >> "${RAN}"; return 4; }
   [ -n "${GH_TOKEN:-}" ] && [ -z "${DOWN:-}" ] || return 4
   shift
   local pages=first
   if [ "$1" = --paginate ]; then pages=all; shift; fi
+  local filter=.conclusion
+  case "$1" in *'/runs?'*) filter='.workflow_runs[] | "\(.run_number) \(.id) \(.run_attempt) \(.conclusion)"' ;; esac
+  [ "${2:-}" = --jq ] && [ "${3:-}" = "${filter}" ] && [ "$#" = 3 ] || { echo "gh api $*" >> "${RAN}"; return 1; }
   case "$1" in
     "repos/owner/name/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=100")
       if [ "${pages}" = all ]; then printf '%s\n' "${RUNS}"; else printf '%s\n' "${RUNS%%$'\n'*}"; fi ;;
