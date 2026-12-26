@@ -18,6 +18,8 @@ below. It ends with `Nothing was written.` and changes nothing.
 
 In a project that `scaffold` generated, the same command writes again what is
 missing or outdated. It uses the answers stored in `.scaffold/answers.toml`.
+Files you deleted on purpose come back too, such as those of the sample. Commit
+first: then `git status` shows what the command changed, and Git can undo it.
 
 ```sh
 scaffold new shop --default

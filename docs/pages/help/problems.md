@@ -372,7 +372,8 @@ Edit skills in .agents/skills/ only, then run `npm --prefix tools run sync:agent
 
 The same. Edit the source, then run the command it names.
 
-Under `The agent files have problems:` it lists what it found, one line each.
+<!-- quotes: doctor.agents -->
+Under `Agent files that need attention:` it lists what it found, one line each.
 The sync is `mise run agents:sync`, or `npm --prefix tools run sync:agents`.
 
 <!-- message: finding.agents_missing -->

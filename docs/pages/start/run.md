@@ -58,7 +58,7 @@ server in the settings of `services/api/`. See
 
 1. Open <http://localhost:3000> and create an account.
 2. Open <http://localhost:8025>, where the confirmation mail was caught.
-3. Follow the link in the mail, then sign in.
+3. Follow the link in the mail. It confirms the address and signs you in.
 
 ## Stop
 
