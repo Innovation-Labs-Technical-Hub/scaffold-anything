@@ -11,6 +11,8 @@ mod html;
 mod links;
 mod messages;
 mod pages;
+#[cfg(test)]
+mod publishing;
 mod repository;
 #[cfg(test)]
 mod tests;
