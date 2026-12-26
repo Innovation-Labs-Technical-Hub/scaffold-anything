@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { createServer } from 'node:net';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { PASSWORD, startTestService, WEB } from './testing.ts';
-import worker from './worker.ts';
+import worker, { fromWebApp } from './worker.ts';
 
 let testing: Awaited<ReturnType<typeof startTestService>>;
 beforeAll(async () => {
@@ -37,6 +37,7 @@ const bindings = (smtp: string) => ({
   WEB_ORIGIN: WEB,
   SMTP_URL: smtp,
   MAIL_FROM: 'sample@example.com',
+  // As a project from before the two entrances has it. It changes nothing.
   CLIENT_IP_HEADER: 'x-client-address',
 });
 
@@ -64,4 +65,38 @@ test('without its secret the Worker serves nobody', async () => {
   const answer = await worker.fetch(new Request(`${WEB}/health`), incomplete, { waitUntil });
   expect(answer.status).toBe(503);
   expect(said.mock.calls.join()).toContain('AUTH_SECRET: is missing');
+});
+
+/** Signs in with wrong passwords, five times in a row, and returns what each led to. */
+async function wrongPasswords(
+  entrance: typeof worker,
+  headersOf: (attempt: number) => Record<string, string>,
+) {
+  const statuses: number[] = [];
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const request = new Request(`${WEB}/api/auth/sign-in/email`, {
+      method: 'POST',
+      headers: { origin: WEB, 'content-type': 'application/json', ...headersOf(attempt) },
+      body: JSON.stringify({ email: `${randomUUID()}@example.com`, password: PASSWORD }),
+    });
+    const waitUntil = () => undefined;
+    const answer = await entrance.fetch(request, bindings('smtp://127.0.0.1:1'), { waitUntil });
+    statuses.push(answer.status);
+  }
+  return statuses;
+}
+
+test('from outside, attempts count by the address Cloudflare gives, not by one a client names', async () => {
+  const from = (address: string) => (attempt: number) => ({
+    'cf-connecting-ip': address,
+    'x-client-address': `203.0.113.${attempt}`,
+  });
+  expect(await wrongPasswords(worker, from('198.51.100.20'))).toEqual([401, 401, 401, 429, 429]);
+  expect((await wrongPasswords(worker, from('198.51.100.21')))[0]).toBe(401);
+});
+
+test('from the web app, attempts count by the address it gives', async () => {
+  const from = (address: string) => () => ({ 'x-client-address': address });
+  expect(await wrongPasswords(fromWebApp, from('198.51.100.22'))).toEqual([401, 401, 401, 429, 429]);
+  expect((await wrongPasswords(fromWebApp, from('198.51.100.23')))[0]).toBe(401);
 });

@@ -57,7 +57,7 @@ They come from the environment and are checked at the start, in
 | `WEB_ORIGIN` | The address of the web app. A request from another origin changes nothing |
 | `APP_ORIGINS` | The apps outside the browser that may use the service, such as `scaffold-sample://`, with commas between them. Without it, only the web app may |
 | `SMTP_URL`, `MAIL_FROM` | The mail server and the sender |
-| `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client |
+| `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client. Cloudflare Workers do not use it |
 | `HOST`, `PORT` | Where it listens. Without them, `127.0.0.1` and 3001 |
 
 An app names itself in the header `expo-origin`, as the client of Better Auth
@@ -74,7 +74,9 @@ Sign-in attempts are counted by the address of the client, not by account.
 Counted by account, anybody could lock somebody else out with wrong passwords.
 An attack from many addresses is therefore not slowed down here. Behind a proxy
 without `CLIENT_IP_HEADER`, all clients have the address of the proxy and are
-counted as one.
+counted as one. Set it only where nobody reaches the service around that proxy,
+and to a header the proxy always sets itself. Otherwise a client names a new
+address with each attempt, and nothing slows it down.
 
 ## Deploy
 
@@ -104,7 +106,16 @@ plan allows. Once:
 5. `bun run wrangler deploy`, which refuses while a secret is missing.
 
 After that, `bun run migrate` and `bun run wrangler deploy` for each new version.
-The Worker has no address of its own: only the web app reaches it.
+The Worker has no address of its own. It has two entrances, which differ in what
+they believe about the address of a client:
+
+- A web app reaches it through a binding with the entrypoint `fromWebApp`, and
+  names the client in `x-client-address`. No address leads to this entrance.
+- For clients that reach it directly, give it an address with `routes` in
+  `wrangler.jsonc`. There, only `cf-connecting-ip` counts, which Cloudflare sets
+  whatever the client sent. A web app in a container comes in here too: it has no
+  binding, so all of its users have the address of its server and count as one
+  client.
 
 ## Add a module
 

@@ -45,9 +45,10 @@ every request.
 | `HOST`, `PORT` | Where the built app listens. Without them, `127.0.0.1` and 3000 |
 | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client |
 
-The service gets the address of the client in `x-client-address`. Set its
-`CLIENT_IP_HEADER` to that name where only this app can reach it, so that it
-counts sign-in attempts by client.
+The service gets the address of the client in `x-client-address`, so that it
+counts sign-in attempts by client. In a container, set its `CLIENT_IP_HEADER` to
+that name, and let only this app reach it. On Cloudflare Workers, the binding in
+`wrangler.jsonc` leads to the entrance of the service that reads this header.
 
 ## Deploy
 
@@ -56,7 +57,8 @@ proxy `CLIENT_IP_HEADER`.
 
 **On Cloudflare Workers.** `src/worker.ts` is the entry, and `wrangler.jsonc` its
 configuration. Deploy the service first; its README has the steps. Then put
-your domain into `wrangler.jsonc`, and for each new version:
+your domain into `wrangler.jsonc`. For each new version, deploy the service
+first as well, because this app can need what only the new service has. Then:
 
 ```sh
 bun run build

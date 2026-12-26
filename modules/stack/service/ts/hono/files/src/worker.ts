@@ -13,7 +13,8 @@ interface Context {
   waitUntil(task: Promise<unknown>): void;
 }
 
-export default {
+/** An entrance of this Worker. `addressHeader` holds the address of the client there. */
+const entrance = (addressHeader: string) => ({
   async fetch(request: Request, bindings: Bindings, context: Context): Promise<Response> {
     const running: Promise<void>[] = [];
     let service: Awaited<ReturnType<typeof createService>>;
@@ -24,6 +25,8 @@ export default {
       const config = readConfig({
         ...Object.fromEntries(texts),
         DATABASE_URL: bindings.HYPERDRIVE.connectionString,
+        // Depends on the way in, so no setting may say otherwise.
+        CLIENT_IP_HEADER: addressHeader,
       });
       service = await createService({
         config,
@@ -41,4 +44,13 @@ export default {
       context.waitUntil(Promise.all(running).then(service.close));
     }
   },
-};
+});
+
+/** Where requests from outside arrive. Cloudflare sets this header, whatever a client sent. */
+export default entrance('cf-connecting-ip');
+
+/**
+ * Where the web app sends its requests, which name the client. Only a binding
+ * that asks for `fromWebApp` leads here, and never an address.
+ */
+export const fromWebApp = entrance('x-client-address');

@@ -2903,9 +2903,10 @@
     | `HOST`, `PORT` | Where the built app listens. Without them, `127.0.0.1` and 3000 |
     | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client |
 
-    The service gets the address of the client in `x-client-address`. Set its
-    `CLIENT_IP_HEADER` to that name where only this app can reach it, so that it
-    counts sign-in attempts by client.
+    The service gets the address of the client in `x-client-address`, so that it
+    counts sign-in attempts by client. In a container, set its `CLIENT_IP_HEADER` to
+    that name, and let only this app reach it. On Cloudflare Workers, the binding in
+    `wrangler.jsonc` leads to the entrance of the service that reads this header.
 
     ## Deploy
 
@@ -2914,7 +2915,8 @@
 
     **On Cloudflare Workers.** `src/worker.ts` is the entry, and `wrangler.jsonc` its
     configuration. Deploy the service first; its README has the steps. Then put
-    your domain into `wrangler.jsonc`, and for each new version:
+    your domain into `wrangler.jsonc`. For each new version, deploy the service
+    first as well, because this app can need what only the new service has. Then:
 
     ```sh
     bun run build
@@ -3774,7 +3776,15 @@
       "workers_dev": false,
       "preview_urls": false,
       "routes": [{ "pattern": "www.example.com", "custom_domain": true }],
-      "services": [{ "binding": "API", "service": "order-desk-api" }],
+      // `fromWebApp` is the entrance of the service that believes this app about the
+      // address of a client. No address leads there, only a binding.
+      "services": [
+        {
+          "binding": "API",
+          "service": "order-desk-api",
+          "entrypoint": "fromWebApp"
+        }
+      ],
       "observability": { "enabled": true },
       "send_metrics": false
     }
@@ -4312,7 +4322,9 @@
           DATABASE_ADMIN_URL: ""
           DATABASE_URL: postgres://api:api@postgres:5432/postgres
           SMTP_URL: smtp://mailpit:1025
-          # No port is published: only the web app reaches it, and says who asks.
+          # No port is published, so only the other containers reach it, and a web app
+          # among them says who asks. Take this out before you publish a port: anybody
+          # could then name an address of their choice.
           CLIENT_IP_HEADER: x-client-address
           # From `[env]` in mise.toml, when the project has such apps.
           APP_ORIGINS: ${APP_ORIGINS:-}
@@ -4661,7 +4673,7 @@
     | `WEB_ORIGIN` | The address of the web app. A request from another origin changes nothing |
     | `APP_ORIGINS` | The apps outside the browser that may use the service, such as `order-desk://`, with commas between them. Without it, only the web app may |
     | `SMTP_URL`, `MAIL_FROM` | The mail server and the sender |
-    | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client |
+    | `CLIENT_IP_HEADER` | Behind a proxy only: the header in which it puts the address of the client. Cloudflare Workers do not use it |
     | `HOST`, `PORT` | Where it listens. Without them, `127.0.0.1` and 3001 |
 
     An app names itself in the header `expo-origin`, as the client of Better Auth
@@ -4678,7 +4690,9 @@
     Counted by account, anybody could lock somebody else out with wrong passwords.
     An attack from many addresses is therefore not slowed down here. Behind a proxy
     without `CLIENT_IP_HEADER`, all clients have the address of the proxy and are
-    counted as one.
+    counted as one. Set it only where nobody reaches the service around that proxy,
+    and to a header the proxy always sets itself. Otherwise a client names a new
+    address with each attempt, and nothing slows it down.
 
     ## Deploy
 
@@ -4708,7 +4722,16 @@
     5. `bun run wrangler deploy`, which refuses while a secret is missing.
 
     After that, `bun run migrate` and `bun run wrangler deploy` for each new version.
-    The Worker has no address of its own: only the web app reaches it.
+    The Worker has no address of its own. It has two entrances, which differ in what
+    they believe about the address of a client:
+
+    - A web app reaches it through a binding with the entrypoint `fromWebApp`, and
+      names the client in `x-client-address`. No address leads to this entrance.
+    - For clients that reach it directly, give it an address with `routes` in
+      `wrangler.jsonc`. There, only `cf-connecting-ip` counts, which Cloudflare sets
+      whatever the client sent. A web app in a container comes in here too: it has no
+      binding, so all of its users have the address of its server and count as one
+      client.
 
     ## Add a module
 
@@ -5704,15 +5727,15 @@
       "main": "src/worker.ts",
       "compatibility_date": "2026-12-01",
       "compatibility_flags": ["nodejs_compat"],
-      // Only the web app reaches it, through a binding. That is why it can believe
-      // the web app about the address of a client.
+      // It has no address of its own, and a web app reaches it through a binding. It
+      // can get one with "routes": sign-in attempts then count by the address that
+      // Cloudflare gives, whatever a client sends.
       "workers_dev": false,
       "preview_urls": false,
       "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "the-id-of-your-hyperdrive" }],
       "vars": {
         "WEB_ORIGIN": "https://www.example.com",
-        "MAIL_FROM": "no-reply@example.com",
-        "CLIENT_IP_HEADER": "x-client-address"
+        "MAIL_FROM": "no-reply@example.com"
       },
       // Set with `wrangler secret put`, and never written down here.
       "secrets": { "required": ["AUTH_SECRET", "SMTP_URL"] },
