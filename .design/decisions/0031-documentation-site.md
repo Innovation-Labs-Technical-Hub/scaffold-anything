@@ -33,5 +33,5 @@ Starlight and published on GitHub Pages.
   reason: `libvips` (LGPL-3.0-or-later, an optional part of the image tool of
   Astro, which the site does not use), `lightningcss` (MPL-2.0), and parts under
   BlueOak-1.0.0 and CC0-1.0. Those run at build time only. The published site
-  serves styles and scripts of Astro, Starlight and Pagefind, all MIT. Nothing
-  of these packages is committed or published with the tool.
+  serves styles and scripts of Astro, Starlight, Expressive Code and Pagefind,
+  all MIT. Nothing of these packages is committed or published with the tool.
