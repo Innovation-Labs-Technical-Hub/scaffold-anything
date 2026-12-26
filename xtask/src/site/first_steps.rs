@@ -76,7 +76,8 @@ fn example(engine: &Engine) -> Result<Tree, String> {
     engine.generate(&answers).map_err(|error| error.to_string())
 }
 
-/// The part under `## Settings` of a README of the example project.
+/// The table under `## Settings` of a README of the example project. The text
+/// around it speaks of files from where the README lies.
 pub fn settings(engine: &Engine, readme: &str) -> Result<String, String> {
     let tree = example(engine)?;
     let path = TreePath::new(readme).map_err(|error| error.to_string())?;
@@ -84,12 +85,18 @@ pub fn settings(engine: &Engine, readme: &str) -> Result<String, String> {
         .get(&path)
         .ok_or_else(|| format!("a new project has no {readme}"))?;
     let text = String::from_utf8_lossy(&file.bytes);
-    let section = text
+    let table: Vec<&str> = text
         .split_once("\n## Settings\n")
-        .map(|(_, after)| after.split("\n## ").next().unwrap_or_default().trim())
-        .filter(|section| section.contains("\n| "))
-        .ok_or_else(|| format!("{readme} has no table of settings under `## Settings`"))?;
-    Ok(format!("{section}\n"))
+        .map_or_default(|(_, after)| after.split("\n## ").next().unwrap_or_default())
+        .lines()
+        .filter(|line| line.starts_with('|'))
+        .collect();
+    if table.is_empty() {
+        return Err(format!(
+            "{readme} has no table of settings under `## Settings`"
+        ));
+    }
+    Ok(format!("{}\n", table.join("\n")))
 }
 
 /// What the command prints after it created the example. `messages` are the
