@@ -108,7 +108,10 @@ fn only_the_job_that_publishes_may_write_and_it_runs_nothing_of_the_repository()
     assert_eq!(jobs.keys().collect::<Vec<_>>(), ["build", "deploy"]);
     assert_eq!(jobs["build"].get("permissions"), None);
     let rights = entries(&jobs["deploy"]["permissions"]);
-    assert_eq!(rights, entries("id-token: write\npages: write"));
+    assert_eq!(
+        rights,
+        entries("actions: read\nid-token: write\npages: write")
+    );
     assert_eq!(
         entries(&jobs["deploy"]["environment"]),
         entries("name: github-pages")

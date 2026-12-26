@@ -192,14 +192,14 @@ that commit with `cargo xtask docs`.
 
 ### Requirement: Only the publication may write
 
-Only the job that publishes SHALL have the rights to write the site. It MUST run
-nothing of the repository, and the workflow MUST NOT take an artifact or a cache
-of another run.
+Only the job that publishes SHALL have the rights to write the site, and also
+the right to read the runs of `ci`. It MUST run nothing of the repository, and
+the workflow MUST NOT take an artifact or a cache of another run.
 
 #### Scenario: Rights of the publication
 
 - **WHEN** the workflow runs
-- **THEN** every other job may only read, the job that publishes checks out and compiles nothing, and every action is pinned by its commit
+- **THEN** every other job may only read the repository, the job that publishes may write the site and read the runs of `ci` and no more, it checks out and compiles nothing, and every action is pinned by its commit
 
 #### Scenario: Pages is not switched on
 
