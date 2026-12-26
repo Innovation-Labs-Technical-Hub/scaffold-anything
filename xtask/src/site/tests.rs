@@ -191,6 +191,25 @@ fn a_held_back_option_is_shown_only_as_not_offered_with_its_reason() {
     let mobile = row(&questions, "| `mobile` |");
     assert!(mobile.contains("Not offered yet:") && mobile.contains(reason));
     assert!(!row(&questions, "| `web` |").contains("Not offered"));
+    let section = |key: &str| {
+        let key = format!("Key: `{key}`");
+        let found = questions.split("\n## ").find(|part| part.contains(&key));
+        found.unwrap_or_else(|| panic!("no {key}")).to_owned()
+    };
+    let mobile = section("mobile.framework");
+    assert!(
+        mobile.contains("**Not offered yet:** A reason of the test."),
+        "{mobile}"
+    );
+    let desktop = section("desktop.framework");
+    assert!(
+        desktop.contains("**Not offered yet:** Its program"),
+        "{desktop}"
+    );
+    assert!(
+        !section("web.framework").contains("Not offered"),
+        "{questions}"
+    );
     let combinations = catalog_pages::combinations(&engine).expect("a page");
     let mobile = row(&combinations, "| `mobile` |");
     assert!(mobile.contains("| not yet.") && mobile.contains(reason));
