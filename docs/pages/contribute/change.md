@@ -22,8 +22,15 @@ working in [AGENTS.md](https://github.com/Innovation-Labs-Technical-Hub/scaffold
 An option is a module and catalog entries; the engine needs no new code. Add the
 module under `modules/`, the option in `catalog/options.toml`, its texts in
 `catalog/messages/en.toml` and a tested combination in `catalog/matrix.toml`.
-An option that is in no combination is not offered. Then accept the new output
-and look at the difference:
+An option that is in no combination is not offered. After a change of a
+`package.json` in `modules/`, write the lock files anew; this needs Bun and the
+network:
+
+```sh
+cargo xtask locks update
+```
+
+Then accept the new output and look at the difference:
 
 ```sh
 cargo xtask golden update
