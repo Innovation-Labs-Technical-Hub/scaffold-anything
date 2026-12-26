@@ -872,7 +872,10 @@
        with what only it uses.
     4. In `src/lib/explain.ts`, remove the sentences about projects and tasks.
     5. In `src/composition.test.ts` and `src/screens.test.tsx`, remove the tests
-       about them, and put `Welcome` where a test waits for `Garden`.
+       about them, put `Welcome` where a test waits for `Garden`, and open `/` where
+       one that stays opens `/projects/garden`. At the top of
+       `src/screens.test.tsx`, remove the line `import './app/projects/[id].tsx';`
+       as well: without its screen, the tests do not start.
     6. In `.maestro/sign-in.yaml`, remove the steps from the name of the project to the
        picture, and put `Welcome` in place of `Your projects` and `Garden`.
     7. Run `bun run check` at the root. It names what nobody uses any more.
