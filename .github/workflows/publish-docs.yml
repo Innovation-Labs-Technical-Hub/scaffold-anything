@@ -64,7 +64,9 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # `actions: read` to list the runs of `ci`, for the question below.
     permissions:
+      actions: read
       pages: write
       id-token: write
     environment:
