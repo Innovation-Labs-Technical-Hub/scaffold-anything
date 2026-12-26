@@ -57,7 +57,12 @@ pub fn entries(block: &str) -> BTreeMap<String, String> {
                 .collect::<Vec<_>>()
                 .join(" "),
             "|" => dedented(nested),
-            value => value.trim_matches('"').to_owned(),
+            value => {
+                // YAML would join such lines to the value, unseen by the tests.
+                let ends = nested.iter().all(|line| line.trim().is_empty());
+                assert!(ends, "`{key}` goes on in further lines");
+                value.trim_matches('"').to_owned()
+            }
         };
         found.insert(key.to_owned(), value.trim_end().to_owned());
     }
@@ -84,7 +89,10 @@ pub fn jobs() -> BTreeMap<String, BTreeMap<String, String>> {
 
 /// The steps of a job, in their order.
 pub fn steps(job: &str) -> Vec<BTreeMap<String, String>> {
-    let block = jobs()[job]["steps"].clone();
+    listed(&jobs()[job]["steps"])
+}
+
+fn listed(block: &str) -> Vec<BTreeMap<String, String>> {
     let level = block
         .lines()
         .find(|line| line.trim_start().starts_with("- "));
@@ -99,6 +107,51 @@ pub fn steps(job: &str) -> Vec<BTreeMap<String, String>> {
         }
     }
     steps.iter().map(|step| entries(step)).collect()
+}
+
+/// Every key of a workflow with its path, and the value of each that says what
+/// the workflow may do or what it runs, so that anything added is one line more.
+/// Left out are the values that other tests hold to their effect: conditions and
+/// the script of the job that publishes. Names of steps and time limits are free.
+pub fn shape(text: &str) -> Vec<String> {
+    let mut lines = Vec::new();
+    flatten("", &entries(text), &mut lines);
+    lines
+}
+
+fn flatten(at: &str, block: &BTreeMap<String, String>, lines: &mut Vec<String>) {
+    for (key, value) in block {
+        let path = format!("{at}{key}");
+        let free = key == "timeout-minutes"
+            || key == "if"
+            || (key == "name" && at.contains(".steps."))
+            || (key == "run" && at.starts_with("jobs.deploy."));
+        if key == "steps" {
+            for (number, step) in listed(value).iter().enumerate() {
+                flatten(&format!("{path}.{number}."), step, lines);
+            }
+            continue;
+        }
+        let block = value.starts_with([' ', '\n']).then(|| entries(value));
+        if let Some(block) = block.filter(|block| !block.is_empty()) {
+            flatten(&format!("{path}."), &block, lines);
+        } else if free {
+            lines.push(path);
+        } else {
+            lines.push(format!("{path} = {}", without_commit(key, value)));
+        }
+    }
+}
+
+/// An action without its commit, when it is pinned by one; otherwise as it is
+/// written.
+fn without_commit<'a>(key: &str, value: &'a str) -> &'a str {
+    let pinned =
+        |commit: &str| commit.len() == 40 && commit.bytes().all(|byte| byte.is_ascii_hexdigit());
+    match value.split_once('@') {
+        Some((action, commit)) if key == "uses" && pinned(commit) => action,
+        _ => value,
+    }
 }
 
 /// What an operand of a condition stands for.
@@ -158,10 +211,21 @@ pub fn push_to_main() -> BTreeMap<String, String> {
     .collect()
 }
 
+/// No program can be found, and each one asked for is written down.
+const NOTHING_TO_RUN: &str = r#"PATH=/nowhere
+readonly PATH
+command_not_found_handle() {
+  echo "$1" >> "${RAN}"
+  return 127
+}
+"#;
+
 /// What `gh` answers in these tests: `RUNS` for the runs of `ci`, only the first
 /// line of them without `--paginate`, and `ATTEMPTS` for one attempt of a run.
+/// Any other use of it is written down like a program.
 const GH: &str = r#"gh() {
-  [ -n "${GH_TOKEN:-}" ] && [ "$1" = api ] && [ -z "${DOWN:-}" ] || return 4
+  [ "$1" = api ] || { echo "gh $1" >> "${RAN}"; return 4; }
+  [ -n "${GH_TOKEN:-}" ] && [ -z "${DOWN:-}" ] || return 4
   shift
   local pages=first
   if [ "$1" = --paginate ]; then pages=all; shift; fi
@@ -177,7 +241,7 @@ const GH: &str = r#"gh() {
         fi
       done <<< "${ATTEMPTS}"
       return 1 ;;
-    *) return 1 ;;
+    *) echo "gh api $1" >> "${RAN}"; return 1 ;;
   esac
 }
 "#;
@@ -199,7 +263,8 @@ fn bash() -> PathBuf {
 }
 
 /// Runs the script of a step as the runner does, with the variables the step
-/// names. Gives back the outputs it wrote, or what it said when it failed.
+/// names, and with no program but the stand-in for `gh`. Gives back the outputs
+/// it wrote, or what it said when it failed or asked for a program.
 pub fn run_step(
     step: &BTreeMap<String, String>,
     answers: &[(&str, &str)],
@@ -207,9 +272,19 @@ pub fn run_step(
     assert_eq!(step["shell"], "bash");
     let directory = tempfile::tempdir().expect("a directory");
     let script = directory.path().join("step.sh");
-    fs::write(&script, format!("{GH}{}\n", step["run"])).expect("the script");
+    let run = &step["run"];
+    // A program named by its path would be found without `PATH`.
+    let by_path = run
+        .split([' ', '\n', '(', ';', '&', '|', '`'])
+        .find(|word| word.starts_with('/') || word.starts_with("./"));
+    if let Some(program) = by_path {
+        return Err(format!("the script names a program: {program}"));
+    }
+    fs::write(&script, format!("{NOTHING_TO_RUN}{GH}{run}\n")).expect("the script");
     let output = directory.path().join("output");
     fs::write(&output, "").expect("the outputs");
+    let asked_for = directory.path().join("ran");
+    fs::write(&asked_for, "").expect("the list of programs");
     let context = push_to_main();
     let mut command = Command::new(bash());
     command
@@ -219,11 +294,16 @@ pub fn run_step(
         .env_remove("DOWN")
         .env("GITHUB_REPOSITORY", &context["github.repository"])
         .env("GITHUB_OUTPUT", &output)
+        .env("RAN", &asked_for)
         .envs(answers.iter().copied());
     for (name, value) in entries(&step["env"]) {
         command.env(name, evaluated(&value, &context));
     }
     let ran = command.output().expect("bash runs");
+    let programs = fs::read_to_string(&asked_for).expect("the list of programs");
+    if !programs.is_empty() {
+        return Err(format!("the script asked for a program: {programs}"));
+    }
     if !ran.status.success() {
         let said = [ran.stdout, ran.stderr].concat();
         return Err(String::from_utf8_lossy(&said).into_owned());
