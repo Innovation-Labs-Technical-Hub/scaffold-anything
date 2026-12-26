@@ -26,6 +26,71 @@ fn answers() -> Answers {
     }
 }
 
+/// What version 0.0.1 stored for a project. Projects are out there with the hash
+/// of such a text: when its form changes, their answers look edited.
+const STORED: &str = "\
+# The answers this project was generated from. scaffold reads them to add to
+# or update the project; the project itself does not need them.
+
+platforms = [\"backend\", \"web\"]
+schema = 1
+services = [\"api\"]
+
+[generator]
+catalog = \"90cdf4ce632375900dff4d2451098a16c89506787b56d40b5d0c2b4cbfcb3788\"
+version = \"0.0.1\"
+
+[project]
+copyright_holder = \"The demo authors\"
+license = \"mit\"
+name = \"demo\"
+slug = \"demo\"
+year = 2026
+
+[service.api]
+framework = \"hono\"
+language = \"ts\"
+tenancy = \"none\"
+
+[web]
+framework = \"react-start\"
+";
+
+/// Scenario: answers-file: Same answers in another form
+#[test]
+fn the_stored_form_does_not_depend_on_the_form_of_the_file() {
+    let formatted = "\
+        web.framework='react-start'\r\n\
+        schema=1 # a comment\r\n\
+        services=[ 'api', ]\r\n\
+        platforms=[\r\n  'backend',\r\n  'web',\r\n]\r\n\
+        [service]\r\n\
+        api={language='ts',framework='hono',tenancy='none'}\r\n\
+        [project]\r\n\
+        year=2_026\r\n\
+        slug='demo'\r\n\
+        name='demo'\r\n\
+        license='mit'\r\n\
+        copyright_holder='The demo authors'\r\n\
+        [generator]\r\n\
+        version='0.0.1'\r\n\
+        catalog='90cdf4ce632375900dff4d2451098a16c89506787b56d40b5d0c2b4cbfcb3788'\r\n";
+    for text in [STORED, formatted] {
+        let given = Given::parse(text).expect("valid");
+        assert_eq!(given.to_stored().as_deref(), Some(STORED));
+    }
+    for (from, to) in [
+        ("\"mit\"", "\"apache-2.0\""),
+        ("\"backend\", \"web\"", "\"backend\""),
+        ("0.0.1", "0.0.2"),
+        ("name = \"demo\"\n", ""),
+        ("[generator]\n", "[project.generator]\n"),
+    ] {
+        let given = Given::parse(&STORED.replacen(from, to, 1)).expect("valid");
+        assert_ne!(given.to_stored().as_deref(), Some(STORED), "{to}");
+    }
+}
+
 #[test]
 fn stored_answers_are_read_back_unchanged() {
     let generator = Generator {

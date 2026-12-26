@@ -2,9 +2,11 @@ use std::fs;
 use std::path::Path;
 
 use scaffold_agent_files::{check, shown};
-use scaffold_plan::{Drift, PlanError, State, Target};
+use scaffold_answers::Given;
+use scaffold_plan::{ANSWERS_FILE, Drift, PlanError, State, Target};
 
 use crate::outcome::{Failure, Outcome};
+use crate::project::has_own_answers;
 use crate::report::line;
 use crate::texts::{fill, text};
 use crate::written::{agent_error, plan_error};
@@ -43,11 +45,19 @@ pub(crate) fn run(directory: &Path) -> Result<Outcome, Failure> {
     let drift = project
         .drift(target.path())
         .map_err(|error| plan_error(error, Some(target.path())))?;
+    // `scaffold new` goes by the answers, so other ones are not like other edits.
+    let has_own_answers =
+        Given::parse(&project.answers).is_ok_and(|given| has_own_answers(project, &given));
     for (kind, label) in [
         (Drift::Edited, text("doctor.edited")),
         (Drift::Deleted, text("doctor.deleted")),
     ] {
-        let files: Vec<_> = drift.iter().filter(|(_, drift)| *drift == kind).collect();
+        let files: Vec<_> = drift
+            .iter()
+            .filter(|(file, drift)| {
+                *drift == kind && (has_own_answers || file.as_str() != ANSWERS_FILE)
+            })
+            .collect();
         if !files.is_empty() {
             line(&label);
             for (file, _) in files {
@@ -55,9 +65,16 @@ pub(crate) fn run(directory: &Path) -> Result<Outcome, Failure> {
             }
         }
     }
+    if !has_own_answers {
+        line(&text("doctor.edited_answers"));
+        line(&format!("  {ANSWERS_FILE}"));
+    }
     let findings = check(target.path())
         .map_err(|error| Failure::Failed(agent_error(error, target.path()).to_string()))?;
     if findings.is_empty() {
+        if !has_own_answers {
+            return Ok(Outcome::NeedsAttention);
+        }
         line(&fill("doctor.healthy", path));
         return Ok(Outcome::Done);
     }

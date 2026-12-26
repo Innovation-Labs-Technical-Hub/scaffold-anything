@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use scaffold_answers::{Answers, Given};
 use scaffold_compose::Engine;
-use scaffold_plan::{Change, Plan, PlanError, Project, State, Target, restore};
+use scaffold_plan::{ANSWERS_FILE, Change, Plan, PlanError, Project, State, Target, restore};
 use scaffold_prompt::Terminal;
 use scaffold_tree::written;
 
@@ -212,8 +212,14 @@ impl Run<'_> {
         is_interactive: bool,
     ) -> Result<Outcome, Failure> {
         let path = written(target.path());
-        let file = target.path().join(".scaffold/answers.toml");
-        let stored = parse(&project.answers, &written(&file))?;
+        let file = written(&target.path().join(ANSWERS_FILE));
+        let stored = parse(&project.answers, &file)?;
+        if !project::has_own_answers(project, &stored) {
+            return Err(Failure::Failed(fill(
+                "error.edited_answers",
+                &[("file", &file)],
+            )));
+        }
         let differing = project::differences(given, &stored);
         if !differing.is_empty() {
             let keys = differing.join(", ");

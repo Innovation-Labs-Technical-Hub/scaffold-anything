@@ -31,9 +31,20 @@ Changed by you, which is fine:
 Deleted by you, which is fine:
 ```
 
+Comments and another format in `.scaffold/answers.toml` are such an edit.
+
 ## Something needs attention
 
 Exit code 1.
+
+Somebody changed an answer in `.scaffold/answers.toml`:
+
+<!-- message: doctor.edited_answers -->
+```text
+The answers were changed, and `scaffold new` refuses until they are as they were:
+```
+
+This one is not released yet: version 0.0.2 lists the file as an edit that is fine.
 
 The copies of the skills for coding agents differ from their source:
 

@@ -26,6 +26,16 @@ and ends with exit code 1. `--answers` cannot be used together with `--default`.
 
 <!-- generated: creation -->
 
+## The answers stored in a project
+
+A project keeps its answers in `.scaffold/answers.toml`. You may format that
+file or add comments. Do not change an answer or `[generator]` there: `scaffold
+new` then refuses the project and writes nothing. For other answers, create
+another project.
+
+**Not released yet:** version 0.0.2 does not refuse. It replaces and deletes files
+to fit the changed answers, and writes its own version next to a formatted file.
+
 ## In scripts and coding agents
 
 `--default` and `--answers` ask nothing. Read the exit code to see what

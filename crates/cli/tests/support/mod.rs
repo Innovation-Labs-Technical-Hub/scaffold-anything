@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
+use std::sync::OnceLock;
 
 use tempfile::TempDir;
 
@@ -69,23 +70,43 @@ pub fn project_without_a_platform() -> TempDir {
     space
 }
 
-/// A project whose answers were changed by hand, so that a run updates most
-/// of its files, creates some, and has to keep one the user edited.
+/// The answers the command stored in a project.
+pub const ANSWERS: &str = ".scaffold/answers.toml";
+/// What it recorded about every file it wrote.
+const RECORD: &str = ".scaffold/files.toml";
+
+/// The hash that was recorded for the stored answers.
+fn recorded_hash(root: &Path) -> String {
+    let record = read(root, RECORD);
+    let start = format!("path = \"{ANSWERS}\"\nsha256 = \"");
+    let (_, rest) = record.split_once(&start).expect("the answers are recorded");
+    rest[..64].to_owned()
+}
+
+/// Gives a fresh project `demo` other answers, together with their record. An
+/// earlier version of the command leaves such a project when a new version
+/// writes the same answers otherwise.
+pub fn record_other_answers(root: &Path) {
+    static OTHER: OnceLock<(String, String)> = OnceLock::new();
+    let (answers, hash) = OTHER.get_or_init(|| {
+        let space = space();
+        let answers = "schema = 1\n[project]\nname = \"Order Desk\"\nslug = \"demo\"\n\
+                       license = \"apache-2.0\"\n";
+        write(space.path(), "other.toml", answers);
+        done(space.path(), &["new", "demo", "--answers", "other.toml"]);
+        let root = space.path().join("demo");
+        (read(&root, ANSWERS), recorded_hash(&root))
+    });
+    edit(root, RECORD, &recorded_hash(root), hash);
+    write(root, ANSWERS, answers);
+}
+
+/// A project that was made from other answers, so that a run updates most of
+/// its files, creates some, and has to keep one the user edited.
 pub fn outdated() -> TempDir {
     let space = project();
     let root = space.path().join("demo");
-    edit(
-        &root,
-        ".scaffold/answers.toml",
-        "name = \"demo\"",
-        "name = \"Order Desk\"",
-    );
-    edit(
-        &root,
-        ".scaffold/answers.toml",
-        "license = \"mit\"",
-        "license = \"apache-2.0\"",
-    );
+    record_other_answers(&root);
     fs::remove_dir_all(root.join(".agents/skills")).expect("removed");
     edit(&root, "AGENTS.md", "# AGENTS.md", "# My own words");
     space

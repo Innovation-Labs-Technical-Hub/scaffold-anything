@@ -325,7 +325,10 @@ fn a_full_disk_leaves_the_target_as_it_was() {
     // The same while a project is changed.
     let ran = on_small_disk(
         "\"$1\" new demo --default > /dev/null; \
-         sed -i 's/name = \"demo\"/name = \"other\"/' demo/.scaffold/answers.toml; \
+         cd demo/.scaffold; old=$(sha256sum < answers.toml); \
+         sed -i 's/name = \"demo\"/name = \"other\"/' answers.toml; \
+         new=$(sha256sum < answers.toml); \
+         sed -i \"s/${old%% *}/${new%% *}/\" files.toml; cd ../..; \
          rm -r demo/.agents demo/.claude; \
          find demo -type f | sort | xargs sha256sum > before; \
          head -c 4M /dev/zero > filler || true; \

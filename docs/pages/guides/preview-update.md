@@ -40,7 +40,9 @@ before it writes a change. Without a terminal it needs `--default` or
 `--answers`.
 
 Answers that differ from the stored ones are refused: the command names the keys
-and writes nothing. It does not add a platform to a project.
+and writes nothing. It does not add a platform to a project. An answer that was
+changed in `.scaffold/answers.toml` is refused as well (not released yet: version
+0.0.2 goes by the changed answer).
 
 ## Files you changed
 
@@ -49,6 +51,9 @@ to it, with the ending `.scaffold-new`, and ends with exit code 3. Compare the
 two, keep what you want in your file and delete the other. As long as your file
 differs from what the command would write, a later run reports the conflict
 again. A dry run shows the conflict, writes nothing and ends with exit code 0.
+
+When only comments or the format of `.scaffold/answers.toml` changed, the file is
+kept and no second one is written (not released yet).
 
 ## A run that was killed
 
