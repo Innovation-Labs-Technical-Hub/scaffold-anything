@@ -2685,6 +2685,14 @@
     import { Refused } from '@repo/api-contract';
     import { fireEvent, screen } from '@testing-library/react-native';
     import { renderRouter } from 'expo-router/testing-library';
+    // Every screen is loaded here. The router would load it inside the first test that
+    // opens it, and on a fresh install that takes longer than a test may.
+    import './app/_layout.tsx';
+    import './app/forgot-password.tsx';
+    import './app/index.tsx';
+    import './app/projects/[id].tsx';
+    import './app/sign-in.tsx';
+    import './app/sign-up.tsx';
     import * as composition from './composition.ts';
 
     const ANN = { id: '1', name: 'Ann', email: 'ann@example.com' };
