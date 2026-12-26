@@ -6,6 +6,7 @@ mod doctor;
 mod new;
 mod outcome;
 mod project;
+mod reference;
 mod report;
 mod stop;
 mod texts;
@@ -20,7 +21,8 @@ use scaffold_compose::Engine;
 use scaffold_manifest::SourceFile;
 
 use crate::args::{Arguments, Command};
-use crate::outcome::{Failure, Outcome};
+use crate::outcome::Failure;
+pub use crate::reference::{exit_codes, help_of_every_command};
 use crate::texts::fill;
 
 /// Runs the command with these templates.
@@ -41,7 +43,7 @@ pub fn run(arguments: impl IntoIterator<Item = OsString>, sources: &[SourceFile]
         Command::New(new) => load(sources).and_then(|engine| new::run(&engine, &new)),
     };
     match result {
-        Ok(outcome) => outcome.exit_code(),
+        Ok(outcome) => ExitCode::from(outcome.code()),
         Err(failure) => {
             report::error(&failure);
             failure.exit_code()
@@ -54,15 +56,4 @@ fn load(sources: &[SourceFile]) -> Result<Engine, Failure> {
         let problems: Vec<String> = problems.iter().map(ToString::to_string).collect();
         Failure::Failed(fill("error.sources", &[("reason", &problems.join("\n"))]))
     })
-}
-
-/// What a finished run has to say to the shell.
-impl Outcome {
-    fn exit_code(self) -> ExitCode {
-        ExitCode::from(match self {
-            Self::Done => 0,
-            Self::NeedsAttention => 1,
-            Self::KeptChanges => 3,
-        })
-    }
 }

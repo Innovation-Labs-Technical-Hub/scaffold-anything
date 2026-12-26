@@ -25,14 +25,28 @@ pub(crate) enum Failure {
     Stopped,
 }
 
+impl Outcome {
+    pub(crate) const fn code(self) -> u8 {
+        match self {
+            Self::Done => 0,
+            Self::NeedsAttention => 1,
+            Self::KeptChanges => 3,
+        }
+    }
+}
+
 impl Failure {
-    pub(crate) fn exit_code(&self) -> ExitCode {
-        ExitCode::from(match self {
+    pub(crate) const fn code(&self) -> u8 {
+        match self {
             Self::Failed(_) | Self::Cancelled => 1,
             Self::Usage(_) => 2,
             // What shells report for a command ended by Ctrl+C.
             Self::Stopped => 130,
-        })
+        }
+    }
+
+    pub(crate) fn exit_code(&self) -> ExitCode {
+        ExitCode::from(self.code())
     }
 }
 
