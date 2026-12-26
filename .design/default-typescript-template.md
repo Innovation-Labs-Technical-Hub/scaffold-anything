@@ -147,8 +147,9 @@ Every project has both ways into production, so there is no question about it:
 the files are few, and the check proves both without an account.
 
 - **Containers.** One image for each app and service, on the pinned Bun image,
-  with only the bundle and the migrations inside. The migrations run as a step
-  of their own before the service starts.
+  with only the bundle and the migrations inside, owned by `root` and readable
+  for the user the image runs as, whatever the permissions of the sources. The
+  migrations run as a step of their own before the service starts.
 - **Cloudflare Workers.** `src/worker.ts` is a second entry next to
   `src/server.ts`; everything behind it is the same code. The web app reaches
   the service through a binding, so the service needs no public address.
