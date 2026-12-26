@@ -24,6 +24,16 @@ The site has to state facts that the command, the catalog and the modules own.
   and not as a new job: the release gate refuses a commit for any job that did
   not succeed.
 
+- **Publishing is a workflow of its own**, started by the end of `ci`. A job in
+  `ci.yml` that failed or was skipped would hold back a release.
+- **Newer is read from the runs of `ci`,** by their number, in every attempt.
+  The published site cannot be asked: the cache of GitHub Pages ignores a query,
+  so its answer can be minutes old. A deployment is recorded under the newest
+  commit of `main`, not under the published one.
+- **The question is asked by the job that publishes,** in its turn, so that
+  running only that job again asks it anew. It is a script in the workflow:
+  compiling there would give build scripts the right to write.
+
 ## Risks
 
 Addresses a script makes while a page runs are not seen by the link check. The

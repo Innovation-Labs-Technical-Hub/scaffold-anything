@@ -14,17 +14,19 @@ catalog.
 - `cargo xtask docs`, part of `cargo xtask check`, builds the site and refuses a
   link that leads nowhere, or a quoted message the command does not print.
 - `cargo xtask docs browser`, run by CI, reads every page in a real browser.
-- The site is built to be served below `/scaffold-anything/`. Publishing it is a
-  later change.
+- The site is served below `/scaffold-anything/` on GitHub Pages. A workflow of
+  its own publishes each commit of `main` that `ci` passed on.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `documentation-site`: what the site says and what its check refuses.
+- `documentation-site`: what the site says, what its check refuses and when it
+  is published.
 
 ## Impact
 
 A new `docs/` directory with its own npm packages, a new step of
-`cargo xtask check`, and one more `npm ci` before the check. What `scaffold`
-does and writes does not change.
+`cargo xtask check`, one more `npm ci` before the check, and a new workflow with
+the right to write the Pages site. What `scaffold` does and writes does not
+change.

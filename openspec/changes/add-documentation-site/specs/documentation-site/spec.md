@@ -125,7 +125,7 @@ message that reports a problem SHALL have an entry.
 
 #### Scenario: Message quoted in a text
 
-- **WHEN** a sentence or a table quotes a message without a mark, or a marked one no longer says what it says
+- **WHEN** a sentence or a table shows a whole message as code without a mark, or a marked one no longer says what it says
 - **THEN** the step fails and names the message
 
 ### Requirement: Links into the repository lead somewhere
@@ -168,3 +168,70 @@ each fault it finds.
 
 - **WHEN** a page has a fault these scenarios name, or there is no page to read
 - **THEN** the task fails and names the fault
+
+### Requirement: A proven commit of main is published
+
+The site SHALL be published from a workflow of its own, only after `ci` ended
+with success for a push to `main` of this repository, and MUST be built from
+that commit with `cargo xtask docs`.
+
+#### Scenario: Push to main that passed
+
+- **WHEN** `ci` ends with success for a push to `main`
+- **THEN** the site is built from that commit and published
+
+#### Scenario: Run that publishes nothing
+
+- **WHEN** `ci` ran for a pull request, also of a fork whose branch is named `main`, at night, for another branch or a tag, or did not end with success
+- **THEN** nothing is built and nothing is published
+
+### Requirement: Only the publication may write
+
+Only the job that publishes SHALL have the rights to write the site. It MUST run
+nothing of the repository, and the workflow MUST NOT take an artifact or a cache
+of another run.
+
+#### Scenario: Rights of the publication
+
+- **WHEN** the workflow runs
+- **THEN** every other job may only read, the job that publishes checks out and compiles nothing, and every action is pinned by its commit
+
+#### Scenario: Pages is not switched on
+
+- **WHEN** the repository has no Pages site
+- **THEN** only the job that publishes can fail
+
+### Requirement: Older content never replaces newer
+
+A publication SHALL do nothing when `ci` has passed on a commit pushed to `main`
+later, in any attempt of that run, and publications MUST run one after another
+without cancelling each other.
+
+#### Scenario: An older commit arrives late
+
+- **WHEN** a run of an older commit ends, or is run again, after `ci` passed on a newer one
+- **THEN** nothing is published
+
+#### Scenario: A newer commit did not pass
+
+- **WHEN** `ci` has not passed on any newer commit, as it failed, was cancelled or has not finished
+- **THEN** the older commit is published
+
+#### Scenario: Newer commits cannot be told
+
+- **WHEN** GitHub cannot be asked, or its answer does not name the run that started the publication
+- **THEN** the publication fails and the site stays as it was
+
+#### Scenario: Publications close together
+
+- **WHEN** a publication is due while another one runs or waits
+- **THEN** each waits for its turn and asks again whether a newer commit passed
+
+### Requirement: Publishing does not touch releases
+
+The release gate SHALL judge a commit without the publication.
+
+#### Scenario: A publication that did not succeed
+
+- **WHEN** a publication failed, was skipped or was cancelled
+- **THEN** the release gate reads nothing of it, and the release workflow does not wait for it
