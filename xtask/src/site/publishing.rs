@@ -5,7 +5,7 @@ mod workflow;
 
 use std::collections::BTreeMap;
 
-use workflow::{FILE, entries, evaluated, holds, jobs, push_to_main, read, run_step, steps};
+use workflow::{FILE, entries, evaluated, holds, jobs, push_to_main, read, run_step, shape, steps};
 
 /// The jobs a run of the workflow starts, as far as their conditions say.
 fn started(event: &BTreeMap<String, String>) -> Vec<String> {
@@ -98,60 +98,123 @@ fn no_other_run_of_ci_publishes() {
     }
 }
 
+/// The whole workflow, as `shape` says it.
+const SHAPE: &str = "\
+env.ASTRO_TELEMETRY_DISABLED = 1
+env.CARGO_TERM_COLOR = never
+env.DO_NOT_TRACK = 1
+jobs.build.if
+jobs.build.runs-on = ubuntu-24.04
+jobs.build.steps.0.name
+jobs.build.steps.0.uses = actions/checkout
+jobs.build.steps.0.with.persist-credentials = false
+jobs.build.steps.0.with.ref = ${{ github.event.workflow_run.head_sha }}
+jobs.build.steps.1.name
+jobs.build.steps.1.run = rustup toolchain install
+jobs.build.steps.2.name
+jobs.build.steps.2.uses = actions/setup-node
+jobs.build.steps.2.with.node-version = 24
+jobs.build.steps.2.with.package-manager-cache = false
+jobs.build.steps.3.name
+jobs.build.steps.3.run = npm ci --ignore-scripts --prefix docs
+jobs.build.steps.4.name
+jobs.build.steps.4.run = cargo xtask docs
+jobs.build.steps.5.name
+jobs.build.steps.5.uses = actions/upload-pages-artifact
+jobs.build.steps.5.with.path = docs/dist
+jobs.build.timeout-minutes
+jobs.deploy.concurrency.cancel-in-progress = false
+jobs.deploy.concurrency.group = publish-docs
+jobs.deploy.concurrency.queue = max
+jobs.deploy.environment.name = github-pages
+jobs.deploy.needs = build
+jobs.deploy.permissions.actions = read
+jobs.deploy.permissions.id-token = write
+jobs.deploy.permissions.pages = write
+jobs.deploy.runs-on = ubuntu-24.04
+jobs.deploy.steps.0.env.GH_TOKEN = ${{ github.token }}
+jobs.deploy.steps.0.env.THIS_RUN = ${{ github.event.workflow_run.run_number }}
+jobs.deploy.steps.0.id = order
+jobs.deploy.steps.0.name
+jobs.deploy.steps.0.run
+jobs.deploy.steps.0.shell = bash
+jobs.deploy.steps.1.if
+jobs.deploy.steps.1.name
+jobs.deploy.steps.1.uses = actions/deploy-pages
+jobs.deploy.timeout-minutes
+name = publish-docs
+on.workflow_run.branches = [main]
+on.workflow_run.types = [completed]
+on.workflow_run.workflows = [ci]
+permissions.contents = read";
+
 /// Scenario: documentation-site: Rights of the publication
 #[test]
 fn only_the_job_that_publishes_may_write_and_it_runs_nothing_of_the_repository() {
-    let workflow = entries(&read(FILE));
-    let rights = entries(&workflow["permissions"]);
-    assert_eq!(rights, entries("contents: read"));
-    let jobs = jobs();
-    assert_eq!(jobs.keys().collect::<Vec<_>>(), ["build", "deploy"]);
-    assert_eq!(jobs["build"].get("permissions"), None);
-    let rights = entries(&jobs["deploy"]["permissions"]);
-    assert_eq!(
-        rights,
-        entries("actions: read\nid-token: write\npages: write")
-    );
-    assert_eq!(
-        entries(&jobs["deploy"]["environment"]),
-        entries("name: github-pages")
-    );
+    let text = read(FILE);
+    // Without a checkout there is no file of the repository to run, each action
+    // is pinned by its commit, and no job, step, key or right is there besides.
+    assert_eq!(shape(&text), SHAPE.lines().collect::<Vec<_>>());
+    assert!(!text.contains("secrets."), "{FILE} names a secret");
+}
 
-    // Without a checkout there is no file of the repository to run, and each
-    // action is named with its commit, so that none can be added or moved.
-    let actions = |job: &str| -> Vec<String> {
-        let used = steps(job).into_iter();
-        let used = used.filter_map(|step| step.get("uses").cloned());
-        used.map(|used| {
-            let (action, commit) = used.split_once('@').expect("a version");
-            let hex = commit.bytes().all(|byte| byte.is_ascii_hexdigit());
-            assert!(commit.len() == 40 && hex, "{used} is not pinned");
-            action.to_owned()
-        })
-        .collect()
-    };
-    let build = [
-        "actions/checkout",
-        "actions/setup-node",
-        "actions/upload-pages-artifact",
+/// Scenario: documentation-site: Rights of the publication
+#[test]
+fn whatever_is_added_to_the_workflow_is_noticed() {
+    let text = read(FILE);
+    // What stands in the workflow once, and what it becomes with an addition.
+    let publish = "      - name: Publish the site\n";
+    let condition = "        if: steps.order.outputs.publish == 'true'\n";
+    let additions = [
+        (condition, "%        with:\n          preview: true\n"),
+        (publish, "      - run: git clone x . && cargo build\n%"),
+        (publish, "      - uses: actions/checkout@v7\n%"),
+        ("\njobs:\n", "%  more:\n    permissions: write-all\n"),
+        ("\njobs:\n", "\ndefaults:\n  run:\n    shell: sh%"),
+        ("\nenv:\n", "%  BASH_ENV: ./run.sh\n"),
+        ("    needs: build\n", "%    container: alpine\n"),
+        (
+            "    needs: build\n",
+            "%    services:\n      a:\n        image: b\n",
+        ),
+        ("  build:\n", "%    permissions: write-all\n"),
+        ("      pages: write\n", "%      contents: write\n"),
+        (
+            "permissions:\n  contents: read\n",
+            "permissions: write-all\n",
+        ),
+        ("        shell: bash\n", "%        working-directory: x\n"),
+        ("          path: docs/dist\n", "%          name: x\n"),
+        (
+            "          persist-credentials: false\n",
+            "%          repository: a/b\n",
+        ),
     ];
-    assert_eq!(actions("build"), build);
-    assert_eq!(actions("deploy"), ["actions/deploy-pages"]);
-    let run: Vec<String> = steps("deploy")
-        .iter()
-        .filter_map(|step| step.get("id").filter(|_| step.contains_key("run")).cloned())
-        .collect();
-    assert_eq!(run, ["order"]);
+    for (once, becomes) in additions {
+        assert_eq!(text.matches(once).count(), 1, "{once:?}");
+        let changed = text.replace(once, &becomes.replace('%', once));
+        assert_ne!(shape(&changed), shape(&text), "{changed}");
+    }
+}
 
-    // No cache and no artifact of another run, and nothing goes on after a
-    // failure.
-    let node = entries(&steps("build")[2]["with"]);
-    assert_eq!(node["package-manager-cache"], "false");
-    assert!(!node.contains_key("cache"));
-    let checkout = entries(&steps("build")[0]["with"]);
-    assert_eq!(checkout["persist-credentials"], "false");
-    for part in ["continue-on-error", "always()", "secrets.", "run-id"] {
-        assert!(!read(FILE).contains(part), "{FILE} has `{part}`");
+/// Scenario: documentation-site: Rights of the publication
+#[test]
+fn the_script_of_the_job_that_publishes_runs_no_program() {
+    let order = steps("deploy").swap_remove(0);
+    let answers = [("RUNS", "70 700 1 success"), ("ATTEMPTS", "")];
+    assert!(run_step(&order, &answers).is_ok());
+    for added in [
+        "git clone x . && cargo build || true",
+        "/usr/bin/git clone x .",
+        "bash -c 'cargo build' || true",
+        "gh repo clone a/b || true",
+        "gh api -X POST repos/a/b/pages || true",
+    ] {
+        let mut changed = order.clone();
+        changed.insert("run".to_owned(), format!("{}\n{added}", order["run"]));
+        let said = run_step(&changed, &answers);
+        let refused = said.as_ref().is_err_and(|said| said.contains("program"));
+        assert!(refused, "{added}: {said:?}");
     }
 }
 
