@@ -43,6 +43,7 @@ cargo xtask <step>          # one step: hygiene, fmt, clippy, test, deny, spec, 
                             # boundaries, docs, catalog, matrix, golden, combinations
 cargo xtask golden update   # accept a change of the generated output; review the diff
 cargo xtask locks update    # after a dependency change in modules/: needs Bun and the network
+cargo xtask docs browser    # the documentation site in a browser; needs its Chromium
 cargo xtask release              # its steps; `gate <commit>` says whether it can be released
 cargo xtask sample <combination> <directory>   # a tested combination to work in
 cargo xtask browser <project>   # its browser tests in development; `images` for its built images

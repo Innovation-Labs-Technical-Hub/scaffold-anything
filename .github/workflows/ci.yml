@@ -106,6 +106,15 @@ jobs:
       - name: Run every check
         run: cargo xtask check
 
+      # Steps of this job, not a job of their own: the release gate refuses a
+      # commit for any job of this workflow that did not succeed.
+      - name: Install the browser of the documentation site
+        working-directory: docs
+        run: npx --no-install playwright install --with-deps chromium
+
+      - name: Read the documentation site in a browser
+        run: cargo xtask docs browser
+
   # What a new user does: the steps of the generated README, with its containers
   # and a real browser, first for development and then with the built images.
   first-project:
