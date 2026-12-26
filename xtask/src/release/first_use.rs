@@ -33,6 +33,19 @@ what Windows does with a program that is not signed, as this one is:
   Leave it on: a computer with it may not run this program.
 ";
 
+/// What is said before anybody downloads.
+pub const UNSIGNED: &str = "The builds are not signed or notarised, so macOS may block the program \
+and Windows may warn about it or block it.";
+
+/// The heading of the part about macOS.
+pub const MACOS_TITLE: &str = "If macOS blocks the program";
+/// What Apple says, on its own page. Nothing here was seen.
+pub const MACOS: &str = "\
+This has not been tried on a Mac. Apple says how to allow a program that macOS blocked: in System
+Settings, under Privacy & Security, with Open Anyway (<https://support.apple.com/102445>).
+Only do that for a download whose check said `OK`.
+";
+
 const PREFACE: &str = "\
 Without options, `scaffold new <directory>` asks its questions. The names of the combinations are not
 arguments of the command: to create a listed one, run its command below, where `scaffold` stands for
@@ -96,7 +109,7 @@ fn offered() -> Result<Vec<Offered>, String> {
 }
 
 /// The tools a project names, and whether it has containers.
-fn tools(tree: &Tree) -> Result<String, String> {
+pub fn tools(tree: &Tree) -> Result<String, String> {
     let path = TreePath::new("mise.toml").map_err(|error| error.to_string())?;
     let file = tree.get(&path).ok_or("a project without mise.toml")?;
     let mise: Table = String::from_utf8_lossy(&file.bytes)

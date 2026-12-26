@@ -203,6 +203,7 @@ itself, and never over a file you changed.
 
 ```sh
 npm ci --ignore-scripts   # once, for the OpenSpec CLI
+npm ci --ignore-scripts --prefix docs   # once, for the documentation site
 cargo xtask check         # every check
 ```
 
