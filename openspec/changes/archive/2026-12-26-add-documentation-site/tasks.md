@@ -19,5 +19,5 @@
 
 ## 5. Publishing
 
-- [ ] 5.1 A workflow of its own publishes a proven commit of `main`
-- [ ] 5.2 README link, contribution text and decision record
+- [x] 5.1 A workflow of its own publishes a proven commit of `main`
+- [x] 5.2 README link, contribution text and decision record

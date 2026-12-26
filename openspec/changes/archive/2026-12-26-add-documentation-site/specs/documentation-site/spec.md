@@ -1,3 +1,8 @@
+## Purpose
+
+What the documentation site says, what its check refuses and when it is
+published. Design: `.design/decisions/0031-documentation-site.md`.
+
 ## ADDED Requirements
 
 ### Requirement: The check builds the site
