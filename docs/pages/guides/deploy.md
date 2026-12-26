@@ -18,9 +18,20 @@ docker compose --profile app down
 In production, give each image its settings in the environment, with values of
 its own. The image of the service also changes the tables, with
 `bun dist/migrate.js`: run that once for each new version, before the service,
-with `DATABASE_ADMIN_URL`.
+with `DATABASE_ADMIN_URL` and `DATABASE_URL`. The running service never gets the
+first one.
 The settings are listed under
 [Service and web settings](/scaffold-anything/reference/settings/).
+`WEB_ORIGIN` has to begin with `https://`.
+
+Set `CLIENT_IP_HEADER` of the service to `x-client-address`, in which the web app
+names the client. Without it the service takes all users for one client, and the
+wrong passwords of one lock everybody out of the sign-in. Let only the web app
+reach the service: anybody else could name any address. For a service without a
+web app, set `CLIENT_IP_HEADER` only behind a proxy, to the header of that proxy.
+
+Before real people use it, put HTTPS in front, because the images speak plain
+HTTP, and back up the database, because the project does not.
 
 ## Cloudflare Workers
 

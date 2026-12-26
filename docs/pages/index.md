@@ -23,6 +23,9 @@ describes this release:
 - With no platform chosen, the baseline alone: rules, design, specs, agent
   files and checks.
 
+[Words](/scaffold-anything/reference/words/) says what the terms on these pages
+mean.
+
 For every choice and its values, see
 [Questions and options](/scaffold-anything/reference/questions/). Every set of
 answers that is built and checked is listed under

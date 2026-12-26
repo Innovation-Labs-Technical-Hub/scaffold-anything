@@ -372,7 +372,8 @@ Edit skills in .agents/skills/ only, then run `npm --prefix tools run sync:agent
 
 The same. Edit the source, then run the command it names.
 
-Under `The agent files have problems:` it lists what it found, one line each.
+<!-- quotes: doctor.agents -->
+Under `Agent files that need attention:` it lists what it found, one line each.
 The sync is `mise run agents:sync`, or `npm --prefix tools run sync:agents`.
 
 <!-- message: finding.agents_missing -->
@@ -603,3 +604,58 @@ project trusts it. The project installs, checks and builds without it.
 
 The set of answers has no tested lock file. Run the setup once and commit the
 lock file that appears.
+
+### `bun: command not found`
+
+mise installed Bun and is not activated in this shell.
+[Activate it](https://mise.jdx.dev/getting-started.html#activate-mise), or write
+`mise exec -- bun` in place of `bun`.
+
+### A port is in use
+
+It says `port is already allocated`, `Is port 3001 in use?` or
+`Port 3000 is already in use`. Another program has the port, often a second
+project. Stop that one with Ctrl+C and `docker compose down`.
+
+If it is your own PostgreSQL on port 5432, give the container another port, in
+each terminal you work in:
+
+```sh
+export POSTGRES_PORT=5433
+export TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres
+```
+
+Change the port in `DATABASE_URL` and `DATABASE_ADMIN_URL` too, in the settings
+of `services/api/`.
+
+### The database does not answer
+
+It says `connect ECONNREFUSED 127.0.0.1:5432` or that the tests need PostgreSQL.
+Run `docker compose up --detach --wait`.
+
+### The settings are not valid
+
+The service names each setting that is missing or wrong. In development,
+`mise run setup` writes the settings when their file is missing. On a server, set
+them in the environment. See
+[Service and web settings](/scaffold-anything/reference/settings/).
+
+### The service needs a role of its own
+
+`DATABASE_URL` has the user of `DATABASE_ADMIN_URL`. Name another user and
+password there: `bun run migrate` creates that role.
+
+### No mail arrives
+
+In development every mail goes to <http://localhost:8025> and none to a real
+mailbox. `docker compose ps` has to list `mailpit`. If it does not, run
+`docker compose up --detach --wait`, then sign in: that sends the link again.
+
+### The web app shows an error
+
+| It says | Do |
+| --- | --- |
+| "Confirm your address first. We have sent you the link again." | Follow the link in the newest mail |
+| "This link does not work any more" | To confirm your address, sign in: a new link is sent. For a new password, choose "Ask for a new link" |
+| "Too many attempts. Wait a minute, and try again." | Wait. If everybody sees it on a server, set `CLIENT_IP_HEADER`: see [Deploy your project](/scaffold-anything/guides/deploy/#containers) |
+| "This page could not be shown", or "The service does not answer. Try again in a moment." | Usually the service or the database does not run. Look at the output of `mise run dev`, and run `docker compose up --detach --wait` |
