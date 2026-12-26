@@ -19,8 +19,8 @@ const site = await serve(dist);
 const browser = await chromium.launch();
 try {
   if (checks.includes('pages')) {
-    const { checked, requests } = await checkPages(browser, site, paths, problems);
-    console.log(`pages: ${paths.length}, views checked: ${checked}, requests: ${requests}`);
+    const { checked, requests, menus } = await checkPages(browser, site, paths, problems);
+    console.log(`pages: ${paths.length}, views checked: ${checked}, menus opened: ${menus}, requests: ${requests}`);
   }
   if (checks.includes('keyboard')) {
     const stops = await checkKeyboard(browser, site, paths, problems);
