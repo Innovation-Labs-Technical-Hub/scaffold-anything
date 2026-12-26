@@ -131,8 +131,11 @@ fn the_settings_page_follows_the_modules() {
     assert!(settings.contains("`shop://`"), "{settings}");
     assert!(!settings.contains("sample"), "{settings}");
     assert!(!settings.contains("## "), "{settings}");
+    let only_table = |part: &str| part.lines().all(|line| line.starts_with('|'));
+    assert!(only_table(&settings), "{settings}");
     let web = first_steps::settings(&built_in(), "apps/web/README.md").expect("settings");
     assert!(web.contains("| `API_ORIGIN` |"), "{web}");
+    assert!(only_table(&web), "{web}");
     let engine = changed(
         "modules/stack/service/ts/hono/files/README.md",
         "`MAIL_FROM`",
