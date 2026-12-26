@@ -87,8 +87,11 @@ with GitHub Actions as the source; without that, the job `deploy` fails and
 nothing else does. To try a failed publication again, run all of it again with
 `gh run rerun <id>`: what it built is kept for one day only.
 
-The site shows `main` and names the version in `Cargo.toml`. Mark a change of
-what is offered as "not released yet" on its page until it is released.
+The site shows `main` and names the version in `Cargo.toml`. A pull request that
+changes something offered marks it as "not released yet" on its page until it is
+released. A generated page cannot be marked by hand: put the note in the
+hand-written part of the home page, `docs/pages/index.md`, and name there the
+change and the generated pages it affects. The release removes the note.
 
 ## Releases
 
@@ -97,9 +100,10 @@ A person releases; nothing does it on its own.
 `v<version>` is pushed, and refuses a commit that is not proven.
 
 1. Set the version of the workspace in `Cargo.toml`, update `Cargo.lock` with
-   `cargo update --workspace`, and merge that. From then until the tag is
-   pushed, the documentation site names this version and links to a release
-   that is not there yet.
+   `cargo update --workspace`, remove the "not released yet" notes of the
+   documentation site, and merge that. From then until the tag is pushed, the
+   documentation site names this version and links to a release that is not
+   there yet.
 2. Name the commit to release, once, and use that name below. `main` can move
    between two steps:
    `git fetch origin && commit=$(git rev-parse origin/main)`.
