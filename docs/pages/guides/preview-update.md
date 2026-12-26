@@ -44,6 +44,8 @@ before it writes a change. Without a terminal it needs `--default` or
 Answers that differ from the stored ones are refused: the command names the keys
 and writes nothing. It does not add a platform to a project.
 
+For other answers, create another project and move your own files there.
+
 ## Files you changed
 
 The command never overwrites a file you changed. It writes the new version next

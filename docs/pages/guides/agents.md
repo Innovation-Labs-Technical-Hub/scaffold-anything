@@ -24,6 +24,19 @@ mise run agents:sync
 Without mise, `npm --prefix tools run sync:agents` does the same. The check of
 the project fails when the copy differs from its source.
 
+A new skill is a directory with a `SKILL.md`. It begins with the name of the
+directory and what the skill is for:
+
+```md
+---
+name: release-notes
+description: Write the notes of a release. Use when somebody asks for them.
+---
+```
+
+Keep long instructions in skills: the check fails when the `AGENTS.md` at the
+root is larger than 32 KiB.
+
 ## Specs first
 
 When behavior changes, the project's `AGENTS.md` asks to propose it first with

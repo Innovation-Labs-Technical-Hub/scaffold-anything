@@ -47,6 +47,6 @@ back to the last question, or stop.
 
 ## Without a terminal
 
-Without a terminal the command cannot ask. It ends with exit code 2 and names
-the two ways that need none: `--default` and
+Without a terminal, or with `TERM=dumb`, the command cannot ask. It ends with
+exit code 2 and names the two ways that need none: `--default` and
 [an answers file](/scaffold-anything/guides/answers-file/).

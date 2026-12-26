@@ -10,7 +10,8 @@ Its own `README.md` has the same steps and says more.
 ## With mise
 
 [mise](https://mise.jdx.dev) installs the pinned tools. Docker with Compose has
-to be there already.
+to be there already. [Activate mise](https://mise.jdx.dev/getting-started.html#activate-mise)
+in your shell, or `bun`, which it installs, is not found.
 
 ```sh
 cd shop
@@ -24,6 +25,9 @@ mise run dev
 `mise run setup` installs the packages and writes the settings for development,
 with a secret of their own, into a file that Git ignores. The containers hold
 PostgreSQL and a mail server, reachable from this machine only.
+
+Everybody who clones the project needs the lines up to `mise run setup` once.
+After that, the last two start it.
 
 ## Without mise
 
@@ -67,3 +71,6 @@ Press Ctrl+C to stop the services, then:
 ```sh
 docker compose down
 ```
+
+The data stays for the next time. With `--volumes` the command also deletes the
+database.
