@@ -95,4 +95,71 @@ reason the catalog gives.
 #### Scenario: Held-back option
 
 - **WHEN** an option is held back
-- **THEN** the home page, the page of the questions and the page of the combinations say it is not offered, with that reason, and so does the page of the questions under a question that is asked only for it
+- **THEN** the home page, the page of the questions, the page of the combinations and the page of the limits say it is not offered, with that reason, and so does the page of the questions under a question that is asked only for it
+
+### Requirement: Guides and contribution pages follow their sources
+
+The guides SHALL give every offered combination as an answers file and a
+command, and the page of the repository tasks SHALL show what the tasks say
+about themselves.
+
+#### Scenario: Combinations as answers files
+
+- **WHEN** the offered combinations of the catalog are read
+- **THEN** the page about answers files gives each of them as a file and a command, and none that is held back
+
+#### Scenario: Tasks of the repository
+
+- **WHEN** a task of the repository or a step of the release is added or changed
+- **THEN** the page of the repository tasks shows it without an edit of the site
+
+### Requirement: Quoted messages are the command's
+
+Each message the site quotes MUST be the text the command prints, and every
+message that reports a problem SHALL have an entry.
+
+#### Scenario: Messages of the command
+
+- **WHEN** a quoted message changes, or the command gets a problem message that no entry quotes
+- **THEN** the step fails and names the message
+
+### Requirement: Links into the repository lead somewhere
+
+The step SHALL follow each link a page has to a file of this repository, and
+MUST refuse one that leads nowhere.
+
+#### Scenario: Links into the repository
+
+- **WHEN** a page links to a file or a heading of this repository that is not there
+- **THEN** the step fails and names the page and the link
+
+### Requirement: A reader can use every page
+
+A task of the repository, run by CI and not part of the checks, SHALL read the
+built site in a real browser, served below `/scaffold-anything/`, and MUST name
+each fault it finds.
+
+#### Scenario: Requests of every page
+
+- **WHEN** every page is opened and the search is used
+- **THEN** no request fails and none leaves the base path
+
+#### Scenario: Narrow screen
+
+- **WHEN** every page is opened 360 pixels wide, in light and in dark mode
+- **THEN** the page does not scroll sideways, no text is cut off and the menu opens
+
+#### Scenario: Search
+
+- **WHEN** a reader searches `answers`, `tenancy` or `exit code`
+- **THEN** the page about answers files, about tenants or about the commands is among the first five results
+
+#### Scenario: Keyboard only
+
+- **WHEN** a reader uses only the keyboard, from the home page to the questions through the menu or through the search
+- **THEN** the page is reached, the focus is always visible and nothing traps it
+
+#### Scenario: A fault a reader would meet
+
+- **WHEN** a page has a fault these scenarios name, or there is no page to read
+- **THEN** the task fails and names the fault

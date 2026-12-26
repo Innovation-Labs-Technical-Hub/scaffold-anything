@@ -1,0 +1,35 @@
+---
+title: Use an answers file
+description: Give the answers in a TOML file, for scripts and coding agents.
+---
+
+An answers file gives the answers without a terminal. It is TOML:
+
+```toml
+schema = 1
+platforms = ["backend"]
+
+[project]
+name = "Order Desk"
+```
+
+`schema = 1` is the number of the format and has to be there. Every other key
+answers a question; what is left out takes its default. The keys are listed
+under [Questions and options](/scaffold-anything/reference/questions/). Under
+`[project]` you can give `name`, `slug`, `copyright_holder` and `year`.
+
+The command refuses a key it does not know, a value it does not offer, and a
+key of a question that your other answers do not ask. It then writes nothing
+and ends with exit code 1. `--answers` cannot be used together with `--default`.
+
+## Every offered combination
+
+<!-- generated: creation -->
+
+## In scripts and coding agents
+
+`--default` and `--answers` ask nothing. Read the exit code to see what
+happened: the list is under
+[Commands](/scaffold-anything/reference/commands/). Some sets of answers have no
+tested lock file. The command then says so, and the project's CI fails until you
+run the setup once and commit the lock file that appears.

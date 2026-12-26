@@ -5,9 +5,13 @@ mod build;
 mod catalog_pages;
 mod commands;
 mod first_steps;
+#[cfg(test)]
+mod guide_tests;
 mod html;
 mod links;
+mod messages;
 mod pages;
+mod repository;
 #[cfg(test)]
 mod tests;
 
@@ -17,8 +21,8 @@ use std::path::Path;
 
 use scaffold_compose::Engine;
 
+use crate::release::{self, first_use, page};
 use crate::locks;
-use crate::release::{first_use, page};
 
 /// The texts of the command line.
 const MESSAGES: &str = include_str!("../../crates/cli/src/messages/en.toml");
@@ -29,6 +33,7 @@ pub fn run(root: &Path) -> Result<(), String> {
     let version = env!("CARGO_PKG_VERSION");
     let pages = write(&docs, version)?;
     build::astro(&docs)?;
+    repository::check(root, &sources(&docs)?).map_err(|problems| problems.join("\n"))?;
     let dist = docs.join("dist");
     build::complete(&dist, &pages, version)?;
     let report = links::check(&dist)?;
@@ -61,8 +66,8 @@ fn named(problems: &[String], pages: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// Writes the pages the site builder reads, and says which there are.
-fn write(docs: &Path, version: &str) -> Result<Vec<String>, String> {
+/// The hand-written pages, by path and text.
+fn sources(docs: &Path) -> Result<Vec<(String, String)>, String> {
     let from = docs.join("pages");
     let mut sources = Vec::new();
     // Only pages: a file manager or an editor leaves other files beside them.
@@ -73,11 +78,18 @@ fn write(docs: &Path, version: &str) -> Result<Vec<String>, String> {
     for file in links::files(&from)?.into_iter().filter(is_page) {
         let path = from.join(&file);
         let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        sources.push((file, text));
+        sources.push((file, text.replace("\r\n", "\n")));
     }
     if sources.is_empty() {
         return Err("docs/pages/ holds no page".into());
     }
+    Ok(sources)
+}
+
+/// Writes the pages the site builder reads, and says which there are.
+fn write(docs: &Path, version: &str) -> Result<Vec<String>, String> {
+    let sources = sources(docs)?;
+    messages::check(MESSAGES, &sources).map_err(|problems| problems.join("\n"))?;
     let filled = pages::fill(&sources, &parts(version)?)?;
     let to = docs.join("src/content/docs");
     locks::remove(&to)?;
@@ -99,6 +111,11 @@ fn write(docs: &Path, version: &str) -> Result<Vec<String>, String> {
         fs::write(&path, text).map_err(failed)?;
     }
     Ok(filled.into_iter().map(|(file, _)| file).collect())
+}
+
+/// Text shown as it stands.
+fn code(text: &str) -> String {
+    format!("```text\n{text}\n```\n")
 }
 
 /// What goes where a marker stands.
@@ -135,6 +152,9 @@ fn parts(version: &str) -> Result<BTreeMap<&'static str, String>, String> {
         ("questions", catalog_pages::questions(&engine)?),
         ("combinations", catalog_pages::combinations(&engine)?),
         ("versions", catalog_pages::versions(&engine)),
+        ("creation", first_use::creation()?),
+        ("tasks", code(crate::USAGE)),
+        ("release-steps", code(release::USAGE)),
         ("held-back", catalog_pages::held_back(&engine)),
         (
             "service-settings",
