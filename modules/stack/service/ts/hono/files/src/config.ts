@@ -48,7 +48,8 @@ const Service = z.object({
   MAIL_FROM: z.string().min(3),
   /**
    * The header in which the proxy in front of this service puts the address of
-   * the client. Only for a service that nobody reaches around that proxy.
+   * the client. Only for a service that nobody reaches around that proxy. The
+   * entry for Workers sets it itself.
    */
   CLIENT_IP_HEADER: z
     .string()

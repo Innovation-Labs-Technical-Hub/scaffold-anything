@@ -29,7 +29,9 @@ services:
       DATABASE_ADMIN_URL: ""
       DATABASE_URL: postgres://sample_service:sample_service@postgres:5432/postgres
       SMTP_URL: smtp://mailpit:1025
-      # No port is published: only the web app reaches it, and says who asks.
+      # No port is published, so only the other containers reach it, and a web app
+      # among them says who asks. Take this out before you publish a port: anybody
+      # could then name an address of their choice.
       CLIENT_IP_HEADER: x-client-address
       # From `[env]` in mise.toml, when the project has such apps.
       APP_ORIGINS: ${APP_ORIGINS:-}

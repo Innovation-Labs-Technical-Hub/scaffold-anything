@@ -152,7 +152,12 @@ the files are few, and the check proves both without an account.
   migrations run as a step of their own before the service starts.
 - **Cloudflare Workers.** `src/worker.ts` is a second entry next to
   `src/server.ts`; everything behind it is the same code. The web app reaches
-  the service through a binding, so the service needs no public address.
+  the service through a binding, so the service needs no public address. When it
+  gets one, it must not believe what a client says about its own address. The
+  Worker therefore has two entrances: the public one counts by the header that
+  Cloudflare sets, and the one for the web app is a named entrypoint, which only
+  a binding can reach. A setting could not do this: the right value depends on
+  the way in, and the one for a web app is wrong in a project without one.
 - **PostgreSQL through Hyperdrive, with its cache off.** A cached answer could
   show a session after it was ended. Migrations connect to the database
   directly, because they hold a lock for the length of a session.
