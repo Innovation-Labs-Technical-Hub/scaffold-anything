@@ -20,6 +20,8 @@ The builds are not signed or notarised. See
 ## Projects
 
 - A project has one service.
+- Two projects cannot run at the same time on one machine: the ports of the web
+  app and the mail server are fixed.
 - `scaffold new` does not change the answers of a project: no platform or module
   is added later.
 - `shared-schema` tenancy has no pages for workspaces and members.

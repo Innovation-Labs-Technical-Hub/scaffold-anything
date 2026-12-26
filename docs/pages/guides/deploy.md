@@ -30,6 +30,9 @@ wrong passwords of one lock everybody out of the sign-in. Let only the web app
 reach the service: anybody else could name any address. For a service without a
 web app, set `CLIENT_IP_HEADER` only behind a proxy, to the header of that proxy.
 
+Before real people use it, put HTTPS in front, because the images speak plain
+HTTP, and back up the database, because the project does not.
+
 ## Cloudflare Workers
 
 The project's `services/api/README.md` has the steps: a PostgreSQL database that

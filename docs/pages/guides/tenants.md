@@ -33,8 +33,17 @@ The tenant is taken from a stored row or the session, never from a request.
 ## What it costs
 
 Every table of tenants is declared through one function, and the database is
-only reached through the access layer. The API has workspaces and members; the
-web app has no pages for them.
+only reached through the access layer.
+
+You write yourself:
+
+- The pages to invite people, change the workspace and remove members. The API
+  does all three, below `/api/auth/organization/`.
+- The mail with an invitation, in `sendInvitationEmail` in
+  `services/api/src/identity/access.ts`. Until then none is sent.
+
+A project of the sample belongs to one user. The project's own `README.md` says
+how to share it with the whole workspace.
 
 Choose when you create the project: `scaffold new` does not change the answers
 of a project later.

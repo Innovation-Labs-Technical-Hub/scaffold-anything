@@ -53,9 +53,28 @@ The first writes a migration after a change of a `tables.ts`, the second applies
 the migrations, the third writes `contracts/openapi/api.json` after a change of
 a route.
 
-## Add a module, remove the sample
+## Add a module
 
-`projects` and `tasks` in the sample show how two modules work together. The
-project's own `services/api/README.md` lists the steps to add a module and to
-remove the sample from the service; `apps/web/README.md` lists those for the web
-app. Remove the sample of the service first.
+`projects` and `tasks` in the sample show how two modules work together: one uses
+another only through its `src/index.ts`. The project's own
+`services/api/README.md` lists the steps to add one to the service. A running
+`mise run dev` does not apply the new migration: run `bun run migrate` in
+`services/api/`, or the new routes answer with 500.
+
+To show the module in the web app, in `apps/web/`:
+
+1. Export its calls from `src/lib/request.ts`, beside `projects` and `tasks`.
+2. Add a directory to `src/features/` and its pages to `src/routes/_signed-in/`,
+   like those of `projects`.
+3. Write a sentence in `src/lib/explain.ts` for each new reason to refuse a
+   request. Without one, the page only says that it did not work.
+4. Run `bun run build`, which writes the list of pages.
+
+Then run `mise run check` at the root.
+
+## Remove the sample
+
+`services/api/README.md` lists the steps for the service, and
+`apps/web/README.md` those for the web app. Do the service first. Commit before:
+the steps delete files and the database for development. Afterwards
+`scaffold new` would write the sample again.

@@ -23,4 +23,8 @@ can be made from the name.
 | `project.copyright_holder` | Who holds the copyright | `The <name> authors` |
 | `project.year` | The year of the copyright notice | The year the project is created. It is not asked |
 
+The name and the copyright holder are one line of up to 100 characters. The
+short name has up to 50 lowercase letters, digits and single hyphens, and starts
+with a letter. The year is a number from 1900 to 9999.
+
 <!-- generated: questions -->

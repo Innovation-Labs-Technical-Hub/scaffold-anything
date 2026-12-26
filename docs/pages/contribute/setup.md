@@ -20,6 +20,12 @@ the first failure. Each step also runs alone, for example
 `cargo xtask clippy`. The steps and what makes each fail are in
 [CONTRIBUTING.md](https://github.com/Innovation-Labs-Technical-Hub/scaffold-anything/blob/main/CONTRIBUTING.md#checks).
 
+To create a project with the code you have:
+
+```sh
+cargo run -p scaffold-cli -- new ../demo --default
+```
+
 To read this site as you work on it:
 
 ```sh

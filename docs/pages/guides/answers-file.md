@@ -16,7 +16,9 @@ name = "Order Desk"
 `schema = 1` is the number of the format and has to be there. Every other key
 answers a question; what is left out takes its default. The keys are listed
 under [Questions and options](/scaffold-anything/reference/questions/). Under
-`[project]` you can give `name`, `slug`, `copyright_holder` and `year`.
+`[project]` you can give `name`, `slug`, `copyright_holder` and `year`. Without a
+directory on the command line, the project goes into one named after it, here
+`order-desk`.
 
 The command refuses a key it does not know, a value it does not offer, and a
 key of a question that your other answers do not ask. It then writes nothing
