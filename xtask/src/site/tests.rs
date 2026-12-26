@@ -218,6 +218,48 @@ fn a_held_back_option_is_shown_only_as_not_offered_with_its_reason() {
     assert!(mobile.contains("| not yet.") && mobile.contains(reason));
 }
 
+/// A directory like `docs/`, holding the hand-written pages of this one.
+fn copy_of_the_pages() -> (tempfile::TempDir, Vec<String>) {
+    let docs = tempfile::tempdir().expect("a directory");
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/pages");
+    let pages = super::links::files(&from).expect("pages");
+    for name in &pages {
+        let text = fs::read_to_string(from.join(name)).expect("a page");
+        page(docs.path(), &format!("pages/{name}"), &text);
+    }
+    (docs, pages.into_iter().collect())
+}
+
+/// Scenario: documentation-site: Site built by the check
+#[test]
+fn the_check_has_the_step_and_it_writes_every_page_anew() {
+    assert!(crate::CHECKS.iter().any(|(name, _)| *name == "docs"));
+    let (docs, pages) = copy_of_the_pages();
+    page(
+        docs.path(),
+        "src/content/docs/gone.md",
+        "from an earlier run",
+    );
+    let written = super::write(docs.path(), "1.0.0").expect("pages");
+    assert_eq!(written, pages);
+    let content = docs.path().join("src/content/docs");
+    let found = super::links::files(&content).expect("written");
+    assert_eq!(found.into_iter().collect::<Vec<_>>(), pages);
+}
+
+#[test]
+fn a_file_that_is_no_page_is_not_read_as_one() {
+    let (docs, pages) = copy_of_the_pages();
+    // What a file manager leaves behind is no text.
+    fs::write(docs.path().join("pages/.DS_Store"), [0, 159, 146, 150]).expect("a file");
+    page(
+        docs.path(),
+        "pages/start/notes.txt",
+        "<!-- generated: none -->",
+    );
+    assert_eq!(super::write(docs.path(), "1.0.0").expect("pages"), pages);
+}
+
 #[test]
 fn generated_parts_go_where_their_marker_stands() {
     let sources = vec![(

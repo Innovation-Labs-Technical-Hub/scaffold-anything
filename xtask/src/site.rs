@@ -65,7 +65,12 @@ fn named(problems: &[String], pages: &[String]) -> Vec<String> {
 fn write(docs: &Path, version: &str) -> Result<Vec<String>, String> {
     let from = docs.join("pages");
     let mut sources = Vec::new();
-    for file in links::files(&from)? {
+    // Only pages: a file manager or an editor leaves other files beside them.
+    let is_page = |file: &String| {
+        let ending = Path::new(file).extension();
+        ending.is_some_and(|e| e == "md" || e == "mdx")
+    };
+    for file in links::files(&from)?.into_iter().filter(is_page) {
         let path = from.join(&file);
         let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         sources.push((file, text));
