@@ -95,4 +95,4 @@ reason the catalog gives.
 #### Scenario: Held-back option
 
 - **WHEN** an option is held back
-- **THEN** the home page, the page of the questions and the page of the combinations say it is not offered, with that reason
+- **THEN** the home page, the page of the questions and the page of the combinations say it is not offered, with that reason, and so does the page of the questions under a question that is asked only for it

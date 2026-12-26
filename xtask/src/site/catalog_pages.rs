@@ -24,6 +24,8 @@ pub fn questions(engine: &Engine) -> Result<String, String> {
             QuestionKind::Several => ", a list of values, which may be empty.",
             QuestionKind::Names => ", a list of names.",
         });
+        // Why nobody gets this question today, when that is so.
+        let mut held = Vec::new();
         for condition in &question.when {
             let asked = catalog.question(&condition.question);
             let asked = asked.ok_or_else(|| format!("no question `{}`", condition.question))?;
@@ -31,9 +33,21 @@ pub fn questions(engine: &Engine) -> Result<String, String> {
                 QuestionKind::One => "is",
                 QuestionKind::Several | QuestionKind::Names => "includes",
             };
+            let reasons: Option<Vec<&str>> = condition
+                .values
+                .iter()
+                .map(|value| {
+                    let mut options = catalog.options_of(&asked.id);
+                    options.find(|o| o.value == *value)?.held_back.as_deref()
+                })
+                .collect();
+            held.extend(reasons.unwrap_or_default());
             let values: Vec<String> = condition.values.iter().map(|v| code(v)).collect();
             let values = values.join(" or ");
             let _ = write!(page, " Asked when `{}` {verb} {values}.", key(asked));
+        }
+        if !held.is_empty() {
+            let _ = write!(page, "\n\n**Not offered yet:** {}", held.join(" "));
         }
         if question.kind == QuestionKind::Names {
             let _ = write!(page, "\n\nDefault: {}.", list(&question.default));
