@@ -6,9 +6,10 @@ description: Every question with its key, values, default and reason.
 The key is what an answers file and the command use for a question. What an
 answers file leaves out takes its default.
 
-In the terminal, `scaffold new` asks for the name of the project and its
-directory first, then for the license and the copyright holder, then the rest in
-the order below. A question is asked only when a tested option for it exists.
+In the terminal, `scaffold new` asks for the name of the project first, then for
+its directory unless the command line names one, then for the license and the
+copyright holder, then the rest in the order below. A question is asked only
+when a tested option for it exists.
 
 ## The project itself
 
