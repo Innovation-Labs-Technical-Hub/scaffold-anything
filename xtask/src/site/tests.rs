@@ -283,3 +283,26 @@ fn a_problem_is_named_by_the_page_it_was_written_in() {
         ]
     );
 }
+
+#[test]
+fn the_layout_page_names_only_what_a_new_project_holds() {
+    let engine = built_in();
+    let top = first_steps::top_level(&engine).expect("a tree");
+    let golden = include_str!("../../../golden/templates-defaults.txt");
+    let layout = include_str!("../../../docs/pages/reference/layout.md");
+    let paths: Vec<&str> = layout
+        .lines()
+        .filter_map(|line| line.strip_prefix("| `"))
+        .filter_map(|line| line.split(" | ").next())
+        .flat_map(|cell| cell.split('`'))
+        .filter(|part| part.len() > 2)
+        .collect();
+    assert!(paths.contains(&"apps/web/"), "{paths:?}");
+    for path in paths {
+        let held = golden
+            .lines()
+            .filter_map(|line| line.strip_prefix("==> "))
+            .any(|line| line.starts_with(path));
+        assert!(held || top.contains(path), "a new project has no {path}");
+    }
+}

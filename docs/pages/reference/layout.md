@@ -15,7 +15,7 @@ Parts for platforms you did not choose are absent.
 | `libs/utils/` | Shared technical helpers, by ecosystem |
 | `contracts/` | Agreements between parts, such as API descriptions |
 | `infra/docker/` | How it runs in containers. `compose.yaml` at the root includes the files of `infra/docker/compose/` |
-| `infra/terraform/` | How it runs in production |
+| `infra/terraform/` | One directory per deployment target, for Terraform. A new project holds only its `README.md` here |
 | `tools/` | The checks of the repository itself, with their own lock file |
 | `.principles/` | The rules of the project and what checks each one |
 | `.design/` | How it is built, and the decisions behind it |
