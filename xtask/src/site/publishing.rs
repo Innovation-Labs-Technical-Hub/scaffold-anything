@@ -1,6 +1,7 @@
 //! What the workflow that publishes the site has to keep: when it publishes,
 //! what may write, and that older content never replaces newer.
 
+mod question;
 mod workflow;
 
 use std::collections::BTreeMap;
@@ -240,27 +241,6 @@ fn whatever_is_added_to_the_workflow_is_noticed() {
         assert_eq!(text.matches(once).count(), 1, "{once:?}");
         let changed = text.replace(once, &becomes.replace('%', once));
         assert_ne!(shape(&changed), shape(&text), "{changed}");
-    }
-}
-
-/// Scenario: documentation-site: Rights of the publication
-#[test]
-fn the_script_of_the_job_that_publishes_runs_no_program() {
-    let order = steps("deploy").swap_remove(0);
-    let answers = [("RUNS", "70 700 1 success"), ("ATTEMPTS", "")];
-    assert!(run_step(&order, &answers).is_ok());
-    for added in [
-        "git clone x . && cargo build || true",
-        "/usr/bin/git clone x .",
-        "bash -c 'cargo build' || true",
-        "gh repo clone a/b || true",
-        "gh api -X POST repos/a/b/pages || true",
-    ] {
-        let mut changed = order.clone();
-        changed.insert("run".to_owned(), format!("{}\n{added}", order["run"]));
-        let said = run_step(&changed, &answers);
-        let refused = said.as_ref().is_err_and(|said| said.contains("program"));
-        assert!(refused, "{added}: {said:?}");
     }
 }
 
