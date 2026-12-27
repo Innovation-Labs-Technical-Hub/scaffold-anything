@@ -64,11 +64,13 @@ another only through its `src/index.ts`. The project's own
 To show the module in the web app, in `apps/web/`:
 
 1. Export its calls from `src/lib/request.ts`, beside `projects` and `tasks`.
-2. Add a directory to `src/features/` and its pages to `src/routes/_signed-in/`,
-   like those of `projects`.
-3. Write a sentence in `src/lib/explain.ts` for each new reason to refuse a
+2. Add `src/features/<name>/`, like `src/features/projects/`. Its `index.ts` says
+   what the pages may use.
+3. Add its pages to `src/routes/_signed-in/`, like those of `projects`: the list
+   links to the page of one entry.
+4. Write a sentence in `src/lib/explain.ts` for each new reason to refuse a
    request. Without one, the page only says that it did not work.
-4. Run `bun run build`, which writes the list of pages.
+5. Run `bun run build`, which writes the list of pages.
 
 Then run `mise run check` at the root.
 
