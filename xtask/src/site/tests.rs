@@ -6,6 +6,7 @@ use scaffold_compose::Engine;
 
 use super::{build, catalog_pages, commands, first_steps, pages};
 use crate::release::page::{CHECKS, RUNS};
+use crate::release::unreleased::has_note;
 
 /// The engine over the built-in sources with `from` replaced by `to` in `path`.
 fn changed(path: &str, from: &str, to: &str) -> Engine {
@@ -369,4 +370,13 @@ fn the_layout_page_names_only_what_a_new_project_holds() {
             .any(|line| line.starts_with(path));
         assert!(held || top.contains(path), "a new project has no {path}");
     }
+}
+
+/// Scenario: release: Note in a text that a page is generated from
+#[test]
+fn no_generated_part_has_the_note_about_the_next_release() {
+    // Nobody could take it out of the page by hand.
+    let parts = super::parts("1.0.0").expect("the parts");
+    let noted: Vec<_> = parts.iter().filter(|(_, text)| has_note(text)).collect();
+    assert!(noted.is_empty(), "{noted:?}");
 }

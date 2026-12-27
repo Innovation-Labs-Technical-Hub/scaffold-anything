@@ -179,6 +179,7 @@ fn the_job_that_may_create_a_release_compiles_nothing() {
 /// Scenario: documentation-site: A publication that did not succeed
 #[test]
 fn the_release_reads_nothing_of_the_publication_of_the_site() {
+    const PAGE: &str = "docs/pages/index.md";
     // Everything the gate asks GitHub about a commit that passed. A publication
     // is a run of another workflow, so none of these names it.
     let asked = RefCell::new(Vec::new());
@@ -189,6 +190,9 @@ fn the_release_reads_nothing_of_the_publication_of_the_site() {
                 "id": 1, "event": "push", "status": "completed", "conclusion": "success",
             }] }));
         }
+        if path.contains("/git/trees/") {
+            return Ok(json!({ "tree": [{ "path": PAGE }], "truncated": false }));
+        }
         let jobs: Vec<_> = PROOFS[0]
             .jobs
             .iter()
@@ -197,6 +201,9 @@ fn the_release_reads_nothing_of_the_publication_of_the_site() {
         Ok(json!({ "jobs": jobs }))
     };
     let file = |path: &str| {
+        if path == PAGE {
+            return Ok("What scaffold is".to_owned());
+        }
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(path);
         fs::read_to_string(path).map_err(|error| error.to_string())
     };
@@ -206,7 +213,9 @@ fn the_release_reads_nothing_of_the_publication_of_the_site() {
     assert_ne!(asked.len(), 0, "the gate asked nothing");
     for path in asked {
         let of_ci = path.contains("/workflows/ci.yml/runs?") || path.contains("/runs/1/jobs?");
-        assert!(of_ci, "the gate asks for {path}");
+        // The names of the files in the commit say nothing about a publication.
+        let of_commit = path.contains("/git/trees/");
+        assert!(of_ci || of_commit, "the gate asks for {path}");
     }
     // The release waits for no other workflow, and `ci` publishes nothing.
     assert!(!read("release.yml").contains("workflow_run"));

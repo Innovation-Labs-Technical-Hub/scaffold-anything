@@ -10,6 +10,7 @@ mod notices;
 pub(crate) mod page;
 mod projects;
 mod sbom;
+pub(crate) mod unreleased;
 #[cfg(test)]
 mod workflow;
 
@@ -23,7 +24,8 @@ pub(crate) const USAGE: &str = "\
 Usage: cargo xtask release <step>
 
 Steps:
-  gate <commit> [<tag>]  Refuse a commit that is not proven, or a tag of another
+  gate <commit> [<tag>]  Refuse a commit that is not proven, or whose pages have a
+                         note about the next release, or a tag of another
                          version; needs `gh`
   package <target> <directory>
                          Build the command for this system, try it and pack it
