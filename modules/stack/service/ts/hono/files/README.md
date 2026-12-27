@@ -127,7 +127,9 @@ they believe about the address of a client:
    the calls to `contract/src/client.ts`. Every app uses these.
 3. Write its rules, use cases and adapters. Declare its tables with `defineTable`
    in its `src/tables.ts`, under names no other table has, and export them from
-   `src/schema.ts` of the service. Run `bun run migration`.
+   `src/schema.ts` of the service. Run `bun run migration`, and then
+   `bun run migrate`: a running `mise run dev` does not apply it, and without the
+   tables the new routes answer with 500.
 4. Put it together in `src/modules.ts` of the service, and add its routes there.
    Run `bun run openapi`.
 5. Run `bun run check` at the root.

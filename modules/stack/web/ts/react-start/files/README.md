@@ -68,6 +68,20 @@ bun run wrangler deploy
 The Worker reaches the service through a binding, not over the network, so
 `API_ORIGIN` stays unset there.
 
+## Add a page for a module
+
+Add the module to the service first: its README says how. Then:
+
+1. Export its calls from `src/lib/request.ts`, beside `projects` and `tasks`.
+2. Add `src/features/<name>/`, like `src/features/projects/`. Its `index.ts` says
+   what the pages may use.
+3. Add its pages to `src/routes/_signed-in/`, like those of `projects`: the list
+   links to the page of one entry.
+4. Write a sentence in `src/lib/explain.ts` for each new reason to refuse a
+   request. Without one, the page only says that it did not work.
+5. Run `bun run build`, which writes the list of pages, and then
+   `bun run check` at the root.
+
 ## Remove the sample
 
 Remove the sample of the service first: its README says how.
