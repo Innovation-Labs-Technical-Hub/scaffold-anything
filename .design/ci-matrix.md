@@ -116,9 +116,11 @@ A release is refused unless the newest run of `ci.yml` on the tagged commit
 passed with every job, and the newest run of `platforms.yml` on it passed every
 job that proves an offered option (`cargo xtask release gate <commit>`,
 [decision 0030](decisions/0030-release-from-proven-commit.md)). While the mobile
-and the desktop app are held back, none of its jobs does. The release
-workflow also creates the default project with each binary it builds and compares
-what they wrote, byte for byte.
+and the desktop app are held back, none of its jobs does. The gate also refuses a
+commit in which a page of the documentation site, or a text of the catalog or the
+command that goes into one, still says "not released yet".
+The release workflow also creates the default project with each binary it builds
+and compares what they wrote, byte for byte.
 
 Selecting affected combinations arrives when the matrix is too large to run whole
 (tier 3). Container images are built for the default combination only.

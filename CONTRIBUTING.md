@@ -114,10 +114,11 @@ A person releases; nothing does it on its own.
    with `gh run rerun <id>`, once no newer run of `ci` on `main` is going: the
    two share a group, so the one started later cancels the other.
 4. Ask the gate what still holds the commit back:
-   `cargo xtask release gate "$commit"`. It also names the jobs of
-   `platforms.yml` that do not count, because all they prove is held back. While
-   the mobile and the desktop app are held back, none of them counts, and there
-   is nothing to start.
+   `cargo xtask release gate "$commit"`. It names every page that still says
+   "not released yet", and every text of the catalog and the command that does.
+   It also names the jobs of `platforms.yml` that do not count, because all they
+   prove is held back. While the mobile and the desktop app are held back, none
+   of them counts, and there is nothing to start.
 5. Only when a job of `platforms.yml` counts, start it for every system:
    `gh workflow run platforms.yml --ref main`. It runs what `main` is at that
    moment, so check that the new run is on your commit, and wait for it:
@@ -127,7 +128,8 @@ A person releases; nothing does it on its own.
    workflow with `--ref release-<version>`.
 6. Check once more, tag the same commit and push the tag:
    `cargo xtask release gate "$commit" && git tag v<version> "$commit" && git push origin v<version>`.
-   The gate reads only runs of that commit, and its catalog and workflow.
+   The gate reads only the runs of that commit and files as they are in it: the
+   workflow, the catalog, the texts of the command and the pages of the site.
 
 A pull request that changes how a release is made builds and checks every
 archive without publishing anything. `cargo xtask release` lists its steps.

@@ -25,7 +25,9 @@ Starlight and published on GitHub Pages.
 
 ## Consequences
 
-- The site follows `main`, not the last release.
+- The site follows `main`, not the last release. A page marks what is "not
+  released yet", and the release gate refuses a commit that still has such a
+  note.
 - The check needs a second `npm ci`, in `docs/`.
 - Of the packages named directly, those that build the site are MIT and
   `playwright` is Apache-2.0. Among what they bring in, a few are

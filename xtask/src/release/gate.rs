@@ -1,11 +1,12 @@
 //! Whether a commit may be released: the newest run of each workflow that
-//! proves it, on that commit, passed with every job that counts.
+//! proves it, on that commit, passed with every job that counts, and nothing the
+//! documentation site is made of says that something in it is not released.
 
 use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use crate::release::counted;
+use crate::release::{counted, unreleased};
 
 /// A workflow that proves a commit, and every job a full run of it has.
 pub struct Proof {
@@ -114,6 +115,7 @@ pub fn judge(
                 .map(|problem| format!("{workflow}: {problem} ({url})")),
         );
     }
+    refusals.extend(unreleased::refusals(commit, ask, file)?);
     Ok(Verdict {
         refusals,
         not_counted,

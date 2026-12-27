@@ -50,16 +50,37 @@ fn ask_about(runs: &[Run]) -> Vec<String> {
 /// Asks the gate with a GitHub that has these runs of the commit, whose
 /// catalog holds these platforms back.
 fn ask_with(held: &[&str], runs: &[Run]) -> Vec<String> {
+    ask_of(held, runs, &[("docs/pages/index.md", "What scaffold is")])
+}
+
+/// Asks the gate about a proven commit with these files.
+fn ask_with_files(files: &[(&str, &str)]) -> Vec<String> {
+    ask_of(&[], &proven(), files)
+}
+
+fn ask_of(held: &[&str], runs: &[Run], files: &[(&str, &str)]) -> Vec<String> {
     let file = |path: &str| -> Result<String, String> {
         match path {
             "catalog/options.toml" => Ok(catalog(held)),
             ".github/workflows/platforms.yml" => {
                 Ok(include_str!("../../../../.github/workflows/platforms.yml").to_owned())
             }
-            _ => Err(format!("asked for {path}")),
+            _ => files
+                .iter()
+                .find(|(name, _)| *name == path)
+                .map(|(_, text)| (*text).to_owned())
+                .ok_or_else(|| format!("asked for {path}")),
         }
     };
     let ask = |path: &str| -> Result<Value, String> {
+        if let Some((_, rest)) = path.split_once("/git/trees/") {
+            assert_eq!(rest, format!("{COMMIT}?recursive=1"));
+            let tree: Vec<Value> = files
+                .iter()
+                .map(|(name, _)| json!({ "path": name, "type": "blob" }))
+                .collect();
+            return Ok(json!({ "tree": tree, "truncated": false }));
+        }
         if let Some((_, rest)) = path.split_once("/actions/workflows/") {
             let (workflow, query) = rest.split_once("/runs?").expect("a query");
             assert!(query.contains(&format!("head_sha={COMMIT}")), "{query}");
@@ -249,6 +270,22 @@ fn a_run_for_a_pull_request_proves_nothing_about_the_commit() {
     let mut runs = proven();
     runs[0].event = "pull_request";
     assert_eq!(ask_about(&runs), ["ci.yml: no run of this commit"]);
+}
+
+/// Scenario: release: Page about something that is not released
+#[test]
+fn a_note_about_the_next_release_refuses_the_release_and_names_the_page() {
+    assert_eq!(
+        ask_with_files(&[
+            ("docs/pages/index.md", "**Not released yet:** a question."),
+            ("docs/pages/guides/work.md", "It is released."),
+            ("docs/pages/words.mdx", "NOT released yet"),
+        ]),
+        [
+            "docs/pages/index.md: still says `not released yet`",
+            "docs/pages/words.mdx: still says `not released yet`",
+        ]
+    );
 }
 
 #[test]
