@@ -22,7 +22,7 @@ Parts for platforms you did not choose are absent.
 | `openspec/` | What it does, as specs, and proposed changes |
 | `.agents/skills/` | Skills for coding agents |
 | `.claude/skills/` | A generated copy of them for Claude Code |
-| `.scaffold/` | The answers the project was generated from. The project does not need it. Do not change the answers in it: `scaffold new` then refuses the project (not released yet) |
+| `.scaffold/` | The answers the project was generated from. The project does not need it. Do not change the answers in it: `scaffold new` then refuses the project |
 | `.github/workflows/` | Every check, and one for the web app in a browser |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for coding agents |
 | `mise.toml` | The tool versions and the common commands |

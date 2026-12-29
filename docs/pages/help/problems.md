@@ -70,7 +70,7 @@ The answers differ from those the project was generated from. Run the command wi
 {file} holds other answers or another `[generator]` than scaffold wrote there, so nothing was written; put those back, for example from Git, or create another project for other answers
 ```
 
-Not released yet. Somebody changed `.scaffold/answers.toml`. Put the answers and `[generator]` back as they were, for example with `git restore`; comments and formatting do not matter. For other answers, [create another project](/scaffold-anything/guides/answers-file/). If you took the file from an `answers.toml.scaffold-new` that version 0.0.2 wrote, you can also run 0.0.2 on the project once more.
+Somebody changed `.scaffold/answers.toml`. Put the answers and `[generator]` back as they were, for example with `git restore`; comments and formatting do not matter. For other answers, [create another project](/scaffold-anything/guides/answers-file/). If you took the file from an `answers.toml.scaffold-new` that version 0.0.2 or older wrote, you can also run that version on the project once more.
 
 <!-- message: ask.problem -->
 ```text
@@ -370,7 +370,7 @@ The files in `.scaffold/` are missing or damaged. Restore them from Git.
 The answers were changed, and `scaffold new` refuses until they are as they were:
 ```
 
-Not released yet. Somebody changed an answer in the file named below the message. Put it back as it was; `scaffold new` says the same. Exit code 1.
+Somebody changed an answer in the file named below the message. Put it back as it was; `scaffold new` says the same. Exit code 1.
 
 <!-- message: doctor.agents -->
 ```text
