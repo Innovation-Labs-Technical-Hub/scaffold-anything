@@ -295,7 +295,8 @@
     own, into a file that Git ignores.
 
     The services need PostgreSQL and a mail server. For development both run in
-    containers, reachable from this machine only:
+    containers, reachable from this machine only. This needs Docker Compose 2.24 or
+    newer:
 
     ```sh
     docker compose up --detach --wait
@@ -898,9 +899,12 @@
         dockerfile: services/api/Dockerfile
       profiles: [app]
       # The secret and the sender, as the setup wrote them. Without a secret the
-      # service does not start.
+      # service does not start. The second file is part of a project made with a web
+      # app, which says who asks: it sets CLIENT_IP_HEADER of the service.
       env_file:
         - path: ../../../services/api/.env
+          required: false
+        - path: behind-web.vars
           required: false
 
     services:
@@ -921,10 +925,6 @@
           DATABASE_ADMIN_URL: ""
           DATABASE_URL: postgres://api:api@postgres:5432/postgres
           SMTP_URL: smtp://mailpit:1025
-          # No port is published, so only the other containers reach it, and a web app
-          # among them says who asks. Take this out before you publish a port: anybody
-          # could then name an address of their choice.
-          CLIENT_IP_HEADER: x-client-address
           # From `[env]` in mise.toml, when the project has such apps.
           APP_ORIGINS: ${APP_ORIGINS:-}
         depends_on:
@@ -1263,7 +1263,10 @@
     without `CLIENT_IP_HEADER`, all clients have the address of the proxy and are
     counted as one. Set it only where nobody reaches the service around that proxy,
     and to a header the proxy always sets itself. Otherwise a client names a new
-    address with each attempt, and nothing slows it down.
+    address with each attempt, and nothing slows it down. In the containers of a
+    project made with a web app, `behind-web.vars`, beside the Compose files in
+    `infra/docker/compose/`, sets it to `x-client-address`; without one, Compose sets
+    none.
 
     ## Deploy
 

@@ -129,7 +129,7 @@ pub fn tools(tree: &Tree) -> Result<String, String> {
         .iter()
         .any(|(path, _)| path.as_str().starts_with("infra/docker/compose/"));
     if has_containers {
-        tools.push("Docker with Compose".to_owned());
+        tools.push("Docker with Compose 2.24 or newer".to_owned());
     }
     Ok(tools.join(", "))
 }

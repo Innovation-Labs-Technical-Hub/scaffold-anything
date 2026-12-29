@@ -9,8 +9,8 @@ Its own `README.md` has the same steps and says more.
 
 ## With mise
 
-[mise](https://mise.jdx.dev) installs the pinned tools. Docker with Compose has
-to be there already. [Activate mise](https://mise.jdx.dev/getting-started.html#activate-mise)
+[mise](https://mise.jdx.dev) installs the pinned tools. Docker with Compose, 2.24 or
+newer, has to be there already. [Activate mise](https://mise.jdx.dev/getting-started.html#activate-mise)
 in your shell, or `bun`, which it installs, is not found.
 
 ```sh

@@ -394,7 +394,8 @@
     own, into a file that Git ignores.
 
     The services need PostgreSQL and a mail server. For development both run in
-    containers, reachable from this machine only:
+    containers, reachable from this machine only. This needs Docker Compose 2.24 or
+    newer:
 
     ```sh
     docker compose up --detach --wait
@@ -1864,8 +1865,10 @@
 
     The service gets the address of the client in `x-client-address`, so that it
     counts sign-in attempts by client. In a container, set its `CLIENT_IP_HEADER` to
-    that name, and let only this app reach it. On Cloudflare Workers, the binding in
-    `wrangler.jsonc` leads to the entrance of the service that reads this header.
+    that name, and let only this app reach it;
+    `infra/docker/compose/behind-web.vars` does that for the containers of Compose.
+    On Cloudflare Workers, the binding in `wrangler.jsonc` leads to the entrance of
+    the service that reads this header.
 
     Behind a proxy without `CLIENT_IP_HEADER` here, all clients have the address of
     the proxy and are counted as one. Set it only where nobody reaches this app
@@ -3277,9 +3280,12 @@
         dockerfile: services/api/Dockerfile
       profiles: [app]
       # The secret and the sender, as the setup wrote them. Without a secret the
-      # service does not start.
+      # service does not start. The second file is part of a project made with a web
+      # app, which says who asks: it sets CLIENT_IP_HEADER of the service.
       env_file:
         - path: ../../../services/api/.env
+          required: false
+        - path: behind-web.vars
           required: false
 
     services:
@@ -3300,10 +3306,6 @@
           DATABASE_ADMIN_URL: ""
           DATABASE_URL: postgres://api:api@postgres:5432/postgres
           SMTP_URL: smtp://mailpit:1025
-          # No port is published, so only the other containers reach it, and a web app
-          # among them says who asks. Take this out before you publish a port: anybody
-          # could then name an address of their choice.
-          CLIENT_IP_HEADER: x-client-address
           # From `[env]` in mise.toml, when the project has such apps.
           APP_ORIGINS: ${APP_ORIGINS:-}
         depends_on:
@@ -3314,6 +3316,8 @@
           interval: 2s
           timeout: 5s
           retries: 30
+==> infra/docker/compose/behind-web.vars (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/project/infra/docker/compose/behind-web.vars
 ==> infra/docker/compose/mailpit.yaml (infra.mailpit)
     = modules/infra/mailpit/files/infra/docker/compose/mailpit.yaml
 ==> infra/docker/compose/postgres.yaml (infra.postgres)
@@ -3667,7 +3671,10 @@
     without `CLIENT_IP_HEADER`, all clients have the address of the proxy and are
     counted as one. Set it only where nobody reaches the service around that proxy,
     and to a header the proxy always sets itself. Otherwise a client names a new
-    address with each attempt, and nothing slows it down.
+    address with each attempt, and nothing slows it down. In the containers of a
+    project made with a web app, `behind-web.vars`, beside the Compose files in
+    `infra/docker/compose/`, sets it to `x-client-address`; without one, Compose sets
+    none.
 
     ## Deploy
 

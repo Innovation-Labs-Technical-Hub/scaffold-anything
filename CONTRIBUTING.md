@@ -40,7 +40,7 @@ can run alone, for example `cargo xtask clippy`.
 | `catalog` | a module breaks a rule, a version is not pinned, an option is not tested |
 | `matrix` | a combination the questions allow does not compose |
 | `golden` | generated output changed; accept it with `cargo xtask golden update` |
-| `combinations` | a generated project fails its own checks; needs the npm registry, the Go module proxy, Bun, Go, golangci-lint and PostgreSQL |
+| `combinations` | a generated project fails its own checks; needs the npm registry, the Go module proxy, Bun, Go, golangci-lint, PostgreSQL and Docker Compose 2.24 or newer |
 
 After a change of a `package.json` in `modules/`, run `cargo xtask locks
 update`. To work on the TypeScript sources with an editor and their own
