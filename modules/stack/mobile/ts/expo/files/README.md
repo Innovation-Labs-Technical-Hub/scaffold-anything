@@ -82,6 +82,15 @@ starts the app again and signs out. It uses the app itself and not Expo Go:
    server that gives it its code.
 3. `bun run e2e` in another terminal. Pictures and logs go to `dist/e2e/`.
 
+If `bun run start` is the server instead, an emulator of Android is refused and
+the app shows "Unable to load script": the emulator calls this computer
+`10.0.2.2`, and the server answers 403 to that. Set `EXPO_PACKAGER_PROXY_URL`
+to `http://10.0.2.2:8081` in the terminal of `bun run start`.
+
+This switches the server's check of the address off, not only for the emulator:
+while it runs, it answers a request under any name, also from a web page that
+points a name of its own at this computer. End the server when you are done.
+
 `.github/workflows/mobile.yml` does this with an emulator of Android when the app
 changed on `main`, and builds the app for iOS on a machine with macOS. Such a
 machine costs more in a private repository.

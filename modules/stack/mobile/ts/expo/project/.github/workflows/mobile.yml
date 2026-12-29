@@ -95,9 +95,32 @@ jobs:
       - name: Build the app and open it
         run: bun run --cwd apps/mobile android --no-bundler
 
+      # The emulator calls this computer 10.0.2.2, and `expo start --localhost`
+      # answers that with 403. The setting switches the check of the address off
+      # while this server runs; it still listens on this computer only.
       - name: Use the app
+        env:
+          EXPO_PACKAGER_PROXY_URL: http://10.0.2.2:8081
         run: |
           nohup bun run --cwd apps/mobile start > "${RUNNER_TEMP}/metro.log" 2>&1 &
+          metro=$!
+          SECONDS=0
+          until code="$(curl --silent --output /dev/null --max-time 10 --write-out '%{http_code}' \
+            --header 'Host: 10.0.2.2:8081' http://localhost:8081/status)" && [ "${code}" = 200 ]; do
+            if [ "${code}" = 403 ]; then
+              echo "::error::Metro refuses the emulator: 403 for the address 10.0.2.2:8081."
+              exit 1
+            fi
+            if ! kill -0 "${metro}" 2> /dev/null; then
+              echo "::error::Metro ended before it answered."
+              exit 1
+            fi
+            if [ "${SECONDS}" -ge 120 ]; then
+              echo "::error::Metro did not answer in 120 seconds. The last status was ${code}."
+              exit 1
+            fi
+            sleep 1
+          done
           bun run --cwd apps/mobile e2e
 
       # Opens only with a web app under https, so it is built and not used.
