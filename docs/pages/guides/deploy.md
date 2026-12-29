@@ -52,7 +52,11 @@ On Workers the web app reaches the service through a binding, and the service
 needs no address of its own. A service without a web app gets one with `routes`
 in `wrangler.jsonc`, and then counts sign-in attempts by the address of the client
 that Cloudflare gives. With a web app in a container in front of such a service,
-all of its users count as one client. **Not released yet:** in a project of version
+all of its users share one count. The service takes 3 sign-ins in 10 seconds
+and 3 mails to reset a password in 60 seconds from one client, so one sender
+without an account can use these up again and again, and nobody can then sign in
+or reset a password. No setting changes this, and they share the limits of the
+other account requests in the same way. **Not released yet:** in a project of version
 0.0.2, such a service believes the address a client names in `x-client-address`.
 
 The check of the project builds both Workers without an account. This
