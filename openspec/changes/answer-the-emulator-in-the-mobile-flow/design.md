@@ -1,0 +1,31 @@
+## What was observed
+
+With the pinned packages, `expo start --localhost` listened on 127.0.0.1 and
+answered status and websocket requests that named it `localhost`. It answered
+403 to the same requests naming it `10.0.2.2:8081`. Observed on Windows; the
+failed run on Linux recorded the same 403 in the log of the device.
+
+## The trade-off
+
+`EXPO_PACKAGER_PROXY_URL` switches that check off while the server runs: a
+request naming a foreign host was accepted too. No narrower setting of the
+server was found. It is therefore set on the one step of a workflow that needs
+it, on a runner that is thrown away, where the server still listens on this
+computer only. It is not in the `start` script.
+
+Rejected:
+
+- Starting without `--localhost`: accepts any host as well, and listens on
+  every interface.
+- `REACT_NATIVE_PACKAGER_HOSTNAME`: switches the check off as well.
+- Rewriting the host in `metro.config.js`: the request is refused before it.
+
+Not tried: forwarding the port with `adb reverse` and pointing the app at
+`localhost`, which would keep the check on. It needs an emulator to prove.
+
+## The wait
+
+The step asks for the status as the emulator does. Metro answering `localhost`
+would not show the fault. A 403 and an ended server fail at once; anything else
+is asked again for 120 seconds. The time of the first bundle is not part of it:
+the flow already waits 240 seconds for the first screen.
