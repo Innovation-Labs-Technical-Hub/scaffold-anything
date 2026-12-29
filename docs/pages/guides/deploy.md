@@ -36,11 +36,14 @@ settings: set it only where nobody reaches the service or the web app around the
 proxy, and to a header the proxy always sets itself. Otherwise a client names a
 new address with each attempt, and nothing slows it down.
 
-**Not released yet:** in the containers of Compose, the setting of the service is
-in `infra/docker/compose/behind-web.vars`, which only a project with a web app
-has. In a project of version 0.0.2 without a web app, the Compose file of the
-service sets it, and a reverse proxy added there passes on what a client says.
+In the containers of Compose, the setting of the service is in
+`infra/docker/compose/behind-web.vars`, which only a project with a web app has.
 Reading a file that may be missing needs Docker Compose 2.24 or newer.
+
+In a project of version 0.0.2 or older without a web app, the Compose file of the
+service sets it, and a reverse proxy added there passes on what a client says. The
+project stays like that until you update it: installing a newer `scaffold` changes
+nothing in it. Run `scaffold new` on the project again.
 
 Running `scaffold new` on a project again keeps a Compose file you changed, and
 writes the new version beside it with the ending `.scaffold-new`. In a project
@@ -49,6 +52,10 @@ line `CLIENT_IP_HEADER: x-client-address`: take that line out by hand. In a
 project with a web app, if you had removed the line yourself, for example to
 publish a port, do not take over the `behind-web.vars` entry from the new
 version: it sets the header again.
+
+Once the Compose files are as you want them, build and start the containers again.
+From then on, use 0.0.3 or newer on the project: an older one puts the old files
+back.
 
 Before real people use it, put HTTPS in front, because the images speak plain
 HTTP, and back up the database, because the project does not.
@@ -70,8 +77,21 @@ all of its users share one count. The service takes 3 sign-ins in 10 seconds
 and 3 mails to reset a password in 60 seconds from one client, so one sender
 without an account can use these up again and again, and nobody can then sign in
 or reset a password. No setting changes this, and they share the limits of the
-other account requests in the same way. **Not released yet:** in a project of version
-0.0.2, such a service believes the address a client names in `x-client-address`.
+other account requests in the same way.
+
+In a project of version 0.0.2 or older, a service that clients reach directly
+believes the address they name in `x-client-address`. It stays open to made-up
+addresses until you run `scaffold new` on the project again and deploy the
+service: installing a newer `scaffold` is not enough. If you changed
+`src/worker.ts` of the service, it is kept, so take over the new version before
+you deploy.
+
+With a web app, deploy the web app after the service. If you changed its
+`wrangler.jsonc`, it is kept too: before you deploy the web app, take
+`"entrypoint": "fromWebApp"` from `apps/web/wrangler.jsonc.scaffold-new`.
+
+From then on, use 0.0.3 or newer on the project: an older one puts the old files
+back.
 
 The check of the project builds both Workers without an account. This
 repository does not deploy them to Cloudflare, so the steps there were not tried.

@@ -35,8 +35,9 @@ file or add comments. Do not change an answer or `[generator]` there: `scaffold
 new` then refuses the project and writes nothing. For other answers, create
 another project.
 
-**Not released yet:** version 0.0.2 does not refuse. It replaces and deletes files
-to fit the changed answers, and writes its own version next to a formatted file.
+Version 0.0.2 or older does not refuse. It replaces and
+deletes files to fit the changed answers, and writes its own version next to a
+formatted file.
 
 ## In scripts and coding agents
 

@@ -15,9 +15,8 @@ The `README.md` there says more about the settings.
 
 In a container behind the web app, set `CLIENT_IP_HEADER` to `x-client-address`,
 also without a proxy, and let only the web app reach the service: see
-[Deploy your project](/scaffold-anything/guides/deploy/#containers). **Not
-released yet:** in the containers of Compose,
-`infra/docker/compose/behind-web.vars` sets it.
+[Deploy your project](/scaffold-anything/guides/deploy/#containers). In the
+containers of Compose, `infra/docker/compose/behind-web.vars` sets it.
 
 ## Web app
 

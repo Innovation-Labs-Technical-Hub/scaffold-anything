@@ -44,7 +44,7 @@ Somebody changed an answer in `.scaffold/answers.toml`:
 The answers were changed, and `scaffold new` refuses until they are as they were:
 ```
 
-This one is not released yet: version 0.0.2 lists the file as an edit that is fine.
+Version 0.0.2 or older lists the file as an edit that is fine.
 
 The copies of the skills for coding agents differ from their source:
 
