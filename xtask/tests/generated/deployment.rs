@@ -1,6 +1,7 @@
 //! What a project notices before it goes into production.
 
 use std::fs;
+use std::process::Command;
 
 use crate::broken::{Broken, SERVICE, assert_noticed, assert_noticed_in};
 
@@ -77,4 +78,36 @@ fn a_missing_lock_file_stops_with_instructions() {
     let broken = Broken::new("defaults").without("bun.lock");
     let output = broken.refused(".", &["tools/lock-file.mjs"]);
     assert!(output.contains("commit the file it writes"), "{output}");
+}
+
+/// The header from which the service in the containers takes the address of a
+/// client, as Compose puts the files of a combination together.
+fn address_header_in_containers(combination: &str) -> Option<String> {
+    let output = Command::new("docker")
+        .args(["compose", "--profile", "app", "config", "--format", "json"])
+        .current_dir(Broken::new(combination).project.as_path())
+        .output()
+        .expect("Docker with Compose is installed");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{said}");
+    let config: serde_json::Value = serde_json::from_slice(&output.stdout).expect("JSON");
+    let service = &config["services"]["api"];
+    assert!(service.is_object(), "no service in {config}");
+    let header = service["environment"]["CLIENT_IP_HEADER"].as_str();
+    header.map(str::to_owned)
+}
+
+/// Scenario: typescript-deployment: Containers with a web app
+#[test]
+#[ignore = "needs an installed project"]
+fn in_containers_the_service_believes_its_web_app_about_addresses() {
+    let header = address_header_in_containers("defaults");
+    assert_eq!(header.as_deref(), Some("x-client-address"));
+}
+
+/// Scenario: typescript-deployment: Containers without a web app
+#[test]
+#[ignore = "needs an installed project"]
+fn in_containers_a_service_without_a_web_app_believes_no_header() {
+    assert_eq!(address_header_in_containers("back-end"), None);
 }

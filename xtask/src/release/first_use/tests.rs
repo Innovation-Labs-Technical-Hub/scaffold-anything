@@ -51,7 +51,9 @@ fn the_page_names_the_tools_of_each_offered_combination() {
     let node = format!("Node.js {}", version(base, "node "));
     let bun = format!("Bun {}", version(ts, "bun "));
     for row in [
-        format!("| `back-end`, `defaults`, `tenants` | {node}, {bun}, Docker with Compose |"),
+        format!(
+            "| `back-end`, `defaults`, `tenants` | {node}, {bun}, Docker with Compose 2.24 or newer |"
+        ),
         format!("| `apache`, `baseline`, `proprietary` | {node} |"),
     ] {
         assert!(said.lines().any(|line| line == row), "no `{row}` in {said}");

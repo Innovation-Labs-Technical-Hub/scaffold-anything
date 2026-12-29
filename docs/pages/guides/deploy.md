@@ -36,6 +36,12 @@ settings: set it only where nobody reaches the service or the web app around the
 proxy, and to a header the proxy always sets itself. Otherwise a client names a
 new address with each attempt, and nothing slows it down.
 
+**Not released yet:** in the containers of Compose, the setting of the service is
+in `infra/docker/compose/behind-web.vars`, which only a project with a web app
+has. In a project of version 0.0.2 without a web app, the Compose file of the
+service sets it, and a reverse proxy added there passes on what a client says.
+Reading a file that may be missing needs Docker Compose 2.24 or newer.
+
 Before real people use it, put HTTPS in front, because the images speak plain
 HTTP, and back up the database, because the project does not.
 

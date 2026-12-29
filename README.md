@@ -88,7 +88,7 @@ Instead of Docker you can name your own PostgreSQL and mail server in the settin
 
 | Combination | Tools |
 | --- | --- |
-| `back-end`, `defaults`, `tenants` | Node.js 24.23.0, Bun 1.4.4, Docker with Compose |
+| `back-end`, `defaults`, `tenants` | Node.js 24.23.0, Bun 1.4.4, Docker with Compose 2.24 or newer |
 | `apache`, `baseline`, `proprietary` | Node.js 24.23.0 |
 
 ### Create a tested combination

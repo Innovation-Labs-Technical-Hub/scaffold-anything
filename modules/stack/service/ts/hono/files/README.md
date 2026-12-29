@@ -76,7 +76,10 @@ An attack from many addresses is therefore not slowed down here. Behind a proxy
 without `CLIENT_IP_HEADER`, all clients have the address of the proxy and are
 counted as one. Set it only where nobody reaches the service around that proxy,
 and to a header the proxy always sets itself. Otherwise a client names a new
-address with each attempt, and nothing slows it down.
+address with each attempt, and nothing slows it down. In the containers of a
+project made with a web app, `behind-web.vars`, beside the Compose files in
+`infra/docker/compose/`, sets it to `x-client-address`; without one, Compose sets
+none.
 
 ## Deploy
 

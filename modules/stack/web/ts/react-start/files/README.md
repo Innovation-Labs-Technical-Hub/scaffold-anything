@@ -47,8 +47,10 @@ every request.
 
 The service gets the address of the client in `x-client-address`, so that it
 counts sign-in attempts by client. In a container, set its `CLIENT_IP_HEADER` to
-that name, and let only this app reach it. On Cloudflare Workers, the binding in
-`wrangler.jsonc` leads to the entrance of the service that reads this header.
+that name, and let only this app reach it;
+`infra/docker/compose/behind-web.vars` does that for the containers of Compose.
+On Cloudflare Workers, the binding in `wrangler.jsonc` leads to the entrance of
+the service that reads this header.
 
 Behind a proxy without `CLIENT_IP_HEADER` here, all clients have the address of
 the proxy and are counted as one. Set it only where nobody reaches this app
