@@ -623,10 +623,15 @@
     that name, and let only this app reach it. On Cloudflare Workers, the binding in
     `wrangler.jsonc` leads to the entrance of the service that reads this header.
 
+    Behind a proxy without `CLIENT_IP_HEADER` here, all clients have the address of
+    the proxy and are counted as one. Set it only where nobody reaches this app
+    around that proxy, and to a header the proxy always sets itself. Otherwise a
+    client names a new address with each attempt, and nothing slows it down.
+
     ## Deploy
 
     **In a container.** `Dockerfile` makes an image. Set `API_ORIGIN`, and behind a
-    proxy `CLIENT_IP_HEADER`.
+    proxy `CLIENT_IP_HEADER`, as [Settings](#settings) says.
 
     **On Cloudflare Workers.** `src/worker.ts` is the entry, and `wrangler.jsonc` its
     configuration. Deploy the service first; its README has the steps. Then put
