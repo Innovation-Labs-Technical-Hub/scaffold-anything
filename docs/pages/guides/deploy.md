@@ -42,6 +42,14 @@ has. In a project of version 0.0.2 without a web app, the Compose file of the
 service sets it, and a reverse proxy added there passes on what a client says.
 Reading a file that may be missing needs Docker Compose 2.24 or newer.
 
+Running `scaffold new` on a project again keeps a Compose file you changed, and
+writes the new version beside it with the ending `.scaffold-new`. In a project
+without a web app, the kept `infra/docker/compose/api.yaml` can still have the
+line `CLIENT_IP_HEADER: x-client-address`: take that line out by hand. In a
+project with a web app, if you had removed the line yourself, for example to
+publish a port, do not take over the `behind-web.vars` entry from the new
+version: it sets the header again.
+
 Before real people use it, put HTTPS in front, because the images speak plain
 HTTP, and back up the database, because the project does not.
 
