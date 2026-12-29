@@ -671,5 +671,5 @@ mailbox. `docker compose ps` has to list `mailpit`. If it does not, run
 | --- | --- |
 | "Confirm your address first. We have sent you the link again." | Follow the link in the newest mail |
 | "This link does not work any more" | To confirm your address, sign in: a new link is sent. For a new password, choose "Ask for a new link" |
-| "Too many attempts. Wait a minute, and try again." | Wait. If everybody sees it on a server, set `CLIENT_IP_HEADER`: see [Deploy your project](/scaffold-anything/guides/deploy/#containers) |
+| "Too many attempts. Wait a minute, and try again." | Wait. If everybody sees it on a server, see [Deploy your project](/scaffold-anything/guides/deploy/#containers) for when `CLIENT_IP_HEADER` helps, and where not to set it |
 | "This page could not be shown", or "The service does not answer. Try again in a moment." | Usually the service or the database does not run. Look at the output of `mise run dev`, and run `docker compose up --detach --wait` |

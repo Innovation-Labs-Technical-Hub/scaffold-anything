@@ -30,6 +30,12 @@ wrong passwords of one lock everybody out of the sign-in. Let only the web app
 reach the service: anybody else could name any address. For a service without a
 web app, set `CLIENT_IP_HEADER` only behind a proxy, to the header of that proxy.
 
+If a proxy stands in front of the web app, set `CLIENT_IP_HEADER` of the web app
+to the header of that proxy. Without it, all users count as one client. For both
+settings: set it only where nobody reaches the service or the web app around the
+proxy, and to a header the proxy always sets itself. Otherwise a client names a
+new address with each attempt, and nothing slows it down.
+
 Before real people use it, put HTTPS in front, because the images speak plain
 HTTP, and back up the database, because the project does not.
 

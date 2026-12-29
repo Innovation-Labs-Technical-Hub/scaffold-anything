@@ -14,11 +14,13 @@ The `README.md` there says more about the settings.
 <!-- generated: service-settings -->
 
 In a container behind the web app, set `CLIENT_IP_HEADER` to `x-client-address`,
-also without a proxy: see
+also without a proxy, and let only the web app reach the service: see
 [Deploy your project](/scaffold-anything/guides/deploy/#containers).
 
 ## Web app
 
-The `README.md` in `apps/web/` of the project says more about these.
+The `README.md` in `apps/web/` of the project says more about these. Set
+`CLIENT_IP_HEADER` only where nobody reaches the web app around its proxy, and to
+a header the proxy always sets itself: otherwise a client names its own address.
 
 <!-- generated: web-settings -->

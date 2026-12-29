@@ -10,7 +10,11 @@ interface Entry {
 const Settings = z.object({
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
-  /** The header in which the proxy in front of this server puts the address of the client. */
+  /**
+   * The header in which the proxy in front of this server puts the address of the
+   * client. Only for a server that nobody reaches around that proxy, and only a
+   * header the proxy always sets itself: otherwise a client names its own address.
+   */
   CLIENT_IP_HEADER: z.string().optional(),
 });
 
