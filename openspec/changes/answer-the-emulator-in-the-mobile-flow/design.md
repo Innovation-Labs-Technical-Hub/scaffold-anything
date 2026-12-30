@@ -13,6 +13,9 @@ server was found. It is therefore set on the one step of a workflow that needs
 it, on a runner that is thrown away, where the server still listens on this
 computer only. It is not in the `start` script.
 
+It also moves every address the server hands out to `10.0.2.2`, which only the
+emulator of Android knows. The README says to use it for that emulator only.
+
 Rejected:
 
 - Starting without `--localhost`: accepts any host as well, and listens on

@@ -85,7 +85,9 @@ starts the app again and signs out. It uses the app itself and not Expo Go:
 If `bun run start` is the server instead, an emulator of Android is refused and
 the app shows "Unable to load script": the emulator calls this computer
 `10.0.2.2`, and the server answers 403 to that. Set `EXPO_PACKAGER_PROXY_URL`
-to `http://10.0.2.2:8081` in the terminal of `bun run start`.
+to `http://10.0.2.2:8081` in the terminal of `bun run start`. Every address the
+server then hands out names `10.0.2.2`, so use it for the emulator of Android
+only.
 
 This switches the server's check of the address off, not only for the emulator:
 while it runs, it answers a request under any name, also from a web page that
