@@ -200,4 +200,4 @@ it SHALL say that the service does not answer.
 
 - **WHEN** a request fails before any answer comes, on a phone, whose `Response`
   has no `json` of its own
-- **THEN** the app says that the service does not answer
+- **THEN** where the app shows why, it says that the service does not answer
