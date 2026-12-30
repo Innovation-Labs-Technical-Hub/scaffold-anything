@@ -7,8 +7,8 @@
 ## 2. Prove
 
 - [x] 2.1 The tests fail without the change
-- [ ] 2.2 `cargo xtask check` passes
-- [ ] 2.3 A run of `platforms` on Android (somebody allowed to start it)
+- [x] 2.2 `cargo xtask check` passes
+- [x] 2.3 A run of `platforms` on Android (somebody allowed to start it)
 
 ## 3. The rest of the flow
 
