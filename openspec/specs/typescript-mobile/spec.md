@@ -138,9 +138,9 @@ A workflow that runs the flow on an emulator of Android SHALL start it only once
 the server that gives the app its code answers the emulator's address. Otherwise
 it MUST fail within a time limit and say whether the server refused that
 address, ended, or did not answer. A check of the server that has to be switched
-off for the emulator MUST be switched off by the step that runs the flow only.
-The server that step starts keeps running, with the check off, for the later
-steps of the job.
+off for the emulator MUST be switched off by a setting of the step that runs the
+flow, which no other step of the workflow has. The server that step starts may
+keep running, with the check off, for the later steps of the job.
 
 #### Scenario: Server that answers the emulator
 
@@ -165,9 +165,10 @@ steps of the job.
 #### Scenario: Server checked everywhere else
 
 - **WHEN** the workflows and the scripts of the app are read
-- **THEN** no other step of a workflow switches the check of the server off, the
-  `start` script of the app keeps the server on this computer and leaves the
-  check on, and no workflow starts the server for the network
+- **THEN** no other step of a workflow sets `EXPO_PACKAGER_PROXY_URL` or
+  `REACT_NATIVE_PACKAGER_HOSTNAME`, no workflow runs `start:lan` or passes
+  `--lan`, and the `start` script of the app starts the server with
+  `--localhost`
 
 ### Requirement: The web app is where the emulator reaches it
 
@@ -179,8 +180,7 @@ emulator arrives.
 
 - **WHEN** the workflow starts the web app on a computer where `localhost` is
   also `::1`
-- **THEN** it listens on `127.0.0.1`, and no other step sets the order of
-  addresses
+- **THEN** it listens on `127.0.0.1`, and no other step sets `NODE_OPTIONS`
 
 ### Requirement: A sign-in stays in the app
 
