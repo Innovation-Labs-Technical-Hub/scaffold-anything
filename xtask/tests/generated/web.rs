@@ -88,3 +88,16 @@ fn a_way_to_another_website_would_be_noticed() {
         "leads to another website, and is refused",
     );
 }
+
+/// Scenario: typescript-web: Dead link that leads to the start
+#[test]
+#[ignore = "needs an installed project"]
+fn a_start_that_drops_why_a_link_failed_would_be_noticed() {
+    assert_noticed_by_web(
+        "src/routes/index.tsx",
+        "if (search.error) throw redirect({ to: '/sign-in', search: { error: search.error } });",
+        "",
+        "src/router.test.tsx",
+        "a dead link that leads to the start says so",
+    );
+}
