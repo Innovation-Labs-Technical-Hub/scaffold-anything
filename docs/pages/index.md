@@ -27,16 +27,6 @@ describes this release:
 - With no platform chosen, the baseline alone: rules, design, specs, agent
   files and checks.
 
-**Not released yet:** the mobile and the desktop app, alone or together. The
-release above refuses them. [Build from
-source](https://github.com/Innovation-Labs-Technical-Hub/scaffold-anything#try-it-from-source)
-for them. This also changes what the pages of the
-[questions](/scaffold-anything/reference/questions/), the
-[combinations](/scaffold-anything/reference/combinations/), the
-[answers files](/scaffold-anything/guides/answers-file/), the
-[limits](/scaffold-anything/help/limits/) and the
-[versions](/scaffold-anything/reference/versions/) say.
-
 **What was not tried:** the checks use the mobile app on an emulator of Android
 and build it for iOS. The iOS app was built and never opened, and no real phone
 was used. The desktop app is opened on the three systems until its screens reach
