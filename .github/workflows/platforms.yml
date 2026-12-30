@@ -3,12 +3,18 @@
 # Linux, macOS and Windows. It makes one project with all of them and does what the
 # workflows of that project do; a test compares the commands.
 #
-# An option that is held back in catalog/options.toml is offered after its jobs here
-# have passed. Until then somebody starts this by hand; the change that offers the
-# options also adds a schedule for every night.
+# It runs every night on `main`, and when somebody starts it. A release waits for
+# its jobs on the tagged commit. The iOS app is built and never opened, and no job
+# uses a real phone.
+#
+# GitHub often has no macOS runner to give. A job that got none ends without having
+# run, and a job cannot end as "not tested". So the last job names such jobs in the
+# summary of the run. The run stays not passed.
 name: platforms
 
 on:
+  schedule:
+    - cron: "47 3 * * *"
   workflow_dispatch:
     inputs:
       systems:
@@ -33,7 +39,7 @@ jobs:
       - name: Read which systems to run on
         id: systems
         env:
-          SYSTEMS: ${{ inputs.systems }}
+          SYSTEMS: ${{ github.event_name == 'schedule' && 'android ios linux macos windows' || inputs.systems }}
         run: |
           [ -n "${SYSTEMS}" ] || { echo "::error::Name a system to run on." && exit 1; }
           phones=() desktops=()
@@ -309,3 +315,43 @@ jobs:
           name: desktop-${{ runner.os }}
           path: shop/apps/desktop/dist/order-desk*
           if-no-files-found: error
+
+  # Proves nothing, and cannot turn a run green: a job that got no runner stays
+  # as it ended.
+  runners:
+    runs-on: ubuntu-24.04
+    needs: [project, android, ios, desktop]
+    if: always()
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Say which jobs got no runner
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" > "${RUNNER_TEMP}/jobs.json"
+          node - "${RUNNER_TEMP}/jobs.json" <<'REPORT'
+          const fs = require('node:fs');
+          const { jobs } = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const lost = jobs.filter((job) => ['cancelled', 'failure'].includes(job.conclusion));
+          const without = lost.filter((job) => !job.runner_id);
+          const failed = lost.filter((job) => job.runner_id);
+          const list = (some) => some.map((job) => `- ${job.name}\n`).join('');
+          let summary = '';
+          for (const { name } of without) {
+            console.log(`::warning::No runner for ${name}: not tested. This is no fault of the code, and no pass.`);
+          }
+          if (without.length > 0) {
+            summary += `## Not tested: no runner\n\n${list(without)}\n`;
+            summary += 'These jobs never started on a runner: GitHub gave none, or the run was cancelled before it did. ';
+            summary += 'That is no fault of the code, and it is no pass: nothing was tried there.\n\n';
+            summary += `Run them again once no newer run of platforms is going: \`gh run rerun ${process.env.GITHUB_RUN_ID} --failed\`\n\n`;
+          }
+          if (without.some((job) => job.name === 'project')) {
+            summary += 'Nothing that needs `project` ran either.\n\n';
+          }
+          if (failed.length > 0) summary += `## Failed on a runner\n\n${list(failed)}`;
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          REPORT

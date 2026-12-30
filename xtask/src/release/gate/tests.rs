@@ -264,6 +264,17 @@ fn a_run_without_some_of_its_jobs_refuses_the_release() {
     );
 }
 
+/// Scenario: release: Report that changes no result
+#[test]
+fn a_job_without_a_runner_refuses_the_release_even_when_the_run_has_named_it() {
+    let mut runs = apps_run(&[("ios", "cancelled")]);
+    runs[1].jobs.push(("runners", "success"));
+    assert_eq!(
+        ask_about(&runs),
+        ["platforms.yml: the job `ios` ended with cancelled (run-1)"]
+    );
+}
+
 /// Scenario: release: Run for a pull request
 #[test]
 fn a_run_for_a_pull_request_proves_nothing_about_the_commit() {

@@ -33,6 +33,9 @@ fn the_gate_expects_every_job_of_the_workflows_that_prove_a_commit() {
         });
         let desktops: Vec<String> = desktops.map(|l| format!("desktop ({l})")).collect();
         let mut of_the_workflow: BTreeSet<String> = jobs(&workflow).into_keys().collect();
+        // Proves nothing: it names the jobs that got no runner. The gate still
+        // refuses a run in which it did not pass, as every job that counts.
+        of_the_workflow.remove("runners");
         if of_the_workflow.remove("desktop") {
             of_the_workflow.extend(desktops);
         }
