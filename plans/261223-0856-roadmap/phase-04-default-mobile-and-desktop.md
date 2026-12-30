@@ -1,8 +1,9 @@
 # Phase 04: Default mobile and desktop
 
-Depends on: phase 02. Status: built, and held back until
-`.github/workflows/platforms.yml` has passed. Decisions 0027, 0028 and 0029 are
-accepted. The workflow is started by hand on `main` until the options are offered.
+Depends on: phase 02. Status: built, and offered since 2026-12-30, after
+`.github/workflows/platforms.yml` had passed. Decisions 0027, 0028 and 0029 are
+accepted. The workflow runs every night on `main`. The iOS app was built and not
+opened, and no real phone was used.
 
 ## Context
 
@@ -30,5 +31,6 @@ default adds Go, a second ecosystem; its libraries go to `libs/core/go/`
 
 ## Risk and rollback
 
-Risk: iOS cannot be checked on Linux machines; the option stays hidden until
-tier 5 has run on macOS. Rollback: withdraw the modules from the catalog.
+Risk: iOS cannot be checked on Linux machines, and GitHub often has no macOS
+runner to give. Rollback: hold the option back again in
+`catalog/options.toml`, or withdraw the modules from the catalog.

@@ -46,6 +46,16 @@ Settings, under Privacy & Security, with Open Anyway (<https://support.apple.com
 Only do that for a download whose check said `OK`.
 ";
 
+/// The heading of the part about what nobody tried.
+pub const NOT_TRIED_TITLE: &str = "What was not tried with the apps";
+/// What the checks of the apps leave out. `platforms.yml` says what they do.
+pub const NOT_TRIED: &str = "\
+The checks of this repository use the mobile app on an emulator of Android and build it for iOS.
+The iOS app was built and never opened, and no real phone was used. The desktop app is made and
+opened on Linux, macOS and Windows until its screens reach a stand-in for the web app. Nobody signed
+in with the desktop app, and neither app was signed or put into a store.
+";
+
 const PREFACE: &str = "\
 Without options, `scaffold new <directory>` asks its questions. The names of the combinations are not
 arguments of the command: to create a listed one, run its command below, where `scaffold` stands for
@@ -151,6 +161,9 @@ pub fn needs() -> Result<String, String> {
 `scaffold` itself needs none of these; setting up and running a project does. The versions are those
 the project names in its `mise.toml`, and [mise](https://mise.jdx.dev) can install all but Docker.
 Instead of Docker you can name your own PostgreSQL and mail server in the settings of the project.
+The mobile and the desktop app also need what their systems build with, such as Android Studio,
+Xcode or the web view of Linux, which `mise.toml` does not install. `apps/mobile/README.md` and
+`apps/desktop/README.md` of a project name it.
 
 | Combination | Tools |
 | --- | --- |

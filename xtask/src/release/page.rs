@@ -111,14 +111,12 @@ Every file also has a build provenance attestation, which the GitHub CLI checks 
 ## {create_title}
 
 {creation}
+## {not_tried_title}
+
+{not_tried}
 ## Tested combinations
 
 The binary holds these combinations. CI creates and checks each before a release.
-A release does not wait for the checks of the app of an option that is not offered yet, so nothing
-here says that such an app works on its system.
-
-| Combination | Answers | Offered |
-| --- | --- | --- |
 ",
         windows_title = first_use::WINDOWS_TITLE,
         windows = first_use::WINDOWS,
@@ -128,28 +126,37 @@ here says that such an app works on its system.
         needs = first_use::needs()?,
         create_title = first_use::CREATE_TITLE,
         creation = first_use::creation()?,
+        not_tried_title = first_use::NOT_TRIED_TITLE,
+        not_tried = first_use::NOT_TRIED,
     );
-    page.push_str(&combinations(version)?);
-    Ok(page)
-}
-
-/// A row for every combination of the catalog that is built into the command.
-fn combinations(version: &str) -> Result<String, String> {
     let engine = Engine::load(&scaffold_sources::embedded(), version).map_err(|problems| {
         let problems: Vec<String> = problems.iter().map(ToString::to_string).collect();
         problems.join("\n")
     })?;
-    let mut table = String::new();
+    let rows = rows(&engine.with_held_back())?;
+    page.push_str(waiting(&rows));
+    page.push_str("\n| Combination | Answers | Offered |\n| --- | --- | --- |\n");
     for Row {
         id,
         answers,
         offered,
         ..
-    } in rows(&engine.with_held_back())?
+    } in rows
     {
-        let _ = writeln!(table, "| `{id}` | {answers} | {offered} |");
+        let _ = writeln!(page, "| `{id}` | {answers} | {offered} |");
     }
-    Ok(table)
+    Ok(page)
+}
+
+/// What a release did not wait for, which there is only while something is not
+/// offered.
+fn waiting(rows: &[Row]) -> &'static str {
+    if rows.iter().all(|row| row.offered == "yes") {
+        return "";
+    }
+    "A release does not wait for the checks of the app of an option that is not offered yet, so nothing
+here says that such an app works on its system.
+"
 }
 
 /// What is said about a tested combination.
@@ -230,11 +237,9 @@ mod tests {
             "{page}"
         );
         assert!(row("defaults").ends_with("| yes |"), "{page}");
-        // Held back, with the reason of the catalog.
-        assert!(
-            row("mobile").contains("Its app has not yet passed"),
-            "{page}"
-        );
+        for id in ["mobile", "desktop", "apps-tenants"] {
+            assert!(row(id).ends_with("| yes |"), "{page}");
+        }
         for (_, command) in CHECKS {
             let command = command.replace("FILE", "scaffold-1.0.0-x86_64-pc-windows-msvc.zip");
             assert!(page.contains(&command), "no `{command}` in {page}");
@@ -259,12 +264,51 @@ mod tests {
         }
     }
 
+    /// The rows of the built-in catalog, with the mobile app held back again.
+    fn rows_holding_the_mobile_app() -> Vec<Row> {
+        let mut sources = scaffold_sources::embedded();
+        let file = sources
+            .iter_mut()
+            .find(|file| file.path == "catalog/options.toml")
+            .expect("the options");
+        let text = String::from_utf8(file.bytes.clone()).expect("text");
+        let value = "value = \"mobile\"\n";
+        assert!(text.contains(value), "no mobile");
+        file.bytes = text
+            .replace(value, &format!("{value}held_back = \"Not proven.\"\n"))
+            .into_bytes();
+        let engine = Engine::load(&sources, "1.0.0").expect("sources that load");
+        rows(&engine.with_held_back()).expect("rows")
+    }
+
     /// Scenario: release: Nothing held back shown as proven
     #[test]
     fn the_page_says_that_held_back_apps_were_not_waited_for() {
-        let page = notes("1.0.0").expect("the built-in catalog");
         let said = "A release does not wait for the checks of the app of an option that is not offered yet";
-        assert!(page.contains(said), "no `{said}` in {page}");
+        let waiting = waiting(&rows_holding_the_mobile_app());
+        assert!(waiting.replace('\n', " ").contains(said), "{waiting}");
+    }
+
+    /// Scenario: release: Every option offered
+    #[test]
+    fn the_page_of_a_catalog_that_offers_everything_names_no_skipped_checks() {
+        let page = notes("1.0.0").expect("the built-in catalog");
+        for part in ["does not wait", "not offered yet", "| not yet."] {
+            assert!(!page.contains(part), "`{part}` in {page}");
+        }
+    }
+
+    /// Scenario: release: What was not tried with the apps
+    #[test]
+    fn the_page_says_what_was_not_tried_with_the_apps() {
+        let page = notes("1.0.0").expect("the built-in catalog");
+        let page = page.replace('\n', " ");
+        for said in [
+            "The iOS app was built and never opened, and no real phone was used.",
+            "Nobody signed in with the desktop app",
+        ] {
+            assert!(page.contains(said), "no `{said}` in {page}");
+        }
     }
 
     /// Scenario: release: Blocked on macOS

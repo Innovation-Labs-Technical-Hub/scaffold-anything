@@ -18,13 +18,15 @@ fn the_answers_page_gives_a_command_for_every_offered_combination() {
         "baseline",
         "apache",
         "proprietary",
+        "mobile",
+        "desktop",
+        "apps-tenants",
     ] {
         assert!(
             creation.contains(&format!("scaffold new shop-{id} --")),
             "no {id}"
         );
     }
-    assert!(!creation.contains("shop-mobile") && !creation.contains("shop-desktop"));
 }
 
 /// Scenario: documentation-site: Tasks of the repository

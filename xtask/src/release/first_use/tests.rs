@@ -50,15 +50,21 @@ fn the_page_names_the_tools_of_each_offered_combination() {
     let ts = include_str!("../../../../modules/ecosystem/ts/contrib/mise.toml");
     let node = format!("Node.js {}", version(base, "node "));
     let bun = format!("Bun {}", version(ts, "bun "));
+    let go = include_str!("../../../../modules/ecosystem/go/contrib/mise.toml");
+    let lint = format!("golangci-lint {}", version(go, "golangci-lint "));
+    let go = format!("Go {}", version(go, "go "));
+    let docker = "Docker with Compose 2.24 or newer";
     for row in [
-        format!(
-            "| `back-end`, `defaults`, `tenants` | {node}, {bun}, Docker with Compose 2.24 or newer |"
-        ),
+        format!("| `back-end`, `defaults`, `mobile`, `tenants` | {node}, {bun}, {docker} |"),
+        format!("| `apps-tenants`, `desktop` | {node}, {bun}, {go}, {lint}, {docker} |"),
         format!("| `apache`, `baseline`, `proprietary` | {node} |"),
     ] {
         assert!(said.lines().any(|line| line == row), "no `{row}` in {said}");
     }
-    assert!(!said.contains("`mobile`"), "{said}");
+    let flat = said.replace('\n', " ");
+    for part in ["`apps/mobile/README.md`", "`apps/desktop/README.md`"] {
+        assert!(flat.contains(part), "no `{part}` in {said}");
+    }
 }
 
 /// Scenario: release: Answers files on the page
@@ -80,11 +86,13 @@ fn the_page_gives_a_command_for_each_offered_combination() {
 }
 
 /// Scenario: release: README agrees with the page
+/// Scenario: release: What was not tried with the apps
 #[test]
 fn the_readme_says_what_the_page_says() {
     let readme = include_str!("../../../../README.md").replace("\r\n", "\n");
     for (title, text) in [
         (WINDOWS_TITLE, WINDOWS.to_owned()),
+        (NOT_TRIED_TITLE, NOT_TRIED.to_owned()),
         (TOOLS_TITLE, needs().expect("the built-in catalog")),
         (CREATE_TITLE, creation().expect("the built-in catalog")),
     ] {

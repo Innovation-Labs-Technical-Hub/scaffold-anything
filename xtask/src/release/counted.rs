@@ -171,6 +171,14 @@ jobs:
 
     /// Scenario: release: Option that becomes offered
     #[test]
+    fn every_job_that_proves_an_app_counts_as_the_catalog_is() {
+        let workflow = include_str!("../../../.github/workflows/platforms.yml");
+        let options = include_str!("../../../catalog/options.toml");
+        assert_eq!(not_counted(workflow, options), Ok(BTreeSet::new()));
+    }
+
+    /// Scenario: release: Option that becomes offered
+    #[test]
     fn every_held_back_app_of_the_catalog_has_jobs_that_come_back_with_it() {
         let workflow = include_str!("../../../.github/workflows/platforms.yml");
         let options = include_str!("../../../catalog/options.toml");
@@ -186,7 +194,8 @@ jobs:
         assert_eq!(apps, BTreeSet::from(["desktop", "mobile"]));
         // Nothing is offered that no job proves, and nothing stays unclear.
         assert!(held <= apps.len(), "a held-back option has no job");
-        for (key, lines) in jobs(workflow) {
+        // The job that only names the jobs without a runner proves nothing.
+        for (key, lines) in jobs(workflow).into_iter().filter(|(k, _)| k != "runners") {
             let needed = jobs(workflow)
                 .values()
                 .any(|other| other.contains(&format!("needs: {key}\n")));
