@@ -40,7 +40,8 @@ for them. This also changes what the pages of the
 **What was not tried:** the checks use the mobile app on an emulator of Android
 and build it for iOS. The iOS app was built and never opened, and no real phone
 was used. The desktop app is opened on the three systems until its screens reach
-a stand-in for the web app; nobody signed in with it.
+a stand-in for the web app. It was also used by hand with an account on Windows;
+on Linux and macOS nobody signed in.
 
 [Words](/scaffold-anything/reference/words/) says what the terms on these pages
 mean.

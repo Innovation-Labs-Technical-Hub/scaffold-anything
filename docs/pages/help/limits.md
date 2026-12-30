@@ -17,9 +17,10 @@ Only what is tested is offered. The choices of this version are under
 - The iOS app was built and never opened.
 - No real phone was used: the mobile app ran on an emulator of Android.
 - The desktop app was opened on Linux, macOS and Windows against a stand-in for
-  the web app. Nobody signed in with it.
-- Neither app is signed, and neither was put into a store. The desktop app has no
-  icon, installer or updates yet.
+  the web app. It was used by hand with an account on Windows only: nobody signed
+  in with it on Linux or macOS.
+- Neither app is signed with a publisher's key, and neither was put into a store.
+  The desktop app has no icon, installer or updates yet.
 
 ## Builds are not signed
 
