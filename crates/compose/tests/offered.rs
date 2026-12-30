@@ -22,6 +22,17 @@ fn the_question_about_platforms_offers_both_apps_and_marks_neither() {
     let offered: Vec<&str> = step.options.iter().map(|o| o.value.as_str()).collect();
     assert_eq!(offered, ["backend", "web", "mobile", "desktop"]);
     assert_eq!(step.default.values(), ["backend", "web"]);
+    for (app, not_tried) in [
+        (
+            "mobile",
+            "built its iOS app and never opened it, and used no real phone",
+        ),
+        ("desktop", "never signed in with it"),
+    ] {
+        let id = format!("option.platforms.{app}.reason");
+        let reason = engine.catalog().messages.fill(&id, &[]);
+        assert!(reason.contains(not_tried), "{reason}");
+    }
     let many = |values: &[&str]| Choice::Many(values.iter().map(|v| (*v).to_owned()).collect());
     for app in ["mobile", "desktop"] {
         assert!(

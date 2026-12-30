@@ -9,7 +9,7 @@ end and the web app.
 #### Scenario: Apps in the questions
 
 - **WHEN** the question about the platforms is asked
-- **THEN** it offers the mobile and the desktop app, and neither is marked before the user marks it
+- **THEN** it offers the mobile and the desktop app, and neither is marked before the user marks it, and the text of each says what was not tried with it
 
 #### Scenario: Apps chosen alone and together
 
