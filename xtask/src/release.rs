@@ -6,6 +6,7 @@ mod counted;
 pub(crate) mod first_use;
 mod gate;
 mod licenses;
+mod news;
 mod notices;
 pub(crate) mod page;
 mod projects;
