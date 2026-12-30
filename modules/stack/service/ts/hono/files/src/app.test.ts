@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import type { Visit, Visitor } from './testing.ts';
 import { APP, PASSWORD, startTestService, WEB } from './testing.ts';
 
@@ -200,6 +200,27 @@ test('no link in a mail leads into an app', async () => {
   const account = { name: 'Bob', email: `${randomUUID()}@example.com`, password: PASSWORD };
   const signUp = { ...account, callbackURL: `${APP}sign-in` };
   expect((await visit('POST', '/api/auth/sign-up/email', signUp)).status).toBe(403);
+});
+
+test('nobody who asks here shares a count of attempts with somebody else', async () => {
+  // Chance that repeats itself, as it does now and then.
+  const chance = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+  const attempt = { email: `${randomUUID()}@example.com`, password: PASSWORD };
+  const direct = () =>
+    new Request(`${WEB}/api/auth/sign-in/email`, {
+      method: 'POST',
+      headers: { origin: WEB, 'content-type': 'application/json' },
+      body: JSON.stringify(attempt),
+    });
+  const browsers: number[] = [];
+  const others: number[] = [];
+  // One more than the service takes from one address in a row.
+  for (let n = 0; n < 4; n++) {
+    browsers.push((await browser()('POST', '/api/auth/sign-in/email', attempt)).status);
+    others.push((await testing.service.fetch(direct())).status);
+  }
+  chance.mockRestore();
+  expect({ browsers, others }).toEqual({ browsers: [401, 401, 401, 401], others: [401, 401, 401, 401] });
 });
 
 test('the log has no address or password of anybody, and no path', async () => {

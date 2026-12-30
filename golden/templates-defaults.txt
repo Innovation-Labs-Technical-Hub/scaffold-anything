@@ -3354,13 +3354,21 @@
       const testing: TestDatabase = await createTestDatabase({ migrations });
       const service = await start(testing.urls.service);
 
+      // The service counts attempts by address. Whoever asks here gets one that
+      // nobody had before, so that no test uses up the attempts of another.
+      let addresses = 0;
+      const newAddress = () => {
+        addresses += 1;
+        return `198.18.${Math.floor(addresses / 256)}.${addresses % 256}`;
+      };
+
       /**
        * A browser: it keeps cookies and names the page it is on. An app does the
        * same with other `names`.
        */
       function browser(names: Record<string, string> = { origin: WEB }): Visit {
         const jar = new Map<string, string>();
-        const address = `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
+        const address = newAddress();
         return async (method, path, body) => {
           const headers = new Headers({
             ...names,
@@ -3410,7 +3418,11 @@
       }
 
       return {
-        service,
+        service: {
+          ...service,
+          /** A request that no browser made comes from an address of its own too. */
+          fetch: (request: Request, address = newAddress()) => service.fetch(request, address),
+        },
         /** Starts another one with the role in `url`. */
         start,
         urls: testing.urls,
