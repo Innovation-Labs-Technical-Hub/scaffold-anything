@@ -32,7 +32,7 @@ test('an owner uses a name once, and another owner may use it too', async () => 
   const store = databaseProjects(testing.database);
   await store.add(project({ name: 'Kitchen' }));
   await expect(store.add(project({ name: 'Kitchen' }))).rejects.toThrow('project-name-taken');
-  await store.add(project({ name: 'Kitchen', ownerId: 'bob' }));
+  await store.add(project({ name: 'Kitchen', ownerId: 'dee' }));
 });
 
 test('a change reaches one project', async () => {
