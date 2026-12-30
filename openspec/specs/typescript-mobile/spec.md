@@ -135,12 +135,11 @@ The mobile app SHALL keep a password no longer than the attempt it is for.
 ### Requirement: The flow starts against a server that answers the emulator
 
 A workflow that runs the flow on an emulator of Android SHALL start it only once
-the server that gives the app its code answers the emulator's address. Otherwise
-it MUST fail within a time limit and say whether the server refused that
-address, ended, or did not answer. A check of the server that has to be switched
-off for the emulator MUST be switched off by a setting of the step that runs the
-flow, which no other step of the workflow has. The server that step starts may
-keep running, with the check off, for the later steps of the job.
+the server that gives the app its code answers the emulator's address, and
+otherwise MUST fail within a time limit and say whether the server refused that
+address, ended, or did not answer. A check of the server that the emulator needs
+off MUST be off by a setting that only the step that runs the flow has. The
+server that step starts may keep running, with the check off, in later steps.
 
 #### Scenario: Server that answers the emulator
 
