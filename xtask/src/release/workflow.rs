@@ -10,7 +10,7 @@ use serde_json::json;
 
 use super::archive::{self, TARGETS};
 use super::collect::{SUMS, project_file};
-use super::counted::jobs;
+use super::counted::{REPORT, jobs};
 use super::gate::{PROOFS, judge};
 use super::page::{CHECKS, NOTES, RUNS};
 
@@ -33,9 +33,9 @@ fn the_gate_expects_every_job_of_the_workflows_that_prove_a_commit() {
         });
         let desktops: Vec<String> = desktops.map(|l| format!("desktop ({l})")).collect();
         let mut of_the_workflow: BTreeSet<String> = jobs(&workflow).into_keys().collect();
-        // Proves nothing: it names the jobs that got no runner. The gate still
-        // refuses a run in which it did not pass, as every job that counts.
-        of_the_workflow.remove("runners");
+        // Proves nothing, so the gate does not expect it. It still refuses a
+        // run in which it did not pass, as every job that counts.
+        of_the_workflow.remove(REPORT);
         if of_the_workflow.remove("desktop") {
             of_the_workflow.extend(desktops);
         }
@@ -189,14 +189,16 @@ fn the_release_reads_nothing_of_the_publication_of_the_site() {
     let ask = |path: &str| {
         asked.borrow_mut().push(path.to_owned());
         if path.contains("/actions/workflows/") {
+            let id = if path.contains("/ci.yml/") { 0 } else { 1 };
             return Ok(json!({ "workflow_runs": [{
-                "id": 1, "event": "push", "status": "completed", "conclusion": "success",
+                "id": id, "event": "push", "status": "completed", "conclusion": "success",
             }] }));
         }
         if path.contains("/git/trees/") {
             return Ok(json!({ "tree": [{ "path": PAGE }], "truncated": false }));
         }
-        let jobs: Vec<_> = PROOFS[0]
+        let proof = usize::from(path.contains("/runs/1/"));
+        let jobs: Vec<_> = PROOFS[proof]
             .jobs
             .iter()
             .map(|job| json!({ "name": job, "conclusion": "success" }))
@@ -215,10 +217,14 @@ fn the_release_reads_nothing_of_the_publication_of_the_site() {
     let asked = asked.into_inner();
     assert_ne!(asked.len(), 0, "the gate asked nothing");
     for path in asked {
-        let of_ci = path.contains("/workflows/ci.yml/runs?") || path.contains("/runs/1/jobs?");
+        let of_the_proofs = PROOFS
+            .iter()
+            .any(|proof| path.contains(&format!("/workflows/{}/runs?", proof.workflow)))
+            || path.contains("/runs/0/jobs?")
+            || path.contains("/runs/1/jobs?");
         // The names of the files in the commit say nothing about a publication.
         let of_commit = path.contains("/git/trees/");
-        assert!(of_ci || of_commit, "the gate asks for {path}");
+        assert!(of_the_proofs || of_commit, "the gate asks for {path}");
     }
     // The release waits for no other workflow, and `ci` publishes nothing.
     assert!(!read("release.yml").contains("workflow_run"));
