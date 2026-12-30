@@ -53,7 +53,7 @@ const linksOpenTheWebApp = {
       id: 'links-open-the-web-app',
       name: 'Links open the web app',
       async init(url, options = {}) {
-        if (/\/sign-(in|up)\/email$/.test(url)) options.body = { ...options.body, callbackURL: '/sign-in' };
+        if (/\/sign-up\/email$/.test(url)) options.body = { ...options.body, callbackURL: '/sign-in' };
         return { url, options };
       },
     },
