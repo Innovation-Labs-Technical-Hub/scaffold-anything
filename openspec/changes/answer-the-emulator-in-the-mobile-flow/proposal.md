@@ -21,6 +21,8 @@ The workflow of a generated project has the same steps and the same faults.
   `NODE_OPTIONS=--dns-result-order=ipv4first`, so it listens on `127.0.0.1`.
 - The app names a page of the web app for the link in a mail on a sign-up, and no
   longer on a sign-in.
+- The start of the web app passes on why a mail link no longer works, so the
+  sign-in says it: the link a phone sign-in sends again leads there now.
 - The README of the mobile app says what to set for an emulator of Android.
 
 ## Capabilities
@@ -29,8 +31,10 @@ The workflow of a generated project has the same steps and the same faults.
 
 - `typescript-mobile`: what the run of the flow on an emulator needs from the
   two servers, and that a sign-in stays in the app.
+- `typescript-web`: a mail link that leads to the start and does not work says so.
 
 ## Impact
 
 `.github/workflows/platforms.yml`, and the mobile workflow, the README and the
-sign-in of a generated app. The normal start scripts are unchanged.
+sign-in of a generated app, and the start page of its web app. The normal start
+scripts are unchanged.

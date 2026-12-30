@@ -49,6 +49,9 @@ browser over the app. The page is now named on a sign-up only.
 
 A sign-in of an address that is not confirmed sends the confirmation link again.
 That link now leads to the start of the web app instead of its sign-in page.
+When it no longer works, the service adds `error` to that address, and the start
+used to drop it on the way to the sign-in. The start now takes that one value
+along to `/sign-in`, which shows it. It takes no place to go from the address.
 
 ## Seen and left as it is
 
