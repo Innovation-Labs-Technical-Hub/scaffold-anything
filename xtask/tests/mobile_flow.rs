@@ -3,6 +3,8 @@
 //! of the real one: started with `--localhost`, it answers 403 to the address
 //! the emulator uses, unless it was told to be behind a proxy.
 
+mod workflow;
+
 use std::ffi::OsString;
 use std::fs;
 use std::io::{Read, Write};
@@ -14,10 +16,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
-const WORKFLOWS: [&str; 2] = [
-    ".github/workflows/platforms.yml",
-    "modules/stack/mobile/ts/expo/project/.github/workflows/mobile.yml",
-];
+use workflow::{WORKFLOWS, depth, parts, read, root, step};
+
 const SWITCH: &str = "EXPO_PACKAGER_PROXY_URL";
 const EMULATOR: &str = "10.0.2.2:8081";
 
@@ -54,53 +54,6 @@ struct Ran {
     passed: bool,
     used: bool,
     said: String,
-}
-
-fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
-}
-
-fn read(path: &str) -> String {
-    fs::read_to_string(root().join(path)).unwrap_or_else(|error| panic!("{path}: {error}"))
-}
-
-fn depth(line: &str) -> usize {
-    line.len() - line.trim_start().len()
-}
-
-/// The lines of the step `Use the app`, comments left out.
-fn step(workflow: &str) -> Vec<String> {
-    let mut lines = workflow
-        .lines()
-        .skip_while(|line| line.trim() != "- name: Use the app");
-    let first = lines.next().expect("a step that uses the app");
-    let rest = lines.take_while(|line| line.trim().is_empty() || depth(line) > depth(first));
-    std::iter::once(first)
-        .chain(rest)
-        .filter(|line| !line.trim().is_empty() && !line.trim().starts_with('#'))
-        .map(|line| line[depth(first).min(line.len())..].to_owned())
-        .collect()
-}
-
-/// What the step sets, and what it runs.
-fn parts(workflow: &str) -> (Vec<(String, String)>, String) {
-    let lines = step(workflow);
-    let run = lines
-        .iter()
-        .position(|line| line.trim() == "run: |")
-        .expect("a script");
-    let settings = lines[..run]
-        .iter()
-        .filter(|line| depth(line) == 4)
-        .filter_map(|line| line.trim().split_once(": "))
-        .map(|(name, value)| (name.to_owned(), value.to_owned()))
-        .collect();
-    let script = lines[run + 1..]
-        .iter()
-        .map(|line| line.get(4..).unwrap_or_default())
-        .collect::<Vec<_>>()
-        .join("\n");
-    (settings, script + "\n")
 }
 
 /// The `bash` of Git on Windows: the one Windows finds by itself belongs to
@@ -188,7 +141,7 @@ fn run(workflow: &str, server: Server) -> Ran {
         })
     };
 
-    let (settings, script) = parts(&read(workflow));
+    let (settings, script) = parts(&step(&read(workflow), "Use the app"));
     // The stand-in listens elsewhere, and nobody waits two minutes for a test.
     let limit = if server == Server::Silent {
         "-ge 3 ]"
@@ -299,7 +252,7 @@ fn settings_lines(text: &str) -> usize {
 fn only_the_step_of_the_flow_switches_the_check_off() {
     for workflow in WORKFLOWS {
         let text = read(workflow);
-        let lines = step(&text);
+        let lines = step(&text, "Use the app");
         let run = lines
             .iter()
             .position(|line| line == "  run: |")
