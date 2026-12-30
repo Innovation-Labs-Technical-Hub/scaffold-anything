@@ -335,9 +335,11 @@ jobs:
           node - "${RUNNER_TEMP}/jobs.json" <<'REPORT'
           const fs = require('node:fs');
           const { jobs } = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-          const lost = jobs.filter((job) => ['cancelled', 'failure'].includes(job.conclusion));
+          // Everything that ended without passing. A job that has not ended has no conclusion.
+          const lost = jobs.filter((job) => job.conclusion && !['success', 'skipped'].includes(job.conclusion));
           const without = lost.filter((job) => !job.runner_id);
-          const failed = lost.filter((job) => job.runner_id);
+          const cancelled = lost.filter((job) => job.runner_id && job.conclusion === 'cancelled');
+          const failed = lost.filter((job) => job.runner_id && job.conclusion !== 'cancelled');
           const list = (some) => some.map((job) => `- ${job.name}\n`).join('');
           let summary = '';
           for (const { name } of without) {
@@ -351,6 +353,11 @@ jobs:
           }
           if (without.some((job) => job.name === 'project')) {
             summary += 'Nothing that needs `project` ran either.\n\n';
+          }
+          if (cancelled.length > 0) {
+            summary += `## Cancelled before the end\n\n${list(cancelled)}\n`;
+            summary += 'These jobs started and did not finish: a newer run or a person cancelled them, ';
+            summary += 'or they reached their time limit. They are no pass.\n\n';
           }
           if (failed.length > 0) summary += `## Failed on a runner\n\n${list(failed)}`;
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);

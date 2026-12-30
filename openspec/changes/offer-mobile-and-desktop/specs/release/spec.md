@@ -22,7 +22,7 @@ program be allowed, and that this was not tried on a Mac.
 #### Scenario: What was not tried with the apps
 
 - **WHEN** the notes of a release or the README describe the mobile and the desktop app
-- **THEN** they say that the iOS app was built and never opened, and that no real phone was used
+- **THEN** they say that the iOS app was built and never opened, that no real phone was used, and that the desktop app was used with an account on Windows only, nobody having signed in on Linux or macOS
 
 #### Scenario: Blocked on macOS
 
@@ -57,6 +57,11 @@ MUST NOT change how the run ends.
 
 - **WHEN** a job failed on a runner
 - **THEN** the run names it as a failure and not as a job without a runner
+
+#### Scenario: Job cancelled on a runner
+
+- **WHEN** a job had a runner and ended cancelled
+- **THEN** the run names it as cancelled before the end and as no pass, not as a failure
 
 #### Scenario: Report that changes no result
 
