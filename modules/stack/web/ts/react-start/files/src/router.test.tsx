@@ -59,3 +59,22 @@ test('the start without a session leads to the sign-in, with nothing about a lin
   expect(new URLSearchParams(window.location.search).get('from')).toBe('/projects');
   expect(screen.queryByText(DEAD)).toBeNull();
 });
+
+test('the start takes no place to go from its address', async () => {
+  open('/?error=TOKEN_EXPIRED&from=%2Fsign-up&to=%2Fsign-up', null);
+  expect(await screen.findByText(DEAD)).toBeDefined();
+  expect(window.location.search).toBe('?error=TOKEN_EXPIRED');
+});
+
+test.each(['/?error=', '/?error=1'])('no usable error leads to the work: %s', async (address) => {
+  open(address, ANN);
+  await arrivesAt('/projects');
+  expect(await screen.findByRole('heading', { name: 'Your projects' })).toBeDefined();
+});
+
+test.each(['/?error=', '/?error=1'])('no usable error is no dead link: %s', async (address) => {
+  open(address, null);
+  await arrivesAt('/sign-in');
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeDefined();
+  expect(new URLSearchParams(window.location.search).get('from')).toBe('/projects');
+});
