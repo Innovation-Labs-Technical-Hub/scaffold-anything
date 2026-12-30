@@ -114,6 +114,8 @@ jobs:
           echo "${RUNNER_TEMP}/maestro/bin" >> "${GITHUB_PATH}"
 
       - name: Start the service and the web app
+        env:
+          NODE_OPTIONS: --dns-result-order=ipv4first
         run: |
           docker compose up --detach --wait
           nohup mise run dev > "${RUNNER_TEMP}/dev.log" 2>&1 &
