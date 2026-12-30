@@ -1,21 +1,23 @@
 import { randomUUID } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { clearAttempts } from './attempts.ts';
 import { linkMailedTo } from './mail.ts';
 
 const PASSWORD = 'correct horse battery';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name });
 
-/**
- * Sends a form until the page shows what is expected. The service takes only a
- * few attempts in a minute from one address, and every test has the same one.
- */
+// The service takes only a few attempts from one address in a short time, and
+// every test has the same one. So each starts with none counted, and they run
+// one at a time: see `workers` in `playwright.config.ts`.
+test.beforeEach(() => clearAttempts());
+
+/** Sends a form once, and waits for what it leads to. */
 async function send(page: Page, button: string, expected: Locator) {
-  await expect(async () => {
-    if (await expected.isHidden()) await page.getByRole('button', { name: button }).click();
-    await expect(expected).toBeVisible({ timeout: 2_000 });
-  }).toPass();
+  await page.getByRole('button', { name: button }).click();
+  // A server of development compiles what a page needs when it is first asked.
+  await expect(expected).toBeVisible({ timeout: 15_000 });
 }
 
 async function signUp(page: Page) {

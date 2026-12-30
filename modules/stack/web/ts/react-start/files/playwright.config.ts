@@ -8,8 +8,11 @@ export default defineConfig({
   outputDir: 'dist/e2e',
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
-  // Mails, and waiting for a next attempt, take their time.
+  // Mails take their time.
   timeout: 90_000,
+  // One at a time: the service counts attempts by address, which all tests share,
+  // and a test starts by deleting the counts.
+  workers: 1,
   use: { baseURL: address, trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: devices['Desktop Chrome'] },
