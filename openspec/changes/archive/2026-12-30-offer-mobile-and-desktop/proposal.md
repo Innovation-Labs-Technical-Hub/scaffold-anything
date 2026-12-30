@@ -10,8 +10,9 @@ them on their systems had passed. It has, so the tool offers both.
 - Every job of `platforms` counts for a release again, because what it proves is
   offered.
 - `platforms` also runs every night on `main`, on every system.
-- A job of it that got no runner is named in the run as not tested. The run does
-  not pass for it, and nothing says that the code failed.
+- A job of it that got no runner is named in the run as not tested, when the
+  last job gets a runner itself. The run does not pass for it, and nothing says
+  that the code failed.
 - The questions, the README, the documentation site and the release page say what
   was not tried: the iOS app was built and never opened, no real phone was used,
   and nobody signed in with the desktop app on Linux or macOS.

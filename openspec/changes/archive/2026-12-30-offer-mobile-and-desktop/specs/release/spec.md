@@ -38,10 +38,11 @@ program be allowed, and that this was not tried on a Mac.
 
 ### Requirement: The apps are proven every night
 
-The workflow that proves the apps SHALL run every night on the default branch, on
-every system. A job of it that never started on a runner SHALL be named in the
-run as not tested, which is neither a fault of the code nor a pass. Saying so
-MUST NOT change how the run ends.
+The workflow that proves the apps SHALL be scheduled every night on the default
+branch, on every system. The last job of the run, when it gets a runner itself,
+SHALL name as not tested each job that ended cancelled or failed without ever
+having a runner, which is neither a fault of the code nor a pass. Saying so MUST
+NOT let a job that did not pass end the run as passed.
 
 #### Scenario: Night on every system
 
@@ -50,7 +51,7 @@ MUST NOT change how the run ends.
 
 #### Scenario: Job without a runner
 
-- **WHEN** a job ended cancelled or failed without ever having a runner
+- **WHEN** a job ended cancelled or failed without ever having a runner, and the last job got one
 - **THEN** the run names it as not tested and says how to run it again, and does not call it a failure of the code
 
 #### Scenario: Job that failed on a runner
