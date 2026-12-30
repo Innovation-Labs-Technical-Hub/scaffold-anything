@@ -15,3 +15,4 @@
 - [x] 3.1 A test and the setting for where the web app listens
 - [x] 3.2 A test that a sign-in opens no browser, and the sign-in
 - [x] 3.3 What the README says about the web app
+- [x] 3.4 A test that a dead link to the start says so, and the start page
