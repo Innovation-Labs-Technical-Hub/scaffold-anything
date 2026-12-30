@@ -32,3 +32,25 @@ off for the emulator MUST be off for the run of the flow only.
 
 - **WHEN** the workflows and the scripts of the app are read
 - **THEN** only the step that runs the flow switches the check of the server off
+
+### Requirement: The web app is where the emulator reaches it
+
+A workflow that runs the flow on an emulator of Android SHALL start the web app
+so that it listens on `127.0.0.1`, this computer only, which is where the
+emulator arrives.
+
+#### Scenario: Web app the emulator reaches
+
+- **WHEN** the workflow starts the web app on a computer where `localhost` is
+  also `::1`
+- **THEN** it listens on `127.0.0.1`, and the other steps are left as they were
+
+### Requirement: A sign-in stays in the app
+
+A sign-in with an address and a password SHALL go on in the app. It MUST NOT
+open a browser.
+
+#### Scenario: Sign-in stays in the app
+
+- **WHEN** a person signs in with their address and password
+- **THEN** no browser is opened and the app goes on

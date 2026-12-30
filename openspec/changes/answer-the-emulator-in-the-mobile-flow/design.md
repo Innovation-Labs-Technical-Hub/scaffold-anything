@@ -32,3 +32,25 @@ The step asks for the status as the emulator does. Metro answering `localhost`
 would not show the fault. A 403 and an ended server fail at once; anything else
 is asked again for 120 seconds. The time of the first bundle is not part of it:
 the flow already waits 240 seconds for the first screen.
+
+## Where the web app listens
+
+Seen on the runner: Vite listened on `[::1]:3000` only, and `127.0.0.1` and the
+emulator were refused. With the order of addresses set, it listens on
+`127.0.0.1:3000` only, and the emulator was answered. Both are this computer
+only. `--host` in the `dev` script was rejected: it changes the normal start of
+every project.
+
+## The page after a sign-in
+
+The service answers a sign-in that names a page with a redirect to it, and the
+client for Expo opens a browser for a redirect. The log of the device showed that
+browser over the app. The page is now named on a sign-up only.
+
+A sign-in of an address that is not confirmed sends the confirmation link again.
+That link now leads to the start of the web app instead of its sign-in page.
+
+## Seen and left as it is
+
+On a device `Response.json` is not a function, so the app says "That did not
+work" where it means "The service does not answer". The flow does not need it.
