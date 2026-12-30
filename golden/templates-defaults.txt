@@ -1240,6 +1240,8 @@
     export const { projects, tasks } = createClient(request);
 ==> apps/web/src/routeTree.gen.ts (stack.web.ts.react-start)
     = modules/stack/web/ts/react-start/files/src/routeTree.gen.ts
+==> apps/web/src/router.test.tsx (stack.web.ts.react-start)
+    = modules/stack/web/ts/react-start/files/src/router.test.tsx
 ==> apps/web/src/router.tsx (stack.web.ts.react-start)
     import { Refused } from '@repo/api-contract';
     import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
