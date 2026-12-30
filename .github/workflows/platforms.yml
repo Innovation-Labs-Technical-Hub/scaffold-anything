@@ -152,6 +152,21 @@ jobs:
       - name: Build the app and open it
         run: bun run --cwd apps/mobile android --no-bundler
 
+      - name: Diagnose the service as the emulator sees it
+        run: |
+          grep -w localhost /etc/hosts || true
+          ss -ltnp | grep -E ':(3000|3001|8081) ' || true
+          for address in 127.0.0.1 '[::1]'; do
+            echo "== from the runner, ${address}"
+            curl --globoff --silent --show-error --max-time 30 --include \
+              --header 'Host: 10.0.2.2:3000' --header 'expo-origin: order-desk://' \
+              "http://${address}:3000/api/auth/get-session" 2>&1 | grep -v -i '^set-cookie' | head -20 || true
+            echo
+          done
+          echo "== from the emulator"
+          { printf 'GET /api/auth/get-session HTTP/1.1\r\nHost: 10.0.2.2:3000\r\nexpo-origin: order-desk://\r\nConnection: close\r\n\r\n'; sleep 10; } |
+            timeout 40 adb shell 'toybox nc -w 15 10.0.2.2 3000; echo "nc exit $?"' 2>&1 | grep -v -i '^set-cookie' | head -20 || true
+
       # The emulator calls this computer 10.0.2.2, and `expo start --localhost`
       # answers that with 403. The setting switches the check of the address off
       # while this server runs; it still listens on this computer only.

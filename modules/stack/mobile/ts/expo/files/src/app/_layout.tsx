@@ -48,6 +48,11 @@ const HOME = { title: 'Your projects', headerRight: () => <SignOutButton /> };
  */
 function Screens() {
   const session = useQuery(member);
+  if (session.error) {
+    const failure = session.error as { name?: string; message?: string; code?: string; status?: number };
+    const json = typeof (Response as { json?: unknown }).json;
+    console.warn("diagnose session", failure.name, failure.message, failure.code, failure.status, "Response.json", json);
+  }
   const isKnown = !session.isPending;
   useEffect(() => {
     if (isKnown) SplashScreen.hide();
