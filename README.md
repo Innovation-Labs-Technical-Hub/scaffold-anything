@@ -19,9 +19,6 @@ stacks arrive one tested stack at a time; what is not tested is not offered. To
 try it, [download a release for testers](#download) or
 [build it from source](#try-it-from-source).
 
-The mobile and the desktop app are not released yet: release 0.0.3 refuses them,
-so until the next release, [build from source](#try-it-from-source) for them.
-
 **Documentation:** <https://innovation-labs-technical-hub.github.io/scaffold-anything/>
 
 ## Download
