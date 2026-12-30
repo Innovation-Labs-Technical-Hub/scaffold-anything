@@ -106,10 +106,10 @@ struct Said {
 fn report(jobs: &str) -> Said {
     let directory = tempfile::tempdir().expect("a directory");
     let temp = directory.path();
-    fs::write(temp.join("jobs.json"), format!("{{\"jobs\":[{jobs}]}}")).expect("jobs");
-    let gh = format!(
-        "#!/usr/bin/env bash\n[ \"$*\" = \"api {PATH_ASKED}\" ] || exit 9\ncat jobs.json\n"
-    );
+    // Not the file the step writes the answer to.
+    fs::write(temp.join("answer"), format!("{{\"jobs\":[{jobs}]}}")).expect("jobs");
+    let gh =
+        format!("#!/usr/bin/env bash\n[ \"$*\" = \"api {PATH_ASKED}\" ] || exit 9\ncat answer\n");
     fs::write(temp.join("gh"), gh).expect("gh");
     #[cfg(unix)]
     {
