@@ -60,8 +60,13 @@ nothing on ports 3000 and 3001. It runs `bun run dev`, changes files and expects
 the service to restart. CI runs it on Linux, macOS and Windows.
 
 The mobile and the desktop app are proven on their systems by
-`.github/workflows/platforms.yml`, which somebody starts by hand until the two are
-offered, and which then runs every night.
+`.github/workflows/platforms.yml`, which runs every night on `main` and when
+somebody starts it. The iOS app is built and never opened, and no real phone is
+used.
+
+GitHub often has no macOS runner to give. A run in which a job got none does not
+pass, and its summary names the job as not tested: that is no fault of the code.
+Run those jobs again with `gh run rerun <id> --failed`.
 
 Some tests run only on Linux: those in a pseudo-terminal, and those that fill a
 small file system of their own.
@@ -101,7 +106,7 @@ A person releases; nothing does it on its own.
 
 1. Set the version of the workspace in `Cargo.toml`, update `Cargo.lock` with
    `cargo update --workspace`, remove the "not released yet" notes of the
-   documentation site, and merge that. From then until the release is published,
+   documentation site and of `README.md`, and merge that. From then until the release is published,
    the site names this version and its link to that release is dead. That is
    accepted: `release.yml` publishes it only after it has built the archives,
    some time after the tag is pushed.
@@ -117,9 +122,12 @@ A person releases; nothing does it on its own.
    `cargo xtask release gate "$commit"`. It names every page that still says
    "not released yet", and every text of the catalog and the command that does.
    It also names the jobs of `platforms.yml` that do not count, because all they
-   prove is held back. While the mobile and the desktop app are held back, none
-   of them counts, and there is nothing to start.
-5. Only when a job of `platforms.yml` counts, start it for every system:
+   prove is held back. No option is held back, so it names none.
+5. The newest run of `platforms.yml` on your commit has to have passed every job
+   that counts, whether a night or a person started it:
+   `gh run list --workflow platforms.yml --commit "$commit"`. If a job of it got
+   no runner, run it again (`gh run rerun <id> --failed`), once no newer run of
+   `platforms` on `main` is going. If there is no run, start it for every system:
    `gh workflow run platforms.yml --ref main`. It runs what `main` is at that
    moment, so check that the new run is on your commit, and wait for it:
    `gh run list --workflow platforms.yml --commit "$commit"`. If it is not

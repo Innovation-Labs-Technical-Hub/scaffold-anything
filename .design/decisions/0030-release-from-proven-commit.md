@@ -27,11 +27,15 @@ have run.
 
 ## Consequences
 
-- While the mobile and the desktop app are held back, no job of `platforms.yml`
-  counts, and a release needs only `ci.yml`. Its page says that it did not wait
-  for the checks of what is not offered.
-- Offering one of them brings its jobs back with no list to change. A person then
-  makes sure before a tag that `platforms.yml` ran on the commit.
+- While an option is held back, the jobs that prove only it do not count, and the
+  release page says that it did not wait for them. So it was with the mobile and
+  the desktop app until 2026-12-30.
+- Offering one brings its jobs back with no list to change. Both apps are offered,
+  so a person makes sure before a tag that `platforms.yml` passed on the commit.
+- `platforms.yml` also runs every night. That run is one of the commit's runs, so
+  a night in which a job got no runner holds the release back until the job ran.
+  The job `runners` only names such jobs. It proves nothing and is not expected
+  by the gate.
 - A job that proves an offered app has to name its directory, or is needed by
   jobs that do. Otherwise it always counts.
 - A job that is added to one of the two workflows is added to the gate; a test
