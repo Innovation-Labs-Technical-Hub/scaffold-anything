@@ -84,7 +84,7 @@
     - **Short name** in packages and paths: `order-desk`
     - **Copyright:** 2026 Acme
     - **License:** MIT License. Short and permissive: anyone may use the code if they keep the notice.
-    - **Platforms:** Back end. A service with an HTTP API. Web. An app for the browser, with sign-in. It needs the back end. Mobile. An app for Android and iOS, with the accounts of the web app. It needs the back end and the web app.
+    - **Platforms:** Back end. A service with an HTTP API. Web. An app for the browser, with sign-in. It needs the back end. Mobile. An app for Android and iOS, with the accounts of the web app. It needs the back end and the web app. scaffold built its iOS app and never opened it, and used no real phone.
     - **Services:** `api`
     - **Language (api):** TypeScript. Runs on Bun, and shares types and tools with the web app.
     - **Framework (api):** Hono. Small, built on web standards, and runs on Bun and on Cloudflare Workers.
