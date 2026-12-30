@@ -7,4 +7,4 @@
 ## 2. Prove
 
 - [x] 2.1 The test fails without the change, and a mutation test keeps it so
-- [ ] 2.2 `cargo xtask check` passes
+- [x] 2.2 `cargo xtask check` passes
