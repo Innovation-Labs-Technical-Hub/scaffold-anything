@@ -8,8 +8,11 @@
 # uses a real phone.
 #
 # GitHub often has no macOS runner to give. A job that got none ends without having
-# run, and a job cannot end as "not tested". So the last job names such jobs in the
-# summary of the run. The run stays not passed.
+# run, and a job cannot end as "not tested". So, when a job before it ended as
+# failed or cancelled, the last job writes into the summary of the run which jobs
+# got no runner, which were cancelled on one and which failed on one. It names no
+# job that passed or was skipped. It can write this only when it gets a runner
+# itself. The run stays not passed.
 name: platforms
 
 on:
