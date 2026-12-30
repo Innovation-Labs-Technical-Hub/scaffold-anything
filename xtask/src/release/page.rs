@@ -8,7 +8,7 @@ use scaffold_questions::Choices;
 
 use crate::release::archive;
 use crate::release::collect::SUMS;
-use crate::release::first_use;
+use crate::release::{first_use, news};
 
 /// The documented command that checks a download, by system. `FILE` stands for
 /// the name of the archive.
@@ -53,11 +53,12 @@ pub fn notes(version: &str) -> Result<String, String> {
 
 {unsigned}
 
-## Download and check
+{news}## Download and check
 
 Download the archive of your system and `{SUMS}` into one directory, then check the archive.
 ",
         unsigned = first_use::UNSIGNED,
+        news = news::part(version),
     );
     for (system, command) in CHECKS {
         let shell = if system.contains("PowerShell") {
