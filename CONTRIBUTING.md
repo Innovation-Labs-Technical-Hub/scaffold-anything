@@ -107,10 +107,13 @@ A person releases; nothing does it on its own.
 
 1. Set the version of the workspace in `Cargo.toml`, update `Cargo.lock` with
    `cargo update --workspace`, remove the "not released yet" notes of the
-   documentation site and of `README.md`, and merge that. From then until the release is published,
-   the site names this version and its link to that release is dead. That is
-   accepted: `release.yml` publishes it only after it has built the archives,
-   some time after the tag is pushed.
+   documentation site and of `README.md`, and merge that. The same change writes
+   what is new for a user into `xtask/src/release/news.rs`, under this version and
+   with its tests: the page of the release then has a part "New in", and without
+   an entry for the version it has none, which no check reports. From then until
+   the release is published, the site names this version and its link to that
+   release is dead. That is accepted: `release.yml` publishes it only after it has
+   built the archives, some time after the tag is pushed.
 2. Name the commit to release, once, and use that name below. `main` can move
    between two steps:
    `git fetch origin && commit=$(git rev-parse origin/main)`.
