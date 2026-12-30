@@ -214,6 +214,47 @@ fn a_job_that_failed_on_a_runner_is_named_as_a_failure() {
     assert!(!said.log.contains("::warning::"), "{}", said.log);
 }
 
+/// Scenario: release: Job cancelled on a runner
+#[test]
+fn a_job_cancelled_on_a_runner_is_not_named_as_a_failure() {
+    let said = report(&ended("android", "\"cancelled\"", "12"));
+    let cancelled = "## Cancelled before the end";
+    assert!(said.summary.contains(cancelled), "{}", said.summary);
+    assert!(said.summary.contains("- android\n"), "{}", said.summary);
+    assert!(said.summary.contains("no pass"), "{}", said.summary);
+    for part in [
+        "Failed on a runner",
+        "Not tested: no runner",
+        "gh run rerun",
+    ] {
+        assert!(!said.summary.contains(part), "`{part}` in {}", said.summary);
+    }
+    assert!(!said.log.contains("::warning::"), "{}", said.log);
+}
+
+/// Scenario: release: Job that failed on a runner
+#[test]
+fn every_way_of_not_passing_on_a_runner_is_listed() {
+    let conclusions = [
+        "failure",
+        "timed_out",
+        "action_required",
+        "stale",
+        "startup_failure",
+    ];
+    let jobs: Vec<String> = conclusions
+        .iter()
+        .map(|conclusion| ended(conclusion, &format!("\"{conclusion}\""), "12"))
+        .chain([ended("skipped", "\"skipped\"", "12")])
+        .collect();
+    let said = report(&jobs.join(","));
+    for name in conclusions {
+        let line = format!("- {name}\n");
+        assert!(said.summary.contains(&line), "{}", said.summary);
+    }
+    assert!(!said.summary.contains("- skipped"), "{}", said.summary);
+}
+
 /// Scenario: release: Job without a runner
 #[test]
 fn a_project_without_a_runner_says_that_nothing_else_was_tried() {
