@@ -6,6 +6,7 @@ import {
   defineTable,
   desc,
   eq,
+  inArray,
   instant,
   integer,
   jsonb,
@@ -54,6 +55,8 @@ test('tables are joined, grouped and counted', async () => {
     fields: { room: shelves.room, books: count() },
     from: books,
     join: [{ table: shelves, on: eq(shelves.id, books.shelfId) }],
+    // Other tests keep books too.
+    where: inArray(books.shelfId, [attic.id, cellar.id]),
     groupBy: [shelves.room],
     orderBy: [asc(shelves.room)],
     limit: 10,
