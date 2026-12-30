@@ -129,17 +129,28 @@ fn answer(mut stream: TcpStream, server: Server, started: &Path, seen: &AtomicUs
     let Ok(behind) = fs::read_to_string(started) else {
         return;
     };
-    let open = match server {
-        Server::AnswersAfter(closed) => seen.fetch_add(1, Ordering::SeqCst) >= closed,
-        Server::Refuses => true,
-        Server::Silent | Server::Ends => false,
+    // As the real server: only the emulator's name is refused, and only the
+    // status has a route.
+    let host = format!("host: {EMULATOR}");
+    let by_emulator = request.lines().any(|line| line == host);
+    let refused = by_emulator && (server == Server::Refuses || behind.is_empty());
+    let settled = if !request.starts_with("get /status ") {
+        "404 Not Found"
+    } else if refused {
+        "403 Forbidden"
+    } else {
+        "200 OK"
     };
-    if !open {
-        return;
-    }
-    let by_emulator = request.contains(&format!("host: {EMULATOR}"));
-    let refused = server == Server::Refuses || (by_emulator && behind.is_empty());
-    let status = if refused { "403 Forbidden" } else { "200 OK" };
+    let status = match server {
+        Server::Refuses => settled,
+        // A server that is late closes a connection, or says it is not ready.
+        Server::AnswersAfter(late) => match seen.fetch_add(1, Ordering::SeqCst) {
+            asked if asked >= late => settled,
+            asked if asked % 2 == 1 => "503 Service Unavailable",
+            _ => return,
+        },
+        Server::Silent | Server::Ends => return,
+    };
     let response = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     // The other side may be gone; the step says what it made of that.
     let _ = stream.write_all(response.as_bytes());
@@ -180,13 +191,16 @@ fn run(workflow: &str, server: Server) -> Ran {
     let (settings, script) = parts(&read(workflow));
     // The stand-in listens elsewhere, and nobody waits two minutes for a test.
     let limit = if server == Server::Silent {
-        "-ge 3"
+        "-ge 3 ]"
     } else {
-        "-ge 120"
+        "-ge 120 ]"
     };
+    for replaced in ["http://localhost:8081/status", "-ge 120 ]"] {
+        assert!(script.contains(replaced), "{workflow} lacks `{replaced}`");
+    }
     let script = script
         .replace("http://localhost:8081", &address)
-        .replace("-ge 120", limit);
+        .replace("-ge 120 ]", limit);
     fs::write(temp.join("step.sh"), script).expect("the step");
     let mut path = OsString::from(temp);
     path.push(if cfg!(windows) { ";" } else { ":" });
@@ -220,7 +234,7 @@ fn run(workflow: &str, server: Server) -> Ran {
 #[test]
 fn the_flow_runs_once_the_server_answers_the_emulator() {
     for workflow in WORKFLOWS {
-        for closed in [0, 2] {
+        for closed in [0, 3] {
             let ran = run(workflow, Server::AnswersAfter(closed));
             assert!(
                 ran.passed && ran.used,
