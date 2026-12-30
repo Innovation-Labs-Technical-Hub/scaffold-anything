@@ -3,8 +3,9 @@
 ### Requirement: Options held back until they are proven
 
 An option whose proof needs a system the checks of this repository do not run
-on SHALL be held back with its reason until that proof has passed. The checks
-MUST generate and test its combinations like all others.
+on, and that has not passed there, SHALL be held back with its reason. It MAY be
+offered once that proof has passed. The checks MUST generate and test its
+combinations like all others.
 
 #### Scenario: Option held back
 
