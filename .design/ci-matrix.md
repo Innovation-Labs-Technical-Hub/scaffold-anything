@@ -114,9 +114,10 @@ The iOS app is built and not opened, and no job uses a real phone.
 GitHub often has no macOS runner to give. Such a job ends as cancelled or failed
 without ever having run. A run cannot say "not tested": a job has no such result,
 and a workflow can neither limit how long a job waits for a runner nor start it
-again by itself. So the last job, `runners`, names in the summary of the run each
-job that never had a runner. The run stays not passed, and the gate refuses its
-commit until those jobs ran (`gh run rerun <id> --failed`).
+again by itself. So the last job, `runners`, when it gets a runner itself, names
+in the summary of the run each job that ended cancelled or failed without ever
+having one. Either way the run stays not passed, and the gate refuses its commit
+until those jobs ran (`gh run rerun <id> --failed`).
 
 `ci.yml` runs for pushes to `main`, pull requests and every night.
 
