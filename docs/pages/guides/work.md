@@ -39,6 +39,11 @@ bun run --cwd apps/web e2e:install
 bun run --cwd apps/web e2e
 ```
 
+**Not released yet:** before each browser test, the attempts the service has
+counted are deleted from the database of the containers. So Docker has to run on
+this machine and be reached over a local socket, and the service has to use the
+database of those containers.
+
 ## Change the database and the API
 
 In `services/api/`:

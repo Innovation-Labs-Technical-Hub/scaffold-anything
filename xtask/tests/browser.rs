@@ -75,6 +75,20 @@ fn a_button_waits_until_it_works() {
     assert_works("buttons wait until they work");
 }
 
+/// Scenario: typescript-web: Attempts counted before
+#[test]
+#[ignore = "needs a project, its containers and a browser"]
+fn earlier_attempts_do_not_count() {
+    assert_works("attempts counted before do not count, and too many are still refused");
+}
+
+/// Scenario: typescript-web: Docker on another machine
+#[test]
+#[ignore = "needs a project, its containers and a browser"]
+fn attempts_are_cleared_on_this_machine_only() {
+    assert_works("attempts are cleared through a Docker engine of this machine only");
+}
+
 /// Scenario: typescript-web: End of the browser tests
 #[cfg(unix)] // Windows: has no process groups or `kill` to send Ctrl-C with.
 #[test]
