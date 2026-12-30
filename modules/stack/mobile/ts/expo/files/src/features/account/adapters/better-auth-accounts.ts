@@ -45,6 +45,10 @@ export function betterAuthAccounts({ origin, scheme, storage, fetch }: Needs) {
  * another one could take it. The service knows the address of the web app; this
  * phone may reach it under another one. The client for Expo would make a link
  * into this app of such a path, so it is set after that client is done.
+ *
+ * A sign-in names no page: the service would answer with a redirect to it, and
+ * the client for Expo opens a browser over the app for that. The link that a
+ * sign-in can send, to confirm the address, leads to the start of the web app.
  */
 const linksOpenTheWebApp = {
   id: 'links-open-the-web-app',
@@ -53,7 +57,7 @@ const linksOpenTheWebApp = {
       id: 'links-open-the-web-app',
       name: 'Links open the web app',
       async init(url, options = {}) {
-        if (/\/sign-(in|up)\/email$/.test(url)) options.body = { ...options.body, callbackURL: '/sign-in' };
+        if (/\/sign-up\/email$/.test(url)) options.body = { ...options.body, callbackURL: '/sign-in' };
         return { url, options };
       },
     },

@@ -1,5 +1,6 @@
 import { Refused } from '@repo/sample-service-contract';
 import * as SecureStore from 'expo-secure-store';
+import { openAuthSessionAsync } from 'expo-web-browser';
 import { accounts, projects } from './composition.ts';
 
 // The app as it is put together, with a service and a secure store of the test.
@@ -15,6 +16,8 @@ jest.mock('expo-secure-store', () => {
     setItemAsync: jest.fn(async (key: string, value: string) => void kept.set(key, value)),
   };
 });
+
+jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn(async () => ({ type: 'dismiss' })) }));
 
 // In Expo Go, where the client of Better Auth would not name this app.
 jest.mock('expo-constants', () => ({
@@ -97,7 +100,22 @@ test('links in mails lead to the web app', async () => {
   await accounts.signIn(signIn);
   const bodies = asked.map(({ init }) => JSON.parse(String(init.body)));
   const links = bodies.map((body) => body.callbackURL ?? body.redirectTo);
-  expect(links).toEqual(['/sign-in', '/new-password', '/sign-in']);
+  // A sign-in names none: see below. Its link leads to the start of the web app.
+  expect(links).toEqual(['/sign-in', '/new-password', undefined]);
+});
+
+// The service answers a sign-in that names a page with a redirect to it, and the
+// client for Expo opens a browser for that, over the app.
+test('signing in opens no browser', async () => {
+  const answer = answers['/api/auth/sign-in/email'];
+  answers['/api/auth/sign-in/email'] = () => {
+    const { callbackURL } = JSON.parse(String(asked.at(-1)?.init.body));
+    return callbackURL
+      ? Response.json({ user: ANN, redirect: true, url: callbackURL })
+      : (answer as () => Response)();
+  };
+  await accounts.signIn(signIn);
+  expect(openAuthSessionAsync).not.toHaveBeenCalled();
 });
 
 test('a refusal keeps its code', async () => {

@@ -148,6 +148,21 @@ fn a_link_into_the_app_would_be_noticed() {
     );
 }
 
+/// Scenario: typescript-mobile: Sign-in stays in the app
+#[test]
+#[ignore = "needs an installed project"]
+fn a_sign_in_that_opens_a_browser_would_be_noticed() {
+    assert_noticed(
+        (
+            "src/features/account/adapters/better-auth-accounts.ts",
+            r"/\/sign-up\/email$/",
+            r"/\/sign-(in|up)\/email$/",
+        ),
+        COMPOSITION,
+        "signing in opens no browser",
+    );
+}
+
 /// Scenario: typescript-mobile: Domain that knows the phone
 #[test]
 #[ignore = "needs an installed project"]
