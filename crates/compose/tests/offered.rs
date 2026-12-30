@@ -27,7 +27,7 @@ fn the_question_about_platforms_offers_both_apps_and_marks_neither() {
             "mobile",
             "built its iOS app and never opened it, and used no real phone",
         ),
-        ("desktop", "never signed in with it"),
+        ("desktop", "signed in with it on Windows only"),
     ] {
         let id = format!("option.platforms.{app}.reason");
         let reason = engine.catalog().messages.fill(&id, &[]);

@@ -305,7 +305,7 @@ mod tests {
         let page = page.replace('\n', " ");
         for said in [
             "The iOS app was built and never opened, and no real phone was used.",
-            "Nobody signed in with the desktop app",
+            "used by hand with an account on Windows; on Linux and macOS nobody signed in.",
         ] {
             assert!(page.contains(said), "no `{said}` in {page}");
         }

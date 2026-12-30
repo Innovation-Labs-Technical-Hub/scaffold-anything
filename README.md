@@ -89,8 +89,9 @@ what Windows does with a program that is not signed, as this one is:
 
 The checks of this repository use the mobile app on an emulator of Android and build it for iOS.
 The iOS app was built and never opened, and no real phone was used. The desktop app is made and
-opened on Linux, macOS and Windows until its screens reach a stand-in for the web app. Nobody signed
-in with the desktop app, and neither app was signed or put into a store.
+opened on Linux, macOS and Windows until its screens reach a stand-in for the web app. It was also
+used by hand with an account on Windows; on Linux and macOS nobody signed in. Neither app was signed
+with a publisher's key or put into a store.
 
 ### What a project needs
 
