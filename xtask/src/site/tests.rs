@@ -182,10 +182,11 @@ fn the_download_part_shows_the_commands_of_the_release() {
 /// Scenario: documentation-site: Held-back option
 #[test]
 fn a_held_back_option_is_shown_only_as_not_offered_with_its_reason() {
+    // The built-in catalog holds nothing back, so the test does.
     let engine = changed(
         "catalog/options.toml",
-        "Its app has not yet passed its tests for Android and iOS.",
-        "A reason of the test.",
+        "value = \"mobile\"\n",
+        "value = \"mobile\"\nheld_back = \"A reason of the test.\"\n",
     );
     let reason = "A reason of the test.";
     let home = catalog_pages::held_back(&engine);
@@ -205,11 +206,9 @@ fn a_held_back_option_is_shown_only_as_not_offered_with_its_reason() {
         mobile.contains("**Not offered yet:** A reason of the test."),
         "{mobile}"
     );
-    let desktop = section("desktop.framework");
-    assert!(
-        desktop.contains("**Not offered yet:** Its program"),
-        "{desktop}"
-    );
+    assert!(!section("desktop.framework").contains("Not offered"));
+    let everything = catalog_pages::held_back(&built_in());
+    assert_eq!(everything, "Every option of the catalog is offered.\n");
     assert!(
         !section("web.framework").contains("Not offered"),
         "{questions}"

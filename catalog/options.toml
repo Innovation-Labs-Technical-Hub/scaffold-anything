@@ -39,8 +39,6 @@ value = "mobile"
 rank = 3
 needs = ["backend", "web"]
 modules = []
-# Held back until the Android and iOS jobs of .github/workflows/platforms.yml pass.
-held_back = "Its app has not yet passed its tests for Android and iOS."
 
 [[option]]
 question = "platforms"
@@ -48,8 +46,6 @@ value = "desktop"
 rank = 4
 needs = ["backend", "web"]
 modules = []
-# Held back until the three desktop jobs of .github/workflows/platforms.yml pass in one run.
-held_back = "Its program has not yet passed its tests on Windows, macOS and Linux in the same run."
 
 [[option]]
 question = "service.language"

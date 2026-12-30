@@ -1,4 +1,4 @@
-//! What proves an option that is held back is what a project does by itself.
+//! What proves an app on its systems is what a project does by itself.
 
 use std::fs;
 use std::path::Path;
@@ -38,7 +38,7 @@ fn read(path: &str) -> String {
 
 /// Scenario: catalog: What releases an option
 #[test]
-fn an_option_held_back_is_proven_by_the_commands_of_its_project() {
+fn an_app_is_proven_by_the_commands_of_its_project() {
     let proof = commands(&read(".github/workflows/platforms.yml"));
     for workflow in [
         "modules/stack/mobile/ts/expo/project/.github/workflows/mobile.yml",

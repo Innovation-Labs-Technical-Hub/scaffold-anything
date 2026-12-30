@@ -11,11 +11,16 @@ coherent.
 **Status:** early. Today it creates a back end in TypeScript (Hono on Bun,
 PostgreSQL, Drizzle, Better Auth) and a web app (React, TanStack Start,
 Tailwind, Astryx) where a user can sign in, in a repository with principles,
-design records, specs, agent files and its own checks. A mobile app (Expo) and a
-desktop app (Wails) are built and checked, and offered once they have run on
-their systems. The other stacks arrive one tested stack at a time; what is not
-tested is not offered. To try it, [download a release for testers](#download) or
+design records, specs, agent files and its own checks. It also creates a mobile
+app (Expo) and a desktop app (Wails), alone or together, each with the back end
+and the web app. The iOS app was built and never opened, and no real phone was
+used: see [what was not tried](#what-was-not-tried-with-the-apps). The other
+stacks arrive one tested stack at a time; what is not tested is not offered. To
+try it, [download a release for testers](#download) or
 [build it from source](#try-it-from-source).
+
+The mobile and the desktop app are not released yet: release 0.0.3 refuses them,
+so until the next release, [build from source](#try-it-from-source) for them.
 
 **Documentation:** <https://innovation-labs-technical-hub.github.io/scaffold-anything/>
 
@@ -80,15 +85,26 @@ what Windows does with a program that is not signed, as this one is:
   (<https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions>).
   Leave it on: a computer with it may not run this program.
 
+### What was not tried with the apps
+
+The checks of this repository use the mobile app on an emulator of Android and build it for iOS.
+The iOS app was built and never opened, and no real phone was used. The desktop app is made and
+opened on Linux, macOS and Windows until its screens reach a stand-in for the web app. Nobody signed
+in with the desktop app, and neither app was signed or put into a store.
+
 ### What a project needs
 
 `scaffold` itself needs none of these; setting up and running a project does. The versions are those
 the project names in its `mise.toml`, and [mise](https://mise.jdx.dev) can install all but Docker.
 Instead of Docker you can name your own PostgreSQL and mail server in the settings of the project.
+The mobile and the desktop app also need what their systems build with, such as Android Studio,
+Xcode or the web view of Linux, which `mise.toml` does not install. `apps/mobile/README.md` and
+`apps/desktop/README.md` of a project name it.
 
 | Combination | Tools |
 | --- | --- |
-| `back-end`, `defaults`, `tenants` | Node.js 24.23.0, Bun 1.4.4, Docker with Compose 2.24 or newer |
+| `back-end`, `defaults`, `mobile`, `tenants` | Node.js 24.23.0, Bun 1.4.4, Docker with Compose 2.24 or newer |
+| `apps-tenants`, `desktop` | Node.js 24.23.0, Bun 1.4.4, Go 1.27.5, golangci-lint 2.16.0, Docker with Compose 2.24 or newer |
 | `apache`, `baseline`, `proprietary` | Node.js 24.23.0 |
 
 ### Create a tested combination
@@ -131,6 +147,45 @@ platforms = ["backend"]
 
 ```sh
 scaffold new shop-back-end --answers back-end.toml
+```
+
+Save as `mobile.toml`, for `mobile`:
+
+```toml
+schema = 1
+
+platforms = ["backend", "web", "mobile"]
+```
+
+```sh
+scaffold new shop-mobile --answers mobile.toml
+```
+
+Save as `desktop.toml`, for `desktop`:
+
+```toml
+schema = 1
+
+platforms = ["backend", "web", "desktop"]
+```
+
+```sh
+scaffold new shop-desktop --answers desktop.toml
+```
+
+Save as `apps-tenants.toml`, for `apps-tenants`:
+
+```toml
+schema = 1
+
+platforms = ["backend", "web", "mobile", "desktop"]
+
+[service.api]
+tenancy = "shared-schema"
+```
+
+```sh
+scaffold new shop-apps-tenants --answers apps-tenants.toml
 ```
 
 Save as `baseline.toml`, for `baseline`:

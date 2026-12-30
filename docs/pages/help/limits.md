@@ -5,12 +5,21 @@ description: What this early version does not do yet.
 
 This is an early version. Anything can change before the first full release.
 
-## What is not offered
+## What is offered
 
 <!-- generated: held-back -->
 
 Only what is tested is offered. The choices of this version are under
 [Questions and options](/scaffold-anything/reference/questions/).
+
+## The mobile and the desktop app
+
+- The iOS app was built and never opened.
+- No real phone was used: the mobile app ran on an emulator of Android.
+- The desktop app was opened on Linux, macOS and Windows against a stand-in for
+  the web app. Nobody signed in with it.
+- Neither app is signed, and neither was put into a store. The desktop app has no
+  icon, installer or updates yet.
 
 ## Builds are not signed
 
