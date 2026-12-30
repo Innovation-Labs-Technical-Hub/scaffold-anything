@@ -189,7 +189,7 @@ fn the_release_reads_nothing_of_the_publication_of_the_site() {
     let ask = |path: &str| {
         asked.borrow_mut().push(path.to_owned());
         if path.contains("/actions/workflows/") {
-            let id = if path.contains("/ci.yml/") { 0 } else { 1 };
+            let id = i32::from(!path.contains("/ci.yml/"));
             return Ok(json!({ "workflow_runs": [{
                 "id": id, "event": "push", "status": "completed", "conclusion": "success",
             }] }));
