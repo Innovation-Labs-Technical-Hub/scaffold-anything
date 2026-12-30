@@ -2,6 +2,8 @@ import { Refused } from '@repo/sample-service-contract';
 import * as SecureStore from 'expo-secure-store';
 import { openAuthSessionAsync } from 'expo-web-browser';
 import { accounts, projects } from './composition.ts';
+import { explain } from './lib/explain.ts';
+import { fetchAs } from './platform/send.ts';
 
 // The app as it is put together, with a service and a secure store of the test.
 
@@ -124,11 +126,37 @@ test('a refusal keeps its code', async () => {
   await expect(accounts.signIn(signIn)).rejects.toEqual(new Refused(401, code));
 });
 
+/**
+ * The `Response` of a phone, which has less than the one of Node.js, where this
+ * test runs. React Native brings its own only where there is no `fetch`, as on a
+ * phone, so it is loaded that way.
+ */
+function responseOfPhone(): typeof Response {
+  const { fetch, Headers, Request, Response } = globalThis;
+  Object.assign(globalThis, { fetch: undefined });
+  try {
+    return jest.requireActual('react-native/Libraries/Network/fetch').Response;
+  } finally {
+    Object.assign(globalThis, { fetch, Headers, Request, Response });
+  }
+}
+
 test('a phone without a network says that the service does not answer', async () => {
+  const ofNode = globalThis.Response;
+  globalThis.Response = responseOfPhone();
+  expect(globalThis.Response).not.toHaveProperty('json');
   globalThis.fetch = async () => {
     throw new TypeError('Network request failed');
   };
-  const unreachable = new Refused(502, 'api-unreachable');
-  await expect(accounts.current()).rejects.toEqual(unreachable);
-  await expect(projects.list()).rejects.toEqual(unreachable);
+  try {
+    const unreachable = new Refused(502, 'api-unreachable');
+    await expect(accounts.signIn(signIn)).rejects.toEqual(unreachable);
+    await expect(accounts.current()).rejects.toEqual(unreachable);
+    await expect(projects.list()).rejects.toEqual(unreachable);
+    expect(explain(unreachable)).toBe('The service does not answer. Try again in a moment.');
+    const answer = await fetchAs('scaffold-sample', globalThis.fetch)(ORIGIN);
+    expect(answer.headers.get('content-type')).toBe('application/json');
+  } finally {
+    globalThis.Response = ofNode;
+  }
 });
