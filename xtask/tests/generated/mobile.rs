@@ -133,6 +133,21 @@ fn a_request_without_the_name_of_the_app_would_be_noticed() {
     );
 }
 
+/// Scenario: typescript-mobile: Phone that does not reach the service
+#[test]
+#[ignore = "needs an installed project"]
+fn an_answer_that_a_phone_cannot_make_would_be_noticed() {
+    assert_noticed(
+        (
+            "src/platform/send.ts",
+            "new Response(JSON.stringify({ code: 'api-unreachable' }), {",
+            "Response.json({ code: 'api-unreachable' }, {",
+        ),
+        COMPOSITION,
+        "a phone without a network",
+    );
+}
+
 /// Scenario: typescript-mobile: Link in a mail
 #[test]
 #[ignore = "needs an installed project"]

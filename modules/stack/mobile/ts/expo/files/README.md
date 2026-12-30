@@ -95,7 +95,7 @@ points a name of its own at this computer. End the server when you are done.
 
 An emulator of Android arrives on `127.0.0.1`. Where `localhost` is also `::1`,
 as on Windows and many computers with Linux, the web app may listen there only,
-and the app says "That did not work". Set `NODE_OPTIONS` to
+and the app says "The service does not answer". Set `NODE_OPTIONS` to
 `--dns-result-order=ipv4first` in the terminal of `mise run dev`.
 
 `.github/workflows/mobile.yml` does this with an emulator of Android when the app

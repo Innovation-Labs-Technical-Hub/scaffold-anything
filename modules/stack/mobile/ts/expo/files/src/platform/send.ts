@@ -16,8 +16,13 @@ export const fetchAs =
     return fetch(input, { ...init, headers, credentials: 'omit' }).catch(unreachable);
   };
 
-// What the web app answers, too, when it does not reach the service.
-const unreachable = () => Response.json({ code: 'api-unreachable' }, { status: 502 });
+// What the web app answers, too, when it does not reach the service. A phone has
+// no `Response.json`, so the answer is put together here.
+const unreachable = () =>
+  new Response(JSON.stringify({ code: 'api-unreachable' }), {
+    status: 502,
+    headers: { 'content-type': 'application/json' },
+  });
 
 interface Needs {
   origin: string;
