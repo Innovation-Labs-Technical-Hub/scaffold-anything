@@ -65,8 +65,9 @@ somebody starts it. The iOS app is built and never opened, and no real phone is
 used.
 
 GitHub often has no macOS runner to give. A run in which a job got none does not
-pass, and its summary names the job as not tested: that is no fault of the code.
-Run those jobs again with `gh run rerun <id> --failed`.
+pass. Its last job, `runners`, when it gets a runner itself, names such a job in
+the summary as not tested: that is no fault of the code. Run those jobs again
+with `gh run rerun <id> --failed`.
 
 Some tests run only on Linux: those in a pseudo-terminal, and those that fill a
 small file system of their own.
