@@ -5,11 +5,17 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+/// The job of `platforms.yml` that only names the jobs that got no runner. It
+/// waits for every other one and proves nothing, so waiting for one says nothing
+/// about what that one proves.
+pub const REPORT: &str = "runners";
+
 /// The keys of the jobs of `workflow` that do not count, because all they prove
 /// is held back in the catalog's `options`.
 pub fn not_counted(workflow: &str, options: &str) -> Result<BTreeSet<String>, String> {
     let held = held_back(options)?;
-    let jobs = jobs(workflow);
+    let mut jobs = jobs(workflow);
+    jobs.remove(REPORT);
     // Whether a job proves only what is held back, as far as it is known.
     let mut only_held: BTreeMap<&str, bool> = jobs
         .iter()
@@ -142,6 +148,23 @@ jobs:
         assert_eq!(without(workflow), ["android", "project", "source"]);
     }
 
+    /// Scenario: release: Held-back app that failed
+    #[test]
+    fn the_report_that_waits_for_every_job_changes_nothing_about_them() {
+        let workflow = "\
+jobs:
+  project:
+    runs-on: a
+  android:
+    needs: project
+    steps:
+      - run: bun run --cwd apps/mobile e2e
+  runners:
+    needs: [project, android]
+";
+        assert_eq!(without(workflow), ["android", "project"]);
+    }
+
     /// What cannot be told to prove only held-back options counts.
     #[test]
     fn a_job_that_cannot_be_told_apart_counts() {
@@ -194,8 +217,7 @@ jobs:
         assert_eq!(apps, BTreeSet::from(["desktop", "mobile"]));
         // Nothing is offered that no job proves, and nothing stays unclear.
         assert!(held <= apps.len(), "a held-back option has no job");
-        // The job that only names the jobs without a runner proves nothing.
-        for (key, lines) in jobs(workflow).into_iter().filter(|(k, _)| k != "runners") {
+        for (key, lines) in jobs(workflow).into_iter().filter(|(k, _)| k != REPORT) {
             let needed = jobs(workflow)
                 .values()
                 .any(|other| other.contains(&format!("needs: {key}\n")));
