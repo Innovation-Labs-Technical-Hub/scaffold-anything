@@ -138,8 +138,8 @@ create the lock file and that it is to be committed.
 ### Requirement: Options held back until they are proven
 
 An option whose proof needs a system the checks of this repository do not run
-on SHALL be held back with its reason. The checks MUST generate and test its
-combinations like all others.
+on SHALL be held back with its reason, and MAY be offered once that proof has
+passed. The checks MUST generate and test its combinations like all others.
 
 #### Scenario: Option held back
 
@@ -148,7 +148,7 @@ combinations like all others.
 
 #### Scenario: What releases an option
 
-- **WHEN** a module of an option that is held back changes a command of its workflow
+- **WHEN** a module of an option that is proven on other systems changes a command of its workflow
 - **THEN** the checks fail until the workflow that proves the option here runs the same command
 
 ### Requirement: Another version for one module
