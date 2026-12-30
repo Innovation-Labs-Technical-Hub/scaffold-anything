@@ -1,4 +1,6 @@
-//! A step of a workflow, as the tests of the mobile flow read it.
+//! A step of a workflow, as the tests that run one read it.
+
+#![allow(dead_code)] // Each test file uses a part of it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
